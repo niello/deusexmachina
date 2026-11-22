@@ -34,55 +34,55 @@ bool CFileSystemNative::Init()
 
 bool CFileSystemNative::FileExists(const char* pPath)
 {
-	return pFS->FileExists((Root + pPath).c_str());
+	return pPath && pFS->FileExists((Root + pPath).c_str());
 }
 //---------------------------------------------------------------------
 
 bool CFileSystemNative::IsFileReadOnly(const char* pPath)
 {
-	return _ReadOnly || pFS->IsFileReadOnly((Root + pPath).c_str());
+	return pPath && (_ReadOnly || pFS->IsFileReadOnly((Root + pPath).c_str()));
 }
 //---------------------------------------------------------------------
 
 bool CFileSystemNative::SetFileReadOnly(const char* pPath, bool ReadOnly)
 {
-	return (!_ReadOnly || ReadOnly) && pFS->SetFileReadOnly((Root + pPath).c_str(), ReadOnly);
+	return (!_ReadOnly || ReadOnly) && pPath && pFS->SetFileReadOnly((Root + pPath).c_str(), ReadOnly);
 }
 //---------------------------------------------------------------------
 
 bool CFileSystemNative::DeleteFile(const char* pPath)
 {
-	return !_ReadOnly && pFS->DeleteFile((Root + pPath).c_str());
+	return !_ReadOnly && pPath && pFS->DeleteFile((Root + pPath).c_str());
 }
 //---------------------------------------------------------------------
 
 bool CFileSystemNative::CopyFile(const char* pSrcPath, const char* pDestPath)
 {
-	return !_ReadOnly && pFS->CopyFile((Root + pSrcPath).c_str(), (Root + pDestPath).c_str());
+	return !_ReadOnly && pSrcPath && pDestPath && pFS->CopyFile((Root + pSrcPath).c_str(), (Root + pDestPath).c_str());
 }
 //---------------------------------------------------------------------
 
 bool CFileSystemNative::DirectoryExists(const char* pPath)
 {
-	return pFS->DirectoryExists((Root + pPath).c_str());
+	return pPath && pFS->DirectoryExists((Root + pPath).c_str());
 }
 //---------------------------------------------------------------------
 
 bool CFileSystemNative::CreateDirectory(const char* pPath)
 {
-	return !_ReadOnly && pFS->CreateDirectory((Root + pPath).c_str());
+	return !_ReadOnly && pPath && pFS->CreateDirectory((Root + pPath).c_str());
 }
 //---------------------------------------------------------------------
 
 bool CFileSystemNative::DeleteDirectory(const char* pPath)
 {
-	return !_ReadOnly && pFS->DeleteDirectory((Root + pPath).c_str());
+	return !_ReadOnly && pPath && pFS->DeleteDirectory((Root + pPath).c_str());
 }
 //---------------------------------------------------------------------
 
 void* CFileSystemNative::OpenDirectory(const char* pPath, const char* pFilter, std::string& OutName, EFSEntryType& OutType)
 {
-	return pFS->OpenDirectory((Root + pPath).c_str(), pFilter, OutName, OutType);
+	return pPath ? pFS->OpenDirectory((Root + pPath).c_str(), pFilter, OutName, OutType) : nullptr;
 }
 //---------------------------------------------------------------------
 
@@ -100,6 +100,7 @@ bool CFileSystemNative::NextDirectoryEntry(void* hDir, std::string& OutName, EFS
 
 void* CFileSystemNative::OpenFile(const char* pPath, EStreamAccessMode Mode, EStreamAccessPattern Pattern)
 {
+	if (!pPath) return nullptr;
 	if (_ReadOnly && (Mode & (EStreamAccessMode::SAM_WRITE | EStreamAccessMode::SAM_APPEND))) return nullptr;
 	return pFS->OpenFile((Root + pPath).c_str(), Mode, Pattern);
 }
