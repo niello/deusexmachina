@@ -79,7 +79,7 @@ if __name__ == "__main__":
     build_folder = os.path.join(dest_folder, 'build')
 
 	# TODO: can try -DCEGUI_BUILD_HARFBUZZ=OFF to reduce the number of dependencies
-    check_call(['cmake', '-G', cmake_generator_name, '-A', cmake_generator_arch, '-DCMAKE_CONFIGURATION_TYPES:STRING=Debug;Release', '-S', dest_folder, '-B' + build_folder])
+    check_call(['cmake', '-G', cmake_generator_name, '-A', cmake_generator_arch, '-DCMAKE_POLICY_VERSION_MINIMUM=3.5', '-DCMAKE_CONFIGURATION_TYPES:STRING=Debug;Release', '-S', dest_folder, '-B' + build_folder])
     check_call(['cmake', '--build', build_folder, '--target', 'ALL_BUILD', '--config', 'Debug'])
     check_call(['cmake', '--build', build_folder, '--target', 'ALL_BUILD', '--config', 'Release'])
 
