@@ -21,7 +21,7 @@ struct CWorkerConfig
 
 	static CWorkerConfig Normal(uint8_t Count) { return CWorkerConfig{ "Worker", Count, ENUM_MASK(EJobType::Normal) }; }
 	static CWorkerConfig Sleepy(uint8_t Count) { return CWorkerConfig{ "SleepyWorker", Count, ENUM_MASK(EJobType::Sleepy) }; }
-	static CWorkerConfig Default(uint8_t ReservedLimit = 0) { return Normal(static_cast<uint8_t>(std::min(std::thread::hardware_concurrency(), MAX_WORKERS - ReservedLimit))); }
+	static CWorkerConfig Default(uint8_t ReservedLimit = 0) { return Normal(static_cast<uint8_t>(std::min<size_t>(std::thread::hardware_concurrency(), MAX_WORKERS - ReservedLimit))); }
 };
 
 class CJobSystem final
@@ -65,11 +65,11 @@ public:
 	bool     StartWaiting(CJobCounter Counter, uint8_t WorkerIndex);
 	void     EndWaiting(const CJobCounter& Counter, CWorker& Worker);
 	void     WakeUpWorker(uint8_t AvailableJobsMask = 0);
-	void     SetWorkerWaitingJob(uint8_t Index) { _WaitJobWorkerMask.fetch_or((1 << Index), std::memory_order_seq_cst); } // See a call in CWorker::MainLoop for comments
-	void     SetWorkerNotWaitingJob(uint8_t Index) { _WaitJobWorkerMask.fetch_and(~(1 << Index), std::memory_order_relaxed); }
-	void     SetWorkerWaitingCounter(uint8_t Index) { _WaitCounterWorkerMask.fetch_or((1 << Index), std::memory_order_seq_cst); } // See a call in CWorker::WaitIdle for comments
-	void     SetWorkerNotWaitingCounter(uint8_t Index) { _WaitCounterWorkerMask.fetch_and(~(1 << Index), std::memory_order_relaxed); }
-	bool     IsWorkerSleeping(uint8_t Index) const { return (_WaitJobWorkerMask.load(std::memory_order_relaxed) & (1 << Index)) || (_WaitCounterWorkerMask.load(std::memory_order_relaxed) & (1 << Index)); }
+	void     SetWorkerWaitingJob(uint8_t Index) { _WaitJobWorkerMask.fetch_or((size_t{ 1 } << Index), std::memory_order_seq_cst); } // See a call in CWorker::MainLoop for comments
+	void     SetWorkerNotWaitingJob(uint8_t Index) { _WaitJobWorkerMask.fetch_and(~(size_t{ 1 } << Index), std::memory_order_relaxed); }
+	void     SetWorkerWaitingCounter(uint8_t Index) { _WaitCounterWorkerMask.fetch_or((size_t{ 1 } << Index), std::memory_order_seq_cst); } // See a call in CWorker::WaitIdle for comments
+	void     SetWorkerNotWaitingCounter(uint8_t Index) { _WaitCounterWorkerMask.fetch_and(~(size_t{ 1 } << Index), std::memory_order_relaxed); }
+	bool     IsWorkerSleeping(uint8_t Index) const { return (_WaitJobWorkerMask.load(std::memory_order_relaxed) & (size_t{ 1 } << Index)) || (_WaitCounterWorkerMask.load(std::memory_order_relaxed) & (size_t{ 1 } << Index)); }
 
 	// Public interface
 

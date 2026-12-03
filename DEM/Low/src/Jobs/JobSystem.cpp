@@ -162,7 +162,7 @@ void CJobSystem::EndWaiting(const CJobCounter& Counter, CWorker& Worker)
 			else
 			{
 				// Register the waiting worker for waking up
-				WorkersToWakeUp |= (1 << Waiter.WorkerIndex);
+				WorkersToWakeUp |= (size_t{ 1 } << Waiter.WorkerIndex);
 			}
 		}
 
@@ -199,7 +199,7 @@ void CJobSystem::EndWaiting(const CJobCounter& Counter, CWorker& Worker)
 	{
 		auto JobCount = NewJobCount[JobType];
 		const auto JobTypeMask = ENUM_MASK(JobType);
-		uint8_t WorkerBitMask = 1;
+		size_t WorkerBitMask = 1; // Must be as wide as _WaitJobWorkerMask
 		for (auto pCurr = pBegin; JobCount && (pCurr != pEnd); ++pCurr, WorkerBitMask <<= 1)
 		{
 			if ((WaitJobWorkerMask & WorkerBitMask) && (pCurr->GetJobTypeMask() & JobTypeMask) && pCurr->WakeUp())

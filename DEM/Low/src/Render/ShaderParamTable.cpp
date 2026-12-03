@@ -46,7 +46,7 @@ static inline void SetArray(CShaderConstantInfo* Info, CConstantBuffer& CB, U32 
 	n_assert_dbg(Info);
 	if (!pValues || !Info || StartIndex >= Info->GetElementCount()) return;
 
-	Count = std::min(Count, Info->GetElementCount() - StartIndex);
+	Count = std::min<UPTR>(Count, Info->GetElementCount() - StartIndex);
 	if (!Count) return;
 
 	Offset += StartIndex * Info->GetElementStride();

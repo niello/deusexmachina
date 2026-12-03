@@ -159,7 +159,7 @@ void CModelRenderer::Render(const CRenderContext& Context, IRenderable& Renderab
 
 		//!!!this allows using _ConstSkinPalette curcularly with no_overwrite! if out of space, wrap and discard and start filling from beginning. Hide inside CShaderParamStorage?
 		//!!!make sure that only a changed part of the buffer is updated and submitted to GPU!
-		const auto InstanceBoneCount = std::min(Model.BoneCount, _pCurrTechInterface->ConstSkinPalette.GetElementCount() - _BufferedBoneCount);
+		const auto InstanceBoneCount = std::min<UPTR>(Model.BoneCount, _pCurrTechInterface->ConstSkinPalette.GetElementCount() - _BufferedBoneCount);
 		_pCurrTechInterface->PerInstanceParams.SetMatrixArray(_pCurrTechInterface->ConstSkinPalette, Model.pSkinPalette, InstanceBoneCount, _BufferedBoneCount);
 		_BufferedBoneCount += InstanceBoneCount;
 	}

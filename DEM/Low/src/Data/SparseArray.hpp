@@ -34,7 +34,7 @@ public:
 	constexpr static inline auto MAX_CAPACITY = std::numeric_limits<TIndex>().max();
 
 	CSparseArray() = default;
-	CSparseArray(size_t InitialCapacity) { _Data.reserve(std::min(InitialCapacity, MAX_CAPACITY)); }
+	CSparseArray(size_t InitialCapacity) { _Data.reserve(std::min<size_t>(InitialCapacity, MAX_CAPACITY)); }
 
 	TIndex insert(T&& Value = T{})
 	{

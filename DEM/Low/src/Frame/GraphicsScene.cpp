@@ -513,7 +513,7 @@ rtm::vector4f CGraphicsScene::CalcNodeBounds(TSceneMorton MortonCode) const
 {
 	// Unpack Morton code back into cell coords and depth
 	const auto Bits = Math::BitWidth(MortonCode);
-	const auto MortonCodeNoSentinel = MortonCode ^ (1 << (Bits - 1));
+	const auto MortonCodeNoSentinel = MortonCode ^ (TSceneMorton{ 1 } << (Bits - 1));
 	TSceneCellDim x = 0, y = 0, z = 0;
 	if constexpr (TREE_DIMENSIONS == 2)
 		Math::MortonDecode2(MortonCodeNoSentinel, x, z);

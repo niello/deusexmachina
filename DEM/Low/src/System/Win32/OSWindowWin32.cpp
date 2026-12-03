@@ -197,7 +197,7 @@ void COSWindowWin32::SetIcon(const char* pIconName)
 	if (hWnd && !_IconName.empty())
 	{
 		//???delete prev icon?
-		HINSTANCE hInst = (HINSTANCE)::GetWindowLongPtr(hWnd, GWL_HINSTANCE);
+		HINSTANCE hInst = (HINSTANCE)::GetWindowLongPtr(hWnd, GWLP_HINSTANCE);
 		HICON hIcon = ::LoadIcon(hInst, _IconName.c_str());
 		if (hIcon) ::SendMessage(hWnd, WM_SETICON, ICON_BIG, (LONG_PTR)hIcon);
 	}

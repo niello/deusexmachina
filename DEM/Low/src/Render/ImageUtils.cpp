@@ -94,19 +94,19 @@ bool __fastcall CalcValidImageRegion(const Data::CBox* pInRegion, UPTR Dimension
 {
 	if (pInRegion)
 	{
-		int OffsetX = std::max(pInRegion->X, 0);
+		int OffsetX = static_cast<int>(std::max<IPTR>(pInRegion->X, 0));
 		int SizeX = std::min(pInRegion->W, ImageWidth - OffsetX);
 		if (SizeX <= 0) FAIL;
 
 		if (Dimensions > 1)
 		{
-			int OffsetY = std::max(pInRegion->Y, 0);
+			int OffsetY = static_cast<int>(std::max<IPTR>(pInRegion->Y, 0));
 			int SizeY = std::min(pInRegion->H, ImageHeight - OffsetY);
 			if (SizeY <= 0) FAIL;
 
 			if (Dimensions > 2)
 			{
-				int OffsetZ = std::max(pInRegion->Z, 0);
+				int OffsetZ = static_cast<int>(std::max<IPTR>(pInRegion->Z, 0));
 				int SizeZ = std::min(pInRegion->D, ImageDepth - OffsetZ);
 				if (SizeZ <= 0) FAIL;
 

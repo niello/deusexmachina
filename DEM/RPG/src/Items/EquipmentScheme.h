@@ -15,7 +15,7 @@ class CEquipmentScheme : public DEM::Core::CObject
 
 public:
 
-	std::map<CStrID, size_t>      SlotTypes; // Slot type -> number of slots
+	std::map<CStrID, U8>          SlotTypes; // Slot type -> number of slots
 	std::map<CStrID, CStrID>      Slots;     // Slot ID -> slot type
 	std::map<CStrID, std::string> SlotBones; // Slot ID -> bone name or path
 	U8                            HandCount = 2;

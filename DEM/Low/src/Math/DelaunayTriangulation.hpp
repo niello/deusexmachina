@@ -134,7 +134,7 @@ bool Delaunay2D(TFwdIt ItBegin, TFwdIt ItEnd, std::vector<std::array<uint32_t, 3
 		OutTriangles.resize(NewTriIdx + Edges.size());
 		for (const auto [Edge, IsValid] : Edges)
 			if (IsValid)
-				OutTriangles[NewTriIdx++] = { Edge[0], Edge[1], i };
+				OutTriangles[NewTriIdx++] = { Edge[0], Edge[1], static_cast<uint32_t>(i) };
 		OutTriangles.resize(NewTriIdx);
 
 		Edges.clear();

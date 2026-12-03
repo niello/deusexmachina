@@ -85,7 +85,7 @@ void CSM30ConstantInfo::SetRawValue(CConstantBuffer& CB, U32 Offset, const void*
 	if (!pValue || !Size) return;
 
 	if (auto pCB = Cast<CD3D9ConstantBuffer>(CB))
-		pCB->WriteData(RegisterSet, Offset, pValue, std::min(Size, ElementCount * ElementStride)); //!!!need byte size from meta, it has no last element padding!
+		pCB->WriteData(RegisterSet, Offset, pValue, std::min<UPTR>(Size, ElementCount * ElementStride)); //!!!need byte size from meta, it has no last element padding!
 }
 //---------------------------------------------------------------------
 
@@ -99,7 +99,7 @@ void CSM30ConstantInfo::SetFloats(CConstantBuffer& CB, U32 Offset, const float* 
 
 		switch (RegisterSet)
 		{
-			case Reg_Float4: pCB->WriteData(Reg_Float4, Offset, pValue, std::min(Count * sizeof(float), DestSize)); break;
+			case Reg_Float4: pCB->WriteData(Reg_Float4, Offset, pValue, std::min<UPTR>(Count * sizeof(float), DestSize)); break;
 			case Reg_Int4:   ConvertAndWrite<I32>(pCB, RegisterSet, Offset, pValue, Count, DestSize); break;
 			case Reg_Bool:   ConvertAndWrite<BOOL>(pCB, RegisterSet, Offset, pValue, Count, DestSize); break;
 		}
@@ -119,7 +119,7 @@ void CSM30ConstantInfo::SetInts(CConstantBuffer& CB, U32 Offset, const I32* pVal
 		{
 			case Reg_Float4: ConvertAndWrite<float>(pCB, RegisterSet, Offset, pValue, Count, DestSize); break;
 			case Reg_Int4:
-			case Reg_Bool:   pCB->WriteData(Reg_Int4, Offset, pValue, std::min(Count * sizeof(I32), DestSize)); break;
+			case Reg_Bool:   pCB->WriteData(Reg_Int4, Offset, pValue, std::min<UPTR>(Count * sizeof(I32), DestSize)); break;
 		}
 	}
 }
@@ -138,7 +138,7 @@ void CSM30ConstantInfo::SetUInts(CConstantBuffer& CB, U32 Offset, const U32* pVa
 		{
 			case Reg_Float4: ConvertAndWrite<float>(pCB, RegisterSet, Offset, pValue, Count, DestSize); break;
 			case Reg_Int4:
-			case Reg_Bool:   pCB->WriteData(Reg_Int4, Offset, pValue, std::min(Count * sizeof(U32), DestSize)); break;
+			case Reg_Bool:   pCB->WriteData(Reg_Int4, Offset, pValue, std::min<UPTR>(Count * sizeof(U32), DestSize)); break;
 		}
 	}
 }

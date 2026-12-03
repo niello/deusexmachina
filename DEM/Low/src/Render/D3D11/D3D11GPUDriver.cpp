@@ -431,7 +431,7 @@ int CD3D11GPUDriver::CreateSwapChain(const CRenderTargetDesc& BackBufferDesc, co
 	for (auto& SwapChain : SwapChains)
 		if (SwapChain.TargetWindow.Get() == pWindow) return ERR_CREATION_ERROR;
 
-	UPTR BBWidth = BackBufferDesc.Width, BBHeight = BackBufferDesc.Height;
+	U32 BBWidth = BackBufferDesc.Width, BBHeight = BackBufferDesc.Height;
 	PrepareWindowAndBackBufferSize(*pWindow, BBWidth, BBHeight);
 
 	// If VSync, use triple buffering by default, else double //!!! + 1 if front buffer must be included!
@@ -2132,7 +2132,7 @@ PTexture CD3D11GPUDriver::CreateTexture(PTextureData Data, UPTR AccessFlags)
 
 	const void* pData = Data->Data ? Data->Data->GetConstPtr() : nullptr;
 	DXGI_FORMAT DXGIFormat = CD3D11DriverFactory::PixelFormatToDXGIFormat(Desc.Format);
-	UPTR QualityLvlCount = 0;
+	UINT QualityLvlCount = 0;
 	if (Desc.MSAAQuality != MSAA_None)
 	{
 		if (FAILED(pD3DDevice->CheckMultisampleQualityLevels(DXGIFormat, (int)Desc.MSAAQuality, &QualityLvlCount)) || !QualityLvlCount)
@@ -2404,7 +2404,7 @@ PRenderTarget CD3D11GPUDriver::CreateRenderTarget(const CRenderTargetDesc& Desc)
 {
 	DXGI_FORMAT Fmt = CD3D11DriverFactory::PixelFormatToDXGIFormat(Desc.Format);
 
-	UPTR QualityLvlCount = 0;
+	UINT QualityLvlCount = 0;
 	if (Desc.MSAAQuality != MSAA_None)
 		if (FAILED(pD3DDevice->CheckMultisampleQualityLevels(Fmt, (int)Desc.MSAAQuality, &QualityLvlCount)) || !QualityLvlCount) return nullptr;
 
@@ -2485,7 +2485,7 @@ PDepthStencilBuffer CD3D11GPUDriver::CreateDepthStencilBuffer(const CRenderTarge
 	else RsrcFmt = DSVFmt;
 
 	//???check DSV or texture fmt?
-	UPTR QualityLvlCount = 0;
+	UINT QualityLvlCount = 0;
 	if (Desc.MSAAQuality != MSAA_None)
 		if (FAILED(pD3DDevice->CheckMultisampleQualityLevels(DSVFmt, (int)Desc.MSAAQuality, &QualityLvlCount)) || !QualityLvlCount) return nullptr;
 
@@ -2899,7 +2899,9 @@ PShaderParamTable CD3D11GPUDriver::LoadShaderParamTable(uint32_t ShaderFormatCod
 
 		if (!R.Read(Info->Name)) return nullptr;
 
-		if (!R.Read(Info->BufferIndex)) return nullptr;
+		U32 BufferIndex; // Stored as 32-bit in a file, but size_t in memory
+		if (!R.Read(BufferIndex)) return nullptr;
+		Info->BufferIndex = BufferIndex;
 		if (Info->BufferIndex >= Buffers.size()) return nullptr;
 
 		U32 StructIndex;

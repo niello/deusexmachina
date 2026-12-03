@@ -74,7 +74,7 @@ void CUSMConstantInfo::SetRawValue(CConstantBuffer& CB, U32 Offset, const void* 
 	if (!pValue || !Size) return;
 
 	if (auto pCB = Cast<CD3D11ConstantBuffer>(CB))
-		pCB->WriteData(Offset, pValue, std::min(Size, TotalSize));
+		pCB->WriteData(Offset, pValue, std::min<UPTR>(Size, TotalSize));
 }
 //---------------------------------------------------------------------
 
@@ -86,7 +86,7 @@ void CUSMConstantInfo::SetFloats(CConstantBuffer& CB, U32 Offset, const float* p
 	{
 		switch (Type)
 		{
-			case USMConst_Float: pCB->WriteData(Offset, pValue, std::min(Count * sizeof(float), TotalSize)); break;
+			case USMConst_Float: pCB->WriteData(Offset, pValue, std::min<UPTR>(Count * sizeof(float), TotalSize)); break;
 			case USMConst_Int:
 			case USMConst_Bool:  ConvertAndWrite<I32>(pCB, Offset, pValue, Count, TotalSize); break;
 			default: ::Sys::Error("CUSMConstantInfo::SetFloats() > typed value writing allowed only for float, int & bool constants"); return;
@@ -105,7 +105,7 @@ void CUSMConstantInfo::SetInts(CConstantBuffer& CB, U32 Offset, const I32* pValu
 		{
 			case USMConst_Float: ConvertAndWrite<float>(pCB, Offset, pValue, Count, TotalSize); break;
 			case USMConst_Int:
-			case USMConst_Bool:  pCB->WriteData(Offset, pValue, std::min(Count * sizeof(I32), TotalSize)); break;
+			case USMConst_Bool:  pCB->WriteData(Offset, pValue, std::min<UPTR>(Count * sizeof(I32), TotalSize)); break;
 			default: ::Sys::Error("CUSMConstantInfo::SetInts() > typed value writing allowed only for float, int & bool constants"); return;
 		}
 	}
@@ -122,7 +122,7 @@ void CUSMConstantInfo::SetUInts(CConstantBuffer& CB, U32 Offset, const U32* pVal
 		{
 			case USMConst_Float: ConvertAndWrite<float>(pCB, Offset, pValue, Count, TotalSize); break;
 			case USMConst_Int:
-			case USMConst_Bool:  pCB->WriteData(Offset, pValue, std::min(Count * sizeof(U32), TotalSize)); break;
+			case USMConst_Bool:  pCB->WriteData(Offset, pValue, std::min<UPTR>(Count * sizeof(U32), TotalSize)); break;
 			default: ::Sys::Error("CUSMConstantInfo::SetUInts() > typed value writing allowed only for float, int & bool constants"); return;
 		}
 	}

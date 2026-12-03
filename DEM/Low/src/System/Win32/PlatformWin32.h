@@ -48,8 +48,8 @@ private:
 	bool OnInputDeviceArrived(HANDLE hDevice);
 	bool OnInputDeviceRemoved(HANDLE hDevice);
 
-	friend LONG WINAPI WindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
-	friend LONG WINAPI MessageOnlyWindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
+	friend LRESULT WINAPI WindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
+	friend LRESULT WINAPI MessageOnlyWindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 	friend BOOL CALLBACK OnPlatformDestroyed(_In_ HWND hWnd, _In_ LPARAM lParam);
 
 public:

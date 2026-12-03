@@ -46,7 +46,7 @@ static void SetKeyState(BYTE& KeyState, bool IsDown)
 //---------------------------------------------------------------------
 
 // Window procedure for GUI windows
-LONG WINAPI WindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+LRESULT WINAPI WindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	ZoneScoped;
 
@@ -84,7 +84,7 @@ LONG WINAPI WindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 // Window procedure for a message-only window (primarily for raw input processing,
 // because RIDEV_DEVNOTIFY and WM_INPUT_DEVICE_CHANGE don't work with hWnd=nullptr
-LONG WINAPI MessageOnlyWindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+LRESULT WINAPI MessageOnlyWindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	ZoneScoped;
 

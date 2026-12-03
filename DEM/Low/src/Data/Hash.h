@@ -54,7 +54,7 @@ constexpr uint32_t Hash(const char* pStr)
 template<class T> constexpr uint32_t Hash(const T& Key)
 {
 	//???what about smaller than int? what about x64 pointers?
-	if (sizeof(T) == sizeof(int)) return WangIntegerHash((int)*(void* const*)&Key);
+	if (sizeof(T) == sizeof(int)) return WangIntegerHash(*reinterpret_cast<const int*>(&Key));
 	else return Hash(&Key, sizeof(T));
 }
 //---------------------------------------------------------------------

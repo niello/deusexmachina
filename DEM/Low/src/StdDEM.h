@@ -111,7 +111,7 @@ typedef void*				PVOID;
 typedef double				CTime;
 
 const UPTR HalfRegisterBits	= sizeof(UPTR) << 2; // Bytes * 8 / 2
-const UPTR INVALID_HALF_INDEX = (1 << HalfRegisterBits) - 1;
+const UPTR INVALID_HALF_INDEX = (static_cast<UPTR>(1) << HalfRegisterBits) - 1;
 
 #define UPTR_LOW_HALF_MASK	INVALID_HALF_INDEX
 #define UPTR_LOW_HALF(x)	((x) & UPTR_LOW_HALF_MASK)

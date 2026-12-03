@@ -77,7 +77,7 @@ protected:
 
 	std::map<CStrID, Render::PRenderTarget>        RTs;
 	std::map<CStrID, Render::PDepthStencilBuffer>  DSBuffers;
-	std::vector<Render::PRenderQueueBaseT<UPTR>>   _RenderQueues;
+	std::vector<Render::PRenderQueueBaseT<U32>>    _RenderQueues;
 	std::vector<Render::PRenderer>                 _Renderers;
 	std::map<const DEM::Core::CRTTI*, U8>               _RenderersByRenderableType;
 

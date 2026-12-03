@@ -54,7 +54,7 @@ CTerrainRenderer::CTerrainTechInterface* CTerrainRenderer::GetTechInterface(cons
 
 	TechInterface.TechMaxInstanceCount = std::max<U32>(1, TechInterface.ConstInstanceDataVS.GetElementCount());
 	if (TechInterface.ConstInstanceDataPS)
-		TechInterface.TechMaxInstanceCount = std::min(TechInterface.TechMaxInstanceCount, std::max<U32>(1, TechInterface.ConstInstanceDataPS.GetElementCount()));
+		TechInterface.TechMaxInstanceCount = std::min<UPTR>(TechInterface.TechMaxInstanceCount, std::max<U32>(1, TechInterface.ConstInstanceDataPS.GetElementCount()));
 
 	TechInterface.TechLightCount = std::min(CTerrain::MAX_LIGHTS_PER_PATCH, TechInterface.MemberLightIndices.GetTotalComponentCount());
 

@@ -163,7 +163,7 @@ public:
 	TVariant Get(HVar Handle) const
 	{
 		TVariant Result;
-		DEM::Meta::compile_switch(Handle.TypeIdx, std::index_sequence_for<TVarTypes...>{}, [this, &Result, VarIdx = Handle.VarIdx](auto i)
+		DEM::Meta::compile_switch(static_cast<size_t>(Handle.TypeIdx), std::index_sequence_for<TVarTypes...>{}, [this, &Result, VarIdx = Handle.VarIdx](auto i)
 		{
 			Result = std::get<i>(_Storages)[VarIdx];
 		});
@@ -267,7 +267,7 @@ public:
 	template<typename F>
 	void Visit(HVar Handle, F Callback) const
 	{
-		DEM::Meta::compile_switch(Handle.TypeIdx, std::index_sequence_for<TVarTypes...>{}, [this, &Callback, VarIdx = Handle.VarIdx](auto i)
+		DEM::Meta::compile_switch(static_cast<size_t>(Handle.TypeIdx), std::index_sequence_for<TVarTypes...>{}, [this, &Callback, VarIdx = Handle.VarIdx](auto i)
 		{
 			Callback(std::get<i>(_Storages)[VarIdx]);
 		});
@@ -278,7 +278,7 @@ public:
 	{
 		for (const auto& [ID, Handle] : _VarsByID)
 		{
-			DEM::Meta::compile_switch(Handle.TypeIdx, std::index_sequence_for<TVarTypes...>{}, [this, &Callback, ID, VarIdx = Handle.VarIdx](auto i)
+			DEM::Meta::compile_switch(static_cast<size_t>(Handle.TypeIdx), std::index_sequence_for<TVarTypes...>{}, [this, &Callback, ID, VarIdx = Handle.VarIdx](auto i)
 			{
 				Callback(ID, std::get<i>(_Storages)[VarIdx]);
 			});
@@ -290,7 +290,7 @@ public:
 	{
 		for (const auto& [ID, Handle] : _VarsByID)
 		{
-			DEM::Meta::compile_switch(Handle.TypeIdx, std::index_sequence_for<TVarTypes...>{}, [this, &Callback, ID, VarIdx = Handle.VarIdx](auto i)
+			DEM::Meta::compile_switch(static_cast<size_t>(Handle.TypeIdx), std::index_sequence_for<TVarTypes...>{}, [this, &Callback, ID, VarIdx = Handle.VarIdx](auto i)
 			{
 				Callback(ID, std::get<i>(_Storages)[VarIdx]);
 			});
@@ -310,7 +310,7 @@ public:
 		size_t Saved = 0;
 		for (const auto& [ID, Handle] : _VarsByID)
 		{
-			Saved += DEM::Meta::compile_switch(Handle.TypeIdx, std::index_sequence_for<TVarTypes...>{}, [this, &Params, ID = ID, Handle = Handle](auto i)
+			Saved += DEM::Meta::compile_switch(static_cast<size_t>(Handle.TypeIdx), std::index_sequence_for<TVarTypes...>{}, [this, &Params, ID = ID, Handle = Handle](auto i)
 			{
 				using TVarType = TEffective<T>;
 				using THRDType = Data::THRDType<TVarType>;

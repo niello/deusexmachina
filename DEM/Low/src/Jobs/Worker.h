@@ -19,7 +19,12 @@ enum EJobType : uint8_t
 	Count
 };
 
-struct alignas(std::hardware_constructive_interference_size) CJob
+// Each job takes whole cache lines, so that a worker executing a stolen job never fights over a line with the owner
+// creating jobs next to it. On x86 a job fits one line. On x64 std::function alone is 64 bytes and a job takes two
+// lines, so it is aligned to 128 to stay within one pair of lines fetched together by the adjacent-line prefetcher.
+inline constexpr size_t JOB_ALIGNMENT = (sizeof(void*) > 4) ? 128 : std::hardware_constructive_interference_size;
+
+struct alignas(JOB_ALIGNMENT) CJob
 {
 	std::function<void()> Function;
 	CJobCounter           Counter;     // An optional counter decremented on this job completion. External code may wait on it.
@@ -33,7 +38,7 @@ struct alignas(std::hardware_constructive_interference_size) CJob
 		: Function(std::move(f)), WorkerIndex(WorkerIndex_), Counter(Counter_)
 	{}
 };
-static_assert(sizeof(CJob) <= alignof(CJob)); // TODO: see what we can do if this asserts. Probably x64 will.
+static_assert(sizeof(CJob) <= alignof(CJob), "A job doesn't fit into JOB_ALIGNMENT bytes and takes more cache lines than intended");
 
 class CWorker final
 {

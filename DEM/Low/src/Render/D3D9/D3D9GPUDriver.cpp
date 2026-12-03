@@ -2503,7 +2503,7 @@ PTexture CD3D9GPUDriver::CreateTexture(PTextureData Data, UPTR AccessFlags)
 
 				for (UPTR Mip = 1; Mip < MipLevels; ++Mip)
 				{
-					const UPTR MipHeight = std::max(1u, Desc.Height >> Mip);
+					const UPTR MipHeight = std::max<UPTR>(1, Desc.Height >> Mip);
 					if (SUCCEEDED(pD3DTex->LockRect(Face, Mip, &LockedRect, nullptr, D3DLOCK_NOSYSLOCK)))
 					{
 						const UPTR DataSize = LockedRect.Pitch * ((MipHeight + BlockSize - 1) / BlockSize);
@@ -2954,7 +2954,9 @@ PShaderParamTable CD3D9GPUDriver::LoadShaderParamTable(uint32_t ShaderFormatCode
 
 		if (!R.Read(Info->Name)) return nullptr;
 
-		if (!R.Read(Info->BufferIndex)) return nullptr;
+		U32 BufferIndex; // Stored as 32-bit in a file, but size_t in memory
+		if (!R.Read(BufferIndex)) return nullptr;
+		Info->BufferIndex = BufferIndex;
 		if (Info->BufferIndex >= Buffers.size()) return nullptr;
 
 		U32 StructIndex;

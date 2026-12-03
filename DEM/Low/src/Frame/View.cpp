@@ -92,7 +92,7 @@ CView::CView(CGraphicsResourceManager& GraphicsMgr, CStrID RenderPathID, int Swa
 	_RenderPath = GraphicsMgr.GetRenderPath(RenderPathID);
 	if (!_RenderPath)
 	{
-		::Sys::Error("CView() > no render path with ID " + RenderPathID);
+		::Sys::Error("CView() > no render path with ID {}"_format(RenderPathID));
 		return;
 	}
 
@@ -160,7 +160,7 @@ CView::CView(CGraphicsResourceManager& GraphicsMgr, CStrID RenderPathID, int Swa
 			_RenderQueues[Index] = std::make_unique<Render::CRenderQueue<CMaterialKey32>>(ENUM_MASK(Render::EEffectType::EffectType_Opaque));
 		else if (Type == "AlphaTestDepthPrePass")
 			// FIXME: also would benefit from FtB sorting here, see CAlphaTestDepthPrePass64, but can't use on 32-bit!
-			// FIXME: virtual type of the queue must not depend on the key size! Now only Render::PRenderQueueBaseT_<UPTR>_ stop us from using 64 bit key!
+			// FIXME: virtual type of the queue must not depend on the key size! Now only Render::PRenderQueueBaseT_<U32>_ stop us from using 64 bit key!
 			_RenderQueues[Index] = std::make_unique<Render::CRenderQueue<CMaterialKey32>>(ENUM_MASK(Render::EEffectType::EffectType_AlphaTest));
 		else if (Type == "OpaqueMaterial")
 			_RenderQueues[Index] = std::make_unique<Render::CRenderQueue<CMaterialKey32>>(ENUM_MASK(Render::EEffectType::EffectType_Opaque, Render::EEffectType::EffectType_Skybox));
