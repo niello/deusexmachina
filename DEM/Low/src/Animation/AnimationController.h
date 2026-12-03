@@ -73,7 +73,8 @@ protected:
 
 	CPoseBuffer                                   _CurrPose;
 	CPoseBuffer                                   _LastPoses[2];
-	float                                         _LastPoseDt = 0.f;
+	float                                         _LastPoseDt = 0.f;   // Time between _LastPoses[0] and _LastPoses[1]
+	float                                         _PrevUpdateDt = 0.f; // Becomes _LastPoseDt after the next pose swap
 	U8                                            _PoseIndex = 2;
 
 	CInertializationPoseDiff                      _InertializationPoseDiff;
@@ -108,6 +109,7 @@ public:
 	float  GetLocomotionPhaseFromPose(const CSkeleton& Skeleton) const;
 	float  GetExpectedAnimationLength() const;
 	void   RequestInertialization(float Duration);
+	void   ResetPoseHistory();
 
 	const CSkeletonInfo* GetSkeletonInfo() const { return _SkeletonInfo.Get(); }
 	U32                  GetUpdateIndex() const { return _UpdateCounter; }

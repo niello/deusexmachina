@@ -112,13 +112,16 @@ void CAnimationController::EvaluatePose(CSkeleton& Target)
 		_LastPoses[0] = _CurrPose;
 		_LastPoses[1] = _CurrPose;
 		_LastPoseDt = 0.f;
+		_PrevUpdateDt = 0.f;
 	}
 	else
 	{
-		// Swap current and previous pose buffers
+		// Swap current and previous pose buffers. Stored poses were produced one update apart,
+		// so the time between them is the dt of the previous update, not of the current one.
 		_PoseIndex ^= 1;
 		_LastPoses[_PoseIndex] = _CurrPose;
-		_LastPoseDt = _InertializationDt;
+		_LastPoseDt = _PrevUpdateDt;
+		_PrevUpdateDt = _InertializationDt;
 	}
 
 	if (_GraphRoot) _GraphRoot->EvaluatePose(_CurrPose);
@@ -177,14 +180,23 @@ void CAnimationController::RequestInertialization(float Duration)
 }
 //---------------------------------------------------------------------
 
-// TODO: detect teleportation, reset pending request and _InertializationDt to mitigate abrupt velocity changes
-// That must zero out _LastPoseDt, when it is not a last dt yet!
+void CAnimationController::ResetPoseHistory()
+{
+	_PoseIndex = 2;
+	_InertializationRequest = -1.f;
+	_InertializationDuration = 0.f;
+	_InertializationElapsedTime = 0.f;
+	_InertializationDeficit = 0.f;
+	_InertializationDt = 0.f;
+}
+//---------------------------------------------------------------------
+
 void CAnimationController::ProcessInertialization()
 {
 	if (_PoseIndex > 1) return;
 
-	// Process new request
-	const bool RequestPending = (_InertializationRequest > 0.f);
+	// Process new request. Zero duration is a valid request too, it cancels active inertialization.
+	const bool RequestPending = (_InertializationRequest >= 0.f);
 	if (RequestPending)
 	{
 		float NewDuration = _InertializationRequest;
@@ -201,6 +213,7 @@ void CAnimationController::ProcessInertialization()
 
 		_InertializationDuration = NewDuration;
 		_InertializationElapsedTime = 0.0f;
+		if (NewDuration <= 0.f) _InertializationDeficit = 0.0f;
 	}
 
 	// Process active inertialization
