@@ -15,6 +15,8 @@ option(DEM_RENDER_DEBUG "Debug rendering API" ON)
 option(DEM_DISABLE_CXX_EXCEPTIONS "Disable C++ exceptions" ON)
 option(DEM_DISABLE_CXX_RTTI "Disable C++ RTTI" ON)
 option(DEM_ASAN "Enable address sanitizer" OFF)
+set(DEM_CPU_ARCH "SSE2" CACHE STRING "Instruction set the build requires from a CPU: SSE2 (any x64 CPU), AVX (2011+) or AVX2 (2013+)")
+set_property(CACHE DEM_CPU_ARCH PROPERTY STRINGS SSE2 AVX AVX2)
 set(DEM_PREBUILT_DEPS_PATH "${CMAKE_CURRENT_SOURCE_DIR}/Deps/Build" CACHE STRING "Prebuilt dependency package location")
 if(EXISTS ${DEM_PREBUILT_DEPS_PATH})
 	option(DEM_PREBUILT_DEPS "Use prebuilt dependencies" ON)
@@ -24,8 +26,32 @@ endif()
 
 message(STATUS "DEM_RENDER_DEBUG = ${DEM_RENDER_DEBUG}")
 message(STATUS "DEM_ASAN = ${DEM_ASAN}")
+message(STATUS "DEM_CPU_ARCH = ${DEM_CPU_ARCH}")
 
 include(CMake/DEMCMakeUtils.cmake)
+
+if(MSVC)
+	# Template-heavy code (sol2 etc) exceeds the default COFF section limit, especially on x64.
+	# Directory scope: applies to all targets defined below, including dependencies.
+	add_compile_options(/bigobj)
+endif()
+
+# CPU instruction set. Applied to everything built here including dependencies, and passed to engine users
+# through DEMLow, so that inline code from engine headers is compiled the same way everywhere.
+get_property(_CPU_ARCHS CACHE DEM_CPU_ARCH PROPERTY STRINGS)
+if(NOT DEM_CPU_ARCH IN_LIST _CPU_ARCHS)
+	message(FATAL_ERROR "DEM_CPU_ARCH must be one of ${_CPU_ARCHS}, got '${DEM_CPU_ARCH}'")
+endif()
+if(MSVC)
+	if(NOT DEM_CPU_ARCH STREQUAL "SSE2") # SSE2 is the MSVC default for both x86 and x64
+		set(DEM_CPU_ARCH_FLAGS "/arch:${DEM_CPU_ARCH}")
+	endif()
+elseif(DEM_CPU_ARCH STREQUAL "AVX")
+	set(DEM_CPU_ARCH_FLAGS -mavx)
+elseif(DEM_CPU_ARCH STREQUAL "AVX2")
+	set(DEM_CPU_ARCH_FLAGS -mavx2 -mfma -mf16c) # The set MSVC /arch:AVX2 allows
+endif()
+add_compile_options(${DEM_CPU_ARCH_FLAGS})
 
 if(MSVC AND DEM_DISABLE_CXX_EXCEPTIONS)
 	if(CMAKE_CXX_FLAGS MATCHES "/EHsc")
@@ -85,6 +111,7 @@ add_library(DEMLow ${DEM_L1_LOW_HEADERS} ${DEM_L1_LOW_SOURCES})
 target_include_directories(DEMLow PUBLIC DEM/Low/src)
 target_link_libraries(DEMLow PUBLIC ${DEM_DEPS_TARGETS_TO_LINK})
 target_compile_definitions(DEMLow PUBLIC "$<IF:$<BOOL:${DEM_RENDER_DEBUG}>,DEM_RENDER_DEBUG=1,DEM_RENDER_DEBUG=0>")
+target_compile_options(DEMLow INTERFACE ${DEM_CPU_ARCH_FLAGS})
 if(WIN32)
 	target_compile_definitions(DEMLow PUBLIC DEM_PLATFORM_WIN32=1) # Public because app uses headers. Exclude headers when not Win32!
 	target_link_libraries(DEMLow PUBLIC UxTheme.lib Secur32.lib DbgHelp.lib) # Win32 platform, window and stack trace

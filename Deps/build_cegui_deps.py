@@ -86,8 +86,11 @@ if __name__ == "__main__":
     # After building, copy artifacts to a CEGUI dependencies directory
     deps_folder = os.path.join(build_folder, 'dependencies')
     cegui_deps_folder = os.path.join(PROJECT_FOLDER, 'Deps', 'CEGUI', 'dependencies')
-    if os.path.exists(cegui_deps_folder):
-        shutil.rmtree(cegui_deps_folder)
+    # Keep libraries built for other architectures, replace only the current one
+    arch_suffix = 'x86' if cmake_generator_arch.lower() == 'win32' else 'x64'
+    arch_libs_folder = os.path.join(cegui_deps_folder, 'lib', 'static', arch_suffix)
+    if os.path.exists(arch_libs_folder):
+        shutil.rmtree(arch_libs_folder)
     src_include_folder = os.path.join(deps_folder, 'include')
     dest_include_folder = os.path.join(cegui_deps_folder, 'include')
     shutil.copytree(src_include_folder, dest_include_folder, dirs_exist_ok=True)

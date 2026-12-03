@@ -3,6 +3,12 @@ project(DEM-Tools)
 
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
+# CMake 4.x removed compatibility with cmake_minimum_required(VERSION < 3.5), which some third-party deps still declare
+# (meshoptimizer, pugixml). This raises their policy version without modifying their code. Older CMake ignores it.
+# The environment variable covers nested CMake runs, like the RapidJSON download in GLTFSDK.
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+set(ENV{CMAKE_POLICY_VERSION_MINIMUM} 3.5)
+
 if (CMAKE_SIZEOF_VOID_P EQUAL 4)
     set(DEM_TOOLS_ARCH_SUFFIX x86)
 else()

@@ -16,6 +16,10 @@ project(DEM-Deps)
 #CMAKE_VS_INCLUDE_INSTALL_TO_DEFAULT_BUILD ON
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
+# CMake 4.x removed compatibility with cmake_minimum_required(VERSION < 3.5), which some third-party deps still declare
+# (ogg, theora, CEGUI, bullet). This raises their policy version without modifying their code. Older CMake ignores it.
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+
 option(DEM_DEPS_DISABLE_CXX_EXCEPTIONS "Disable C++ exceptions" ON)
 option(DEM_DEPS_DISABLE_CXX_RTTI "Disable C++ RTTI" ON)
 
@@ -102,7 +106,14 @@ set(CEGUI_BUILD_PYTHON_MODULES_SWIG OFF CACHE INTERNAL "" FORCE)
 set(CEGUI_BUILD_COMMON_DIALOGS OFF CACHE INTERNAL "" FORCE)
 set(CEGUI_USE_RAQM OFF CACHE INTERNAL "" FORCE)
 
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/CEGUI/dependencies/lib")
+# CEGUI dependencies are built per architecture into lib/static/<x86|x64>
+if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+	set(DEM_CEGUI_DEPS_LIB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/CEGUI/dependencies/lib/static/x64")
+else()
+	set(DEM_CEGUI_DEPS_LIB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/CEGUI/dependencies/lib/static/x86")
+endif()
+
+if(EXISTS "${DEM_CEGUI_DEPS_LIB_DIR}")
 	set(DEM_CEGUI_DEPS_FOUND TRUE)
 else()
 	find_package(PythonInterp)
@@ -112,7 +123,7 @@ else()
 			WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
 			RESULT_VARIABLE DEM_CEGUI_DEPS_BUILD_RESULT
 		)
-		if(${DEM_CEGUI_DEPS_BUILD_RESULT} EQUAL 0 AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/CEGUI/dependencies/lib")
+		if(${DEM_CEGUI_DEPS_BUILD_RESULT} EQUAL 0 AND EXISTS "${DEM_CEGUI_DEPS_LIB_DIR}")
 			set(DEM_CEGUI_DEPS_FOUND TRUE)
 		else()
 			message(WARNING "Error occured when building CEGUI dependencies, CEGUI will not be used:
