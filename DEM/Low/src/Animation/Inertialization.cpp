@@ -45,14 +45,19 @@ static inline void RTM_SIMD_CALL PrepareCurves(rtm::vector4f x0, rtm::vector4f v
 	const auto a0_Dur2 = rtm::vector_max(rtm::vector_zero(), rtm::vector_sub(rtm::vector_mul(v0_Dur, -8.f), rtm::vector_mul(x0, 20.f)));
 	const auto a0_Dur2_3 = rtm::vector_mul(a0_Dur2, 3.f);
 
+	const auto a = rtm::vector_mul(rtm::vector_mul_add(x0, 12.f, rtm::vector_mul_add(v0_Dur, 6.f, a0_Dur2)), rtm::vector_neg(HalfInvDuration5));
+	const auto b = rtm::vector_mul(rtm::vector_mul_add(x0, 30.f, rtm::vector_mul_add(v0_Dur, 16.f, a0_Dur2_3)), HalfInvDuration4);
+	const auto c = rtm::vector_mul(rtm::vector_mul_add(x0, 20.f, rtm::vector_mul_add(v0_Dur, 12.f, a0_Dur2_3)), rtm::vector_neg(HalfInvDuration3));
+	const auto d = rtm::vector_mul(a0_Dur2, HalfInvDuration2);
+
+	const auto FinalSign = rtm::vector_select(Mask, rtm::vector_zero(), sign);
 	Curves._Duration = Duration;
-	Curves._a = rtm::vector_mul(rtm::vector_mul_add(x0, 12.f, rtm::vector_mul_add(v0_Dur, 6.f, a0_Dur2)), rtm::vector_neg(HalfInvDuration5));
-	Curves._b = rtm::vector_mul(rtm::vector_mul_add(x0, 30.f, rtm::vector_mul_add(v0_Dur, 16.f, a0_Dur2_3)), HalfInvDuration4);
-	Curves._c = rtm::vector_mul(rtm::vector_mul_add(x0, 20.f, rtm::vector_mul_add(v0_Dur, 12.f, a0_Dur2_3)), rtm::vector_neg(HalfInvDuration3));
-	Curves._d = rtm::vector_mul(a0_Dur2, HalfInvDuration2);
-	Curves._v0 = v0;
-	Curves._x0 = x0;
-	Curves._Sign = rtm::vector_select(Mask, rtm::vector_zero(), sign); // Mul on zero sign will effectively zero out the result
+	Curves._a = rtm::vector_mul(a, FinalSign);
+	Curves._b = rtm::vector_mul(b, FinalSign);
+	Curves._c = rtm::vector_mul(c, FinalSign);
+	Curves._d = rtm::vector_mul(d, FinalSign);
+	Curves._v0 = rtm::vector_mul(v0, FinalSign);
+	Curves._x0 = rtm::vector_mul(x0, FinalSign);
 }
 //---------------------------------------------------------------------
 
@@ -63,9 +68,7 @@ static DEM_FORCE_INLINE rtm::vector4f RTM_SIMD_CALL EvaluateCurves(rtm::vector4f
 	Result = rtm::vector_mul_add(Result, t, Curves._c);
 	Result = rtm::vector_mul_add(Result, t, Curves._d);
 	Result = rtm::vector_mul_add(Result, t, Curves._v0);
-	Result = rtm::vector_mul_add(Result, t, Curves._x0);
-	//!!!TODO PERF: can use sign mask instead of mul?!
-	return rtm::vector_mul(Result, Curves._Sign);
+	return rtm::vector_mul_add(Result, t, Curves._x0);
 }
 //---------------------------------------------------------------------
 
@@ -88,7 +91,8 @@ void CInertializationPoseDiff::Init(const CPoseBuffer& CurrPose, const CPoseBuff
 
 	CFloat4A ScaleX0{};
 	CFloat4A ScaleX1{};
-	CFloat4A RotationQuatW0{};
+	CFloat4A RotationSinHalf0{}; // |xyz| of the offset quaternion
+	CFloat4A RotationCosHalf0{}; // w of the offset quaternion
 	CFloat4A RotationQuatW1{};
 	CFloat4A RotationPrevDot{};
 	CFloat4A TranslationX0{};
@@ -123,19 +127,29 @@ void CInertializationPoseDiff::Init(const CPoseBuffer& CurrPose, const CPoseBuff
 				ScaleX0[j] = rtm::scalar_sqrt(ScaleX0[j]);
 				BoneAxes.ScaleAxis = rtm::vector_div(Scale, rtm::vector_set(ScaleX0[j]));
 			}
+			else
+			{
+				BoneAxes.ScaleAxis = rtm::vector_zero();
+			}
 
+			// Angle is calculated as 2 * atan2(|xyz|, w) later. Unlike acos(w) it has no domain to violate (no NaN),
+			// is precise for small angles and doesn't depend on quaternion length, so normalization is not needed.
+			// The axis is normalized by its own length, which keeps it unit length even when w is close to 1.
 			const auto InvCurrRotation = rtm::quat_conjugate(CurrTfm.rotation);
-			// Even an author of the math lib normalizes after quat_mul. There was an issue with vector_acos of value > 1.f below -> nan.
-			// https://github.com/nfrechette/acl/blob/dadbbb3890da7c7c064ff11d212ad79da848fcb4/includes/acl/compression/impl/compact.transform.h#L598
-			const auto Rotation = rtm::quat_normalize(rtm::quat_ensure_positive_w(rtm::quat_mul(Prev1Tfm.rotation, InvCurrRotation)));
-			RotationQuatW0[j] = rtm::quat_get_w(Rotation);
-			const bool HasRotation = (RotationQuatW0[j] < 1.f); // Angle = 0 when w = 1
+			const auto Rotation = rtm::quat_ensure_positive_w(rtm::quat_mul(Prev1Tfm.rotation, InvCurrRotation));
+			RotationCosHalf0[j] = rtm::quat_get_w(Rotation);
+			const float RotationSinHalfSq = rtm::vector_length_squared3(Rotation);
+			const bool HasRotation = (RotationSinHalfSq != 0.f);
 			if (HasRotation)
 			{
-				// Get quaternion axis knowing that rotation is non-zero
 				// NB: sqrt not vectorized because it is very fast and RotationAxis is used later in this loop
-				const float QuatScale = rtm::scalar_sqrt(1.f - RotationQuatW0[j] * RotationQuatW0[j]);
-				BoneAxes.RotationAxis = rtm::vector_div(Rotation, rtm::vector_set(QuatScale));
+				RotationSinHalf0[j] = rtm::scalar_sqrt(RotationSinHalfSq);
+				BoneAxes.RotationAxis = rtm::vector_div(Rotation, rtm::vector_set(RotationSinHalf0[j]));
+			}
+			else
+			{
+				RotationSinHalf0[j] = 0.f;
+				BoneAxes.RotationAxis = rtm::vector_zero();
 			}
 
 			const auto Translation = rtm::vector_sub(Prev1Tfm.translation, CurrTfm.translation);
@@ -145,6 +159,10 @@ void CInertializationPoseDiff::Init(const CPoseBuffer& CurrPose, const CPoseBuff
 			{
 				TranslationX0[j] = rtm::scalar_sqrt(TranslationX0[j]);
 				BoneAxes.TranslationDir = rtm::vector_div(Translation, rtm::vector_set(TranslationX0[j]));
+			}
+			else
+			{
+				BoneAxes.TranslationDir = rtm::vector_zero();
 			}
 
 			if (CalcSpeed) //!!!and PrevPose2[i] is valid and exists (for vectorized can use validity mask!)
@@ -173,8 +191,8 @@ void CInertializationPoseDiff::Init(const CPoseBuffer& CurrPose, const CPoseBuff
 			}
 		}
 
-		// Get rotation angles from quat W. Deferred to vectorize acos.
-		const auto RotationX0 = rtm::vector_mul(rtm::vector_acos(RotationQuatW0), 2.f); // [0; PI] due to positive w
+		// Get rotation angles. Deferred to vectorize atan2.
+		const auto RotationX0 = rtm::vector_mul(rtm::vector_atan2(RotationSinHalf0, RotationCosHalf0), 2.f); // [0; PI] due to positive w
 
 		// Calculate speeds
 		rtm::vector4f ScaleV0, RotationV0, TranslationV0;
@@ -198,7 +216,7 @@ void CInertializationPoseDiff::Init(const CPoseBuffer& CurrPose, const CPoseBuff
 			const auto AngleDiffGreaterPiMask = rtm::vector_greater_than(AngleDiff, rtm::vector_set(PI));
 			AngleDiff = rtm::vector_select(AngleDiffGreaterPiMask, rtm::vector_sub(AngleDiff, rtm::vector_set(TWO_PI)), AngleDiff);
 
-			const auto RotationMask = rtm::vector_equal(RotationX0, rtm::vector_zero());
+			const auto RotationMask = rtm::vector_equal(RotationSinHalf0, rtm::vector_zero());
 			RotationV0 = rtm::vector_select(RotationMask, rtm::vector_zero(), rtm::vector_mul(AngleDiff, VInvDt));
 		}
 		else

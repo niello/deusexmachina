@@ -11,7 +11,7 @@ namespace DEM::Anim
 {
 class CPoseBuffer;
 
-// Four quintic curves vectorized
+// Four quintic curves vectorized, with the sign applied
 struct CQuinticCurve4
 {
 	rtm::vector4f _Duration;
@@ -21,7 +21,6 @@ struct CQuinticCurve4
 	rtm::vector4f _d;
 	rtm::vector4f _v0;
 	rtm::vector4f _x0;
-	rtm::vector4f _Sign;
 };
 
 class CInertializationPoseDiff final
