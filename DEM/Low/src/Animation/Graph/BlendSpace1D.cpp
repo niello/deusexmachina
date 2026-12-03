@@ -70,16 +70,23 @@ void CBlendSpace1D::Update(CAnimationUpdateContext& Context, float dt)
 		}
 	}
 
-	//???!!!FIXME: sort by weight descending, like in blend 2D? Locomotion leader must be the first updated animation with locomotion data!
-
 	// Update sample playback cursors
 
 	// TODO: playback rate must be correctly calculated for blend spaces (see CRY and UE4?)
 	//???need blend space _NormalizedTime? can always get from master animation
 	//AdvanceNormalizedTime(dt, GetAnimationLengthScaled(), _NormalizedTime); // Current time normalized to [0..1]
 
-	_pFirst->Update(Context, dt);
-	if (_pSecond) _pSecond->Update(Context, dt);
+	// The first updated locomotion clip becomes the phase leader, so update the heavier sample first, like in 2D
+	if (_pSecond && _BlendFactor > 0.5f)
+	{
+		_pSecond->Update(Context, dt);
+		_pFirst->Update(Context, dt);
+	}
+	else
+	{
+		_pFirst->Update(Context, dt);
+		if (_pSecond) _pSecond->Update(Context, dt);
+	}
 
 	//::Sys::DbgOut("***CBlendSpace1D: time %lf, input %lf, ipol (%d-%d) %lf\n", _NormalizedTime, Input,
 	//	std::distance(_Samples.cbegin(), PrevIt), std::distance(_Samples.cbegin(), It), BlendFactor);
