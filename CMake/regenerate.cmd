@@ -1,7 +1,7 @@
 @echo off
-rem Regenerates the solution with the last used settings in this console, without questions, and opens it unless
-rem it's already open. Opens the generator window instead if the project was never generated. Takes the same
-rem arguments as configure.cmd. Pauses only on failure, so that the error stays visible.
+rem Regenerates the project in this console with the last used settings and opens it unless it's already open.
+rem Opens the generator window instead if the project was never generated. Takes the same arguments as configure.cmd.
+rem Pauses only on failure, so that the error stays visible.
 setlocal
 set PY=
 where /q py && set PY=py -3

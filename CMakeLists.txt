@@ -15,7 +15,7 @@ option(DEM_RENDER_DEBUG "Debug rendering API" ON)
 option(DEM_DISABLE_CXX_EXCEPTIONS "Disable C++ exceptions" ON)
 option(DEM_DISABLE_CXX_RTTI "Disable C++ RTTI" ON)
 option(DEM_ASAN "Enable address sanitizer" OFF)
-set(DEM_CPU_ARCH "SSE2" CACHE STRING "Instruction set the build requires from a CPU: SSE2 (any x64 CPU), AVX (2011+) or AVX2 (2013+)")
+set(DEM_CPU_ARCH "SSE2" CACHE STRING "Instruction set the build requires from a CPU. SSE2 runs on any x64 CPU, AVX needs one from 2011 or newer, AVX2 from 2013 or newer.")
 set_property(CACHE DEM_CPU_ARCH PROPERTY STRINGS SSE2 AVX AVX2)
 set(DEM_PREBUILT_DEPS_PATH "${CMAKE_CURRENT_SOURCE_DIR}/Deps/Build" CACHE STRING "Prebuilt dependency package location")
 if(EXISTS ${DEM_PREBUILT_DEPS_PATH})
@@ -32,7 +32,7 @@ include(CMake/DEMCMakeUtils.cmake)
 
 if(MSVC)
 	# Template-heavy code (sol2 etc) exceeds the default COFF section limit, especially on x64.
-	# Directory scope: applies to all targets defined below, including dependencies.
+	# Set for the directory, so it applies to all targets defined below, including dependencies.
 	add_compile_options(/bigobj)
 endif()
 

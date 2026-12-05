@@ -1,6 +1,6 @@
 @echo off
-rem Opens the project generator window, passing all arguments to configure.py. Requires Python 3.8+.
-rem Without arguments it generates the engine solution.
+rem Opens the project generator window and passes all arguments to configure.py. Needs Python 3.8 or newer.
+rem Without arguments, it generates the engine project.
 setlocal
 set ARGS="%~dp0configure.py" %*
 
