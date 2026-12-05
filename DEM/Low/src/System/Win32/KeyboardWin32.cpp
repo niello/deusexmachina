@@ -129,10 +129,52 @@ bool CKeyboardWin32::HandleRawInput(const RAWINPUT& Data)
 
 bool CKeyboardWin32::HandleCharMessage(WPARAM Char)
 {
-	//WCHAR CharUTF16[2];
-	//::MultiByteToWideChar(CP_ACP, 0, (const char*)&Char, 1, CharUTF16, 1);
+	// UTF-16 code unit
+	const WCHAR Unit = static_cast<WCHAR>(Char);
 
-	std::string Text(1, static_cast<char>(Char));
+	if (IS_HIGH_SURROGATE(Unit))
+	{
+		PendingHighSurrogate = Unit;
+		return true;
+	}
+
+	U32 CodePoint;
+	if (IS_LOW_SURROGATE(Unit))
+	{
+		if (!PendingHighSurrogate) return false;
+		CodePoint = 0x10000 + ((static_cast<U32>(PendingHighSurrogate - 0xD800) << 10) | (Unit - 0xDC00));
+	}
+	else
+	{
+		CodePoint = Unit;
+	}
+
+	PendingHighSurrogate = 0;
+
+	std::string Text;
+	if (CodePoint < 0x80)
+	{
+		Text.push_back(static_cast<char>(CodePoint));
+	}
+	else if (CodePoint < 0x800)
+	{
+		Text.push_back(static_cast<char>(0xC0 | (CodePoint >> 6)));
+		Text.push_back(static_cast<char>(0x80 | (CodePoint & 0x3F)));
+	}
+	else if (CodePoint < 0x10000)
+	{
+		Text.push_back(static_cast<char>(0xE0 | (CodePoint >> 12)));
+		Text.push_back(static_cast<char>(0x80 | ((CodePoint >> 6) & 0x3F)));
+		Text.push_back(static_cast<char>(0x80 | (CodePoint & 0x3F)));
+	}
+	else
+	{
+		Text.push_back(static_cast<char>(0xF0 | (CodePoint >> 18)));
+		Text.push_back(static_cast<char>(0x80 | ((CodePoint >> 12) & 0x3F)));
+		Text.push_back(static_cast<char>(0x80 | ((CodePoint >> 6) & 0x3F)));
+		Text.push_back(static_cast<char>(0x80 | (CodePoint & 0x3F)));
+	}
+
 	return FireEvent(Event::TextInput(this, std::move(Text), true), Events::Event_TermOnHandled);
 }
 //---------------------------------------------------------------------

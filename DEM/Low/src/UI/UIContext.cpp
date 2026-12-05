@@ -342,9 +342,28 @@ bool CUIContext::OnTextInput(Events::CEventDispatcher* pDispatcher, const Events
 
 	if (!RootWindows.empty() && RootWindows.back()->OnTextInput(pDispatcher, Ev)) OK;
 
+	// Ev.Text is UTF-8, CEGUI expects UTF-32 code points
 	bool Handled = false;
-	for (char Char : Ev.Text)
-		Handled |= pCtx->injectChar(Char);
+	const auto& Text = Ev.Text;
+	for (size_t i = 0; i < Text.size(); )
+	{
+		const auto Lead = static_cast<unsigned char>(Text[i++]);
+
+		char32_t CodePoint;
+		size_t ContCount;
+		if (Lead < 0x80) { CodePoint = Lead; ContCount = 0; }
+		else if ((Lead & 0xE0) == 0xC0) { CodePoint = Lead & 0x1F; ContCount = 1; }
+		else if ((Lead & 0xF0) == 0xE0) { CodePoint = Lead & 0x0F; ContCount = 2; }
+		else if ((Lead & 0xF8) == 0xF0) { CodePoint = Lead & 0x07; ContCount = 3; }
+		else continue; // Invalid lead byte, skip it
+
+		for (; ContCount && i < Text.size() && (static_cast<unsigned char>(Text[i]) & 0xC0) == 0x80; --ContCount, ++i)
+			CodePoint = (CodePoint << 6) | (static_cast<unsigned char>(Text[i]) & 0x3F);
+
+		if (ContCount) continue; // Truncated sequence, skip it
+
+		Handled |= pCtx->injectChar(CodePoint);
+	}
 	return Handled;
 }
 //---------------------------------------------------------------------

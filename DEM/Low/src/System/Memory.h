@@ -39,7 +39,9 @@ void n_free_aligned_dbg(void* memblock, const char* filename, int line);
 #define n_free_aligned(memblock) _aligned_free(memblock)
 #endif
 #else
-#define n_malloc_aligned(size, alignment) std::aligned_alloc(size, alignment)
+#include <cstdlib>
+// NB: std::aligned_alloc takes alignment first, and some implementations require size to be a multiple of alignment
+inline void* n_malloc_aligned(size_t Size, size_t Alignment) { return std::aligned_alloc(Alignment, (Size + Alignment - 1) / Alignment * Alignment); }
 #error "Need n_realloc_aligned"
 //#define n_realloc_aligned(memblock, size, alignment) _aligned_realloc(memblock, size, alignment)
 #define n_free_aligned(memblock) std::free(memblock)

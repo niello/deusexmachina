@@ -79,9 +79,12 @@ void SetCurrentThreadName(std::string_view Name)
 }
 //---------------------------------------------------------------------
 
+static constexpr size_t AffinityMaskBits = sizeof(DWORD_PTR) * 8;
+
 void SetCurrentThreadAffinity(size_t CPUIndex)
 {
-	::SetThreadAffinityMask(::GetCurrentThread(), (1 << CPUIndex));
+	if (CPUIndex >= AffinityMaskBits) return;
+	::SetThreadAffinityMask(::GetCurrentThread(), DWORD_PTR{ 1 } << CPUIndex);
 }
 //---------------------------------------------------------------------
 
@@ -89,8 +92,9 @@ void SetCurrentThreadAffinity(std::initializer_list<size_t> CPUIndices)
 {
 	DWORD_PTR AffinityMask = 0;
 	for (size_t CPUIndex : CPUIndices)
-		AffinityMask |= (1 << CPUIndex);
-	::SetThreadAffinityMask(::GetCurrentThread(), AffinityMask);
+		if (CPUIndex < AffinityMaskBits)
+			AffinityMask |= DWORD_PTR{ 1 } << CPUIndex;
+	if (AffinityMask) ::SetThreadAffinityMask(::GetCurrentThread(), AffinityMask);
 }
 //---------------------------------------------------------------------
 

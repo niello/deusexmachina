@@ -14,6 +14,7 @@ protected:
 	DWORD	Type = 0;
 	DWORD	Subtype = 0;
 	U32		ButtonCount = 0;
+	WCHAR	PendingHighSurrogate = 0; // WM_CHAR delivers characters outside the BMP as two UTF-16 halves
 
 public:
 

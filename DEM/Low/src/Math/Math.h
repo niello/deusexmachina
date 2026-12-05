@@ -631,8 +631,8 @@ DEM_FORCE_INLINE U32 MortonCode2(U16 x, U16 y) noexcept
 DEM_FORCE_INLINE void MortonDecode2(U32 Code, U16& x, U16& y) noexcept
 {
 #if DEM_BMI2
-	x = _pext_u32(x, 0x55555555);
-	y = _pext_u32(y, 0xaaaaaaaa);
+	x = static_cast<U16>(_pext_u32(Code, 0x55555555));
+	y = static_cast<U16>(_pext_u32(Code, 0xaaaaaaaa));
 //#elif DEM_CPU_64 //!!!TODO!
 //	const U32 Mixed = (static_cast<U32>(y) << 16) | x;
 //	const U64 MixedParted = Math::PartBits1By1(Mixed);
@@ -656,9 +656,9 @@ DEM_FORCE_INLINE U64 MortonCode2(U32 x, U32 y) noexcept
 
 DEM_FORCE_INLINE void MortonDecode2(U64 Code, U32& x, U32& y) noexcept
 {
-#if DEM_BMI2
-	x = _pext_u64(x, 0x5555555555555555);
-	y = _pext_u64(y, 0xaaaaaaaaaaaaaaaa);
+#if DEM_BMI2 && DEM_CPU_64
+	x = static_cast<U32>(_pext_u64(Code, 0x5555555555555555));
+	y = static_cast<U32>(_pext_u64(Code, 0xaaaaaaaaaaaaaaaa));
 #else
 	x = Math::CompactBits1By1(Code);
 	y = Math::CompactBits1By1(Code >> 1);
@@ -680,9 +680,9 @@ DEM_FORCE_INLINE U32 MortonCode3_10bit(U16 x, U16 y, U16 z) noexcept
 DEM_FORCE_INLINE void MortonDecode3(U32 Code, U16& x, U16& y, U16& z) noexcept
 {
 #if DEM_BMI2
-	x = _pext_u32(x, 0x09249249);
-	y = _pext_u32(y, 0x12492492);
-	z = _pext_u32(y, 0x24924924);
+	x = static_cast<U16>(_pext_u32(Code, 0x09249249));
+	y = static_cast<U16>(_pext_u32(Code, 0x12492492));
+	z = static_cast<U16>(_pext_u32(Code, 0x24924924));
 #else
 	x = Math::CompactBits1By2(Code);
 	y = Math::CompactBits1By2(Code >> 1);
@@ -704,10 +704,10 @@ DEM_FORCE_INLINE U64 MortonCode3_21bit(U32 x, U32 y, U32 z) noexcept
 
 DEM_FORCE_INLINE void MortonDecode3(U64 Code, U32& x, U32& y, U32& z) noexcept
 {
-#if DEM_BMI2
-	x = _pext_u64(x, 0x9249249249249249);
-	y = _pext_u64(y, 0x2492492492492492);
-	z = _pext_u64(y, 0x4924924924924924);
+#if DEM_BMI2 && DEM_CPU_64
+	x = static_cast<U32>(_pext_u64(Code, 0x9249249249249249));
+	y = static_cast<U32>(_pext_u64(Code, 0x2492492492492492));
+	z = static_cast<U32>(_pext_u64(Code, 0x4924924924924924));
 #else
 	x = Math::CompactBits1By2(Code);
 	y = Math::CompactBits1By2(Code >> 1);

@@ -690,7 +690,7 @@ bool CPlatformWin32::Update()
 	ZoneScoped;
 
 	MSG Msg;
-	while (::PeekMessage(&Msg, nullptr, 0, 0, PM_REMOVE))
+	while (::PeekMessageW(&Msg, nullptr, 0, 0, PM_REMOVE))
 	{
 		if (Msg.message == WM_QUIT) FAIL;
 
@@ -741,11 +741,11 @@ bool CPlatformWin32::Update()
 			(Msg.message == WM_KEYDOWN || Msg.message == WM_SYSKEYDOWN) &&
 			::GetClassWord(Msg.hwnd, GCW_ATOM) == aGUIWndClass)
 		{
-			if (::TranslateAccelerator(Msg.hwnd, hAccel, &Msg) != FALSE) continue;
+			if (::TranslateAcceleratorW(Msg.hwnd, hAccel, &Msg) != FALSE) continue;
 		}
 
 		::TranslateMessage(&Msg);
-		::DispatchMessage(&Msg);
+		::DispatchMessageW(&Msg);
 	}
 
 	OK;
