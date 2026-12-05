@@ -1,5 +1,6 @@
 #include "LocomotionSpeedMatchNode.h"
 #include <Animation/AnimationController.h>
+#include <Animation/Skeleton.h>
 
 namespace DEM::Anim
 {
@@ -29,7 +30,19 @@ void CLocomotionSpeedMatchNode::Update(CAnimationUpdateContext& Context, float d
 	const float PrevMinRateScale = Context.LocomotionMinRateScale;
 	const float PrevMaxRateScale = Context.LocomotionMaxRateScale;
 
-	Context.LocomotionSpeed = _SpeedParamHandle ? Context.Controller.GetParams().Get<float>(_SpeedParamHandle) : -1.f;
+	if (_SpeedParamHandle)
+	{
+		Context.LocomotionSpeed = Context.Controller.GetParams().Get<float>(_SpeedParamHandle);
+
+		// Gameplay speed is in world units and clip strides are in skeleton units, a scaled model makes longer steps.
+		// Clip speed is measured along the forward axis of the skeleton space, so only scaling along it changes strides.
+		if (const auto* pParent = Context.Target.GetNode(0)->GetParent())
+			Context.LocomotionSpeed /= rtm::vector_length3(pParent->GetWorldMatrix().z_axis);
+	}
+	else
+	{
+		Context.LocomotionSpeed = -1.f;
+	}
 	Context.LocomotionMinRateScale = _MinRateScale;
 	Context.LocomotionMaxRateScale = _MaxRateScale;
 

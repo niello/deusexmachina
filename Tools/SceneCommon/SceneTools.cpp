@@ -1034,34 +1034,65 @@ void FillNodeTransform(const rtm::qvvf& Tfm, Data::CParams& NodeSection)
 }
 //---------------------------------------------------------------------
 
-static std::pair<size_t, size_t> FindFootOnGroundFrames(rtm::vector4f UpDir, const std::vector<rtm::vector4f>& FootPositions)
+// Contact of a foot bone (heel or toe) with the ground. Interval i is between frames i and i + 1.
+struct CFootBoneContact
 {
-	if (FootPositions.empty()) return { std::numeric_limits<size_t>().max(), std::numeric_limits<size_t>().max() };
+	const std::vector<rtm::vector4f>* pPositions = nullptr;
+	float                             MinHeight = 0.f;
 
-	std::vector<float> Heights(FootPositions.size());
-	for (size_t i = 0; i < FootPositions.size(); ++i)
-		Heights[i] = rtm::vector_dot3(FootPositions[i], UpDir);
-
-	const auto MinMax = std::minmax_element(Heights.cbegin(), Heights.cend());
-	const float Min = *MinMax.first;
-	const float Max = *MinMax.second;
-	const float Tolerance = (Max - Min) * 0.001f;
-
-	size_t Start = 0, End = 0;
-
-	// TODO: handle multiple ranges!
-	bool PrevFrameDown = false;
-	bool CurrFrameDown = (Heights[0] - Min < Tolerance);
-	for (size_t i = 1; i < Heights.size(); ++i)
+	CFootBoneContact(const std::vector<rtm::vector4f>& Positions, rtm::vector4f UpDir)
 	{
-		PrevFrameDown = CurrFrameDown;
-		CurrFrameDown = (Heights[i] - Min < Tolerance);
-		if (PrevFrameDown == CurrFrameDown) continue;
-		if (CurrFrameDown) Start = i;
-		else End = (i > 0) ? (i - 1) : (Heights.size() - 1);
+		if (Positions.empty()) return;
+		pPositions = &Positions;
+		MinHeight = std::numeric_limits<float>::max();
+		for (const auto& Pos : Positions)
+			MinHeight = std::min<float>(MinHeight, rtm::vector_dot3(Pos, UpDir));
 	}
 
-	return { Start, End };
+	bool IsLow(size_t Interval, rtm::vector4f UpDir) const
+	{
+		// Meters, the ankle rises a bit when the foot rolls and mocap is noisy
+		constexpr float HeightTolerance = 0.03f;
+		return pPositions &&
+			rtm::vector_dot3((*pPositions)[Interval], UpDir) - MinHeight < HeightTolerance &&
+			rtm::vector_dot3((*pPositions)[Interval + 1], UpDir) - MinHeight < HeightTolerance;
+	}
+
+	rtm::vector4f GetVelocity(size_t Interval, float FrameRate) const
+	{
+		return rtm::vector_mul(rtm::vector_sub((*pPositions)[Interval + 1], (*pPositions)[Interval]), FrameRate);
+	}
+
+	// Low height alone also accepts a swinging foot that passes close to the ground
+	bool IsPlanted(size_t Interval, rtm::vector4f UpDir, rtm::vector4f GroundVelocity, float FrameRate) const
+	{
+		constexpr float SpeedTolerance = 0.25f; // m/s
+		return IsLow(Interval, UpDir) &&
+			rtm::vector_length3(rtm::vector_sub(GetVelocity(Interval, FrameRate), GroundVelocity)) < SpeedTolerance;
+	}
+};
+//---------------------------------------------------------------------
+
+// Returns the first frame of the longest planted range, i.e. a heel strike. Ranges can wrap around the loop.
+static size_t FindFootStrikeFrame(const std::vector<bool>& Planted)
+{
+	const size_t Count = Planted.size();
+	size_t BestStart = Count;
+	size_t BestLength = 0;
+	for (size_t Start = 0; Start < Count; ++Start)
+	{
+		if (!Planted[Start] || Planted[(Start + Count - 1) % Count]) continue;
+
+		size_t Length = 1;
+		while (Length < Count && Planted[(Start + Length) % Count]) ++Length;
+		if (Length > BestLength)
+		{
+			BestLength = Length;
+			BestStart = Start;
+		}
+	}
+
+	return BestStart;
 }
 //---------------------------------------------------------------------
 
@@ -1128,6 +1159,8 @@ bool ComputeLocomotion(CLocomotionInfo& Out, float FrameRate,
 	const std::vector<rtm::vector4f>& RootPositions,
 	const std::vector<rtm::vector4f>& LeftFootPositions,
 	const std::vector<rtm::vector4f>& RightFootPositions,
+	const std::vector<rtm::vector4f>& LeftToePositions,
+	const std::vector<rtm::vector4f>& RightToePositions,
 	std::string& OutError)
 {
 	if (LeftFootPositions.empty() || RightFootPositions.empty() || LeftFootPositions.size() != RightFootPositions.size())
@@ -1229,62 +1262,78 @@ bool ComputeLocomotion(CLocomotionInfo& Out, float FrameRate,
 	Out.PhaseNormalizedTimes.emplace(Out.Phases[PhaseStart] + 360.f, PhaseStart * InvFrame);
 	Out.PhaseNormalizedTimes.emplace(Out.Phases[PhaseEnd] - 360.f, PhaseEnd * InvFrame);
 
-	// Locomotion speed is a speed with which a root moves while a foot stands on the ground.
-	// Here we detect frame ranges with either foot planted. It is also used for "foot down" events.
+	// Locomotion speed is the speed of the root relative to the ground, and the ground is where planted feet are.
+	// Planted feet stand still in clips with root motion, and move backwards in in-place clips.
 
-	rtm::vector4f RootDiff = { 0.f, 0.f, 0.f, 0.f };
-	size_t FramesOnGround = 0;
+	const size_t IntervalCount = FrameCount - 1;
+	const CFootBoneContact Heels[2] = { { LeftFootPositions, UpDir }, { RightFootPositions, UpDir } };
+	const CFootBoneContact Toes[2] = { { LeftToePositions, UpDir }, { RightToePositions, UpDir } };
 
-	// Accumulate motion during the left foot on the ground...
-	const auto LeftFoGFrames = FindFootOnGroundFrames(UpDir, LeftFootPositions);
-	if (LeftFoGFrames.first < FrameCount)
+	// The ground velocity is estimated from intervals with a flat foot. The median rejects a swinging foot passing low.
+	rtm::vector4f GroundVelocity = rtm::vector_zero();
 	{
-		Out.LeftFootOnGroundFrame = static_cast<uint32_t>(LeftFoGFrames.first);
+		std::vector<float> Velocities[3];
+		for (size_t Foot = 0; Foot < 2; ++Foot)
+		{
+			for (size_t i = 0; i < IntervalCount; ++i)
+			{
+				if (!Heels[Foot].IsLow(i, UpDir) || (Toes[Foot].pPositions && !Toes[Foot].IsLow(i, UpDir))) continue;
 
-		const auto RelRootStart = rtm::vector_sub(RootPositions[LeftFoGFrames.first], LeftFootPositions[LeftFoGFrames.first]);
-		const auto RelRootEnd = rtm::vector_sub(RootPositions[LeftFoGFrames.second], LeftFootPositions[LeftFoGFrames.second]);
-		RootDiff = rtm::vector_add(RootDiff, rtm::vector_sub(RelRootEnd, RelRootStart));
+				const auto Velocity = Heels[Foot].GetVelocity(i, FrameRate);
+				Velocities[0].push_back(rtm::vector_get_x(Velocity));
+				Velocities[1].push_back(rtm::vector_get_y(Velocity));
+				Velocities[2].push_back(rtm::vector_get_z(Velocity));
+			}
+		}
 
-		FramesOnGround += (LeftFoGFrames.second >= LeftFoGFrames.first) ?
-			(LeftFoGFrames.second - LeftFoGFrames.first) :
-			(FrameCount - LeftFoGFrames.first + LeftFoGFrames.second + 1);
+		if (!Velocities[0].empty())
+		{
+			float Median[3];
+			for (size_t Axis = 0; Axis < 3; ++Axis)
+			{
+				auto& Values = Velocities[Axis];
+				std::nth_element(Values.begin(), Values.begin() + Values.size() / 2, Values.end());
+				Median[Axis] = Values[Values.size() / 2];
+			}
+			GroundVelocity = rtm::vector_set(Median[0], Median[1], Median[2], 0.f);
+		}
 	}
 
-	// ...and the same for the right foot
-	const auto RightFoGFrames = FindFootOnGroundFrames(UpDir, RightFootPositions);
-	if (RightFoGFrames.first < FrameCount)
+	// Refine the ground velocity with all planted intervals. When the heel is up, the toe is the pivot.
+	rtm::vector4f PlantedVelocitySum = rtm::vector_zero();
+	size_t PlantedIntervalCount = 0;
+	for (size_t Foot = 0; Foot < 2; ++Foot)
 	{
-		Out.RightFootOnGroundFrame = static_cast<uint32_t>(RightFoGFrames.first);
+		std::vector<bool> Planted(IntervalCount, false);
+		for (size_t i = 0; i < IntervalCount; ++i)
+		{
+			const CFootBoneContact* pContact =
+				Heels[Foot].IsPlanted(i, UpDir, GroundVelocity, FrameRate) ? &Heels[Foot] :
+				(Toes[Foot].pPositions && Toes[Foot].IsPlanted(i, UpDir, GroundVelocity, FrameRate)) ? &Toes[Foot] :
+				nullptr;
+			if (!pContact) continue;
 
-		const auto RelRootStart = rtm::vector_sub(RootPositions[RightFoGFrames.first], RightFootPositions[RightFoGFrames.first]);
-		const auto RelRootEnd = rtm::vector_sub(RootPositions[RightFoGFrames.second], RightFootPositions[RightFoGFrames.second]);
-		RootDiff = rtm::vector_add(RootDiff, rtm::vector_sub(RelRootEnd, RelRootStart));
+			Planted[i] = true;
+			PlantedVelocitySum = rtm::vector_add(PlantedVelocitySum, pContact->GetVelocity(i, FrameRate));
+			++PlantedIntervalCount;
+		}
 
-		FramesOnGround += (RightFoGFrames.second >= RightFoGFrames.first) ?
-			(RightFoGFrames.second - RightFoGFrames.first) :
-			(FrameCount - RightFoGFrames.first + RightFoGFrames.second + 1);
+		const size_t StrikeFrame = FindFootStrikeFrame(Planted);
+		if (StrikeFrame < IntervalCount)
+			(Foot ? Out.RightFootOnGroundFrame : Out.LeftFootOnGroundFrame) = static_cast<uint32_t>(StrikeFrame);
 	}
 
-	if (FramesOnGround)
+	const auto RootVelocity = rtm::vector_mul(rtm::vector_sub(RootPositions.back(), RootPositions.front()), FrameRate / static_cast<float>(IntervalCount));
+	Out.SpeedFromRoot = rtm::vector_dot3(RootVelocity, ForwardDir);
+
+	if (PlantedIntervalCount)
 	{
-		//???or project RootDiff onto XZ plane? or store RootDiff as velocity instead of speed?
-		const float Dot = rtm::vector_dot3(RootDiff, ForwardDir);
-		const auto ForwardMovement = rtm::vector_mul(ForwardDir, Dot);
-		Out.SpeedFromFeet = rtm::vector_length3(ForwardMovement) * FrameRate / static_cast<float>(FramesOnGround);
+		GroundVelocity = rtm::vector_mul(PlantedVelocitySum, 1.f / static_cast<float>(PlantedIntervalCount));
+		Out.SpeedFromFeet = rtm::vector_dot3(rtm::vector_sub(RootVelocity, GroundVelocity), ForwardDir);
 	}
 	else
 	{
 		Out.SpeedFromFeet = 0.f;
-	}
-
-	// Try to extract averaged locomotion speed from the root motion.
-	// Note that it can be not equal to SpeedFromFeet and may be even non-constant during the clip.
-	{
-		//???or project FullRootDiff onto XZ plane? or store FullRootDiff as velocity instead of speed?
-		const auto FullRootDiff = rtm::vector_sub(RootPositions.back(), RootPositions.front());
-		const float Dot = rtm::vector_dot3(FullRootDiff, ForwardDir);
-		const auto ForwardMovement = rtm::vector_mul(ForwardDir, Dot);
-		Out.SpeedFromRoot = rtm::vector_length3(ForwardMovement) * FrameRate / static_cast<float>(FrameCount);
 	}
 
 	return true;

@@ -1716,8 +1716,12 @@ public:
 			// Process foot bones for locomotion phase matching
 			size_t LeftFootIdx = std::numeric_limits<size_t>().max();
 			size_t RightFootIdx = std::numeric_limits<size_t>().max();
+			size_t LeftToeIdx = std::numeric_limits<size_t>().max();
+			size_t RightToeIdx = std::numeric_limits<size_t>().max();
 			std::vector<rtm::vector4f> LeftFootPositions;
 			std::vector<rtm::vector4f> RightFootPositions;
+			std::vector<rtm::vector4f> LeftToePositions;
+			std::vector<rtm::vector4f> RightToePositions;
 			if (AnimSettings.IsLocomotionClip && !Ctx.LeftFootBoneName.empty() && !Ctx.RightFootBoneName.empty())
 			{
 				auto ItLeft = std::find_if(Nodes.begin(), Nodes.end(), [&Ctx](const CNodeInfo& pNode) { return Ctx.LeftFootBoneName == pNode.pNode->GetName(); });
@@ -1728,6 +1732,17 @@ public:
 					RightFootIdx = std::distance(Nodes.begin(), ItRight);
 					LeftFootPositions.resize(FrameCount);
 					RightFootPositions.resize(FrameCount);
+
+					// A toe is the first child of a foot
+					auto ItLeftToe = std::find_if(Nodes.begin(), Nodes.end(), [LeftFootIdx](const CNodeInfo& Node) { return Node.ParentIndex == LeftFootIdx; });
+					auto ItRightToe = std::find_if(Nodes.begin(), Nodes.end(), [RightFootIdx](const CNodeInfo& Node) { return Node.ParentIndex == RightFootIdx; });
+					if (ItLeftToe != Nodes.end() && ItRightToe != Nodes.end())
+					{
+						LeftToeIdx = std::distance(Nodes.begin(), ItLeftToe);
+						RightToeIdx = std::distance(Nodes.begin(), ItRightToe);
+						LeftToePositions.resize(FrameCount);
+						RightToePositions.resize(FrameCount);
+					}
 				}
 				else
 				{
@@ -1750,6 +1765,8 @@ public:
 					std::vector<rtm::vector4f>* pPositions =
 						(BoneIdx == LeftFootIdx) ? &LeftFootPositions :
 						(BoneIdx == RightFootIdx) ? &RightFootPositions :
+						(BoneIdx == LeftToeIdx) ? &LeftToePositions :
+						(BoneIdx == RightToeIdx) ? &RightToePositions :
 						(BoneIdx == RootIdx) ? &RootPositions :
 						nullptr;
 
@@ -1798,7 +1815,7 @@ public:
 				rtm::vector4f SideDir = { static_cast<float>(Side[0]), static_cast<float>(Side[1]), static_cast<float>(Side[2]), 0.0f };
 
 				std::string LocomotionError;
-				if (!ComputeLocomotion(LocomotionInfo, FrameRate, ForwardDir, UpDir, SideDir, RootPositions, LeftFootPositions, RightFootPositions, LocomotionError))
+				if (!ComputeLocomotion(LocomotionInfo, FrameRate, ForwardDir, UpDir, SideDir, RootPositions, LeftFootPositions, RightFootPositions, LeftToePositions, RightToePositions, LocomotionError))
 				{
 					AnimSettings.IsLocomotionClip = false;
 					Ctx.Log.LogWarning("Locomotion flag is discarded for " + AnimName + ": " + LocomotionError);

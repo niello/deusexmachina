@@ -35,7 +35,12 @@ endif()
 set(FBX_SDK_PATH "${DEFAULT_FBX_SDK_PATH}" CACHE PATH "FBX SDK path")
 
 # All MSVC 14X libraries are binary compatible
-if(${MSVC_TOOLSET_VERSION} GREATER_EQUAL 143 AND EXISTS "${FBX_SDK_PATH}/lib/vs2022")
+set(FBX_SDK_SYSTEM_LIBS "")
+if(EXISTS "${FBX_SDK_PATH}/lib/x64" OR EXISTS "${FBX_SDK_PATH}/lib/x86")
+	# Never versions have no VS subfolders and require bcrypt for libxml2
+	set(FBX_SDK_COMPILER_SUBFOLDER "")
+	set(FBX_SDK_SYSTEM_LIBS bcrypt)
+elseif(${MSVC_TOOLSET_VERSION} GREATER_EQUAL 143 AND EXISTS "${FBX_SDK_PATH}/lib/vs2022")
 	set(FBX_SDK_COMPILER_SUBFOLDER vs2022)
 elseif(${MSVC_TOOLSET_VERSION} GREATER_EQUAL 142 AND EXISTS "${FBX_SDK_PATH}/lib/vs2019")
 	set(FBX_SDK_COMPILER_SUBFOLDER vs2019)
@@ -60,7 +65,8 @@ target_link_libraries(cf-fbx PRIVATE
 	SceneCommon
 	debug ${FBX_SDK_LIB_PATH_DEBUG}libfbxsdk-md.lib optimized ${FBX_SDK_LIB_PATH_RELEASE}libfbxsdk-md.lib
 	debug ${FBX_SDK_LIB_PATH_DEBUG}libxml2-md.lib optimized ${FBX_SDK_LIB_PATH_RELEASE}libxml2-md.lib
-	debug ${FBX_SDK_LIB_PATH_DEBUG}zlib-md.lib optimized ${FBX_SDK_LIB_PATH_RELEASE}zlib-md.lib)
+	debug ${FBX_SDK_LIB_PATH_DEBUG}zlib-md.lib optimized ${FBX_SDK_LIB_PATH_RELEASE}zlib-md.lib
+	${FBX_SDK_SYSTEM_LIBS})
 set_target_properties(cf-fbx PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
 # See https://forums.autodesk.com/t5/fbx-forum/pdb-linker-warnings/td-p/9827554
 if(MSVC)
