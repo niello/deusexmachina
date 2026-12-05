@@ -433,20 +433,20 @@ bool ReadDEMMeshVertexPositions(const std::filesystem::path& Path, std::vector<f
 	}
 
 	// Skip mesh group definitions, 41 byte each
-	File.seekg(SubMeshCount * 41, std::ios_base::_Seekcur);
+	File.seekg(SubMeshCount * 41, std::ios_base::cur);
 
 	const auto VertexDataOffset = ReadStream<uint32_t>(File);
 	const auto IndexDataOffset = ReadStream<uint32_t>(File);
 
 	// Seek to the first vertex position
-	File.seekg(VertexDataOffset + PosOffset, std::ios_base::_Seekbeg);
+	File.seekg(VertexDataOffset + PosOffset, std::ios_base::beg);
 	const auto RemainingVertexSize = VertexSize - sizeof(float3);
 
 	for (uint32_t i = 0; i < VertexCount; ++i)
 	{
 		ReadStream(File, Out[i]);
 		if (i < VertexCount - 1 && RemainingVertexSize > 0)
-			File.seekg(RemainingVertexSize, std::ios_base::_Seekcur);
+			File.seekg(RemainingVertexSize, std::ios_base::cur);
 	}
 
 	return true;
@@ -1065,13 +1065,76 @@ static std::pair<size_t, size_t> FindFootOnGroundFrames(rtm::vector4f UpDir, con
 }
 //---------------------------------------------------------------------
 
+// Finds a loop start (a frame where 360 becomes 0). The loop is walked from the frame farthest from the wrap point,
+// so that jitter around 0/360 is passed in order wherever it is, and the last forward wrap is the cycle start.
+// Backward wraps cancel forward ones, so the jitter doesn't count as extra cycles.
+static size_t FindLocomotionCycleStart(const std::vector<float>& Phases, std::string& OutError)
+{
+	if (Phases.size() < 3)
+	{
+		OutError = "too few frames for a locomotion cycle";
+		return Phases.size();
+	}
+
+	// The last frame repeats the first one
+	const size_t LoopFrameCount = Phases.size() - 1;
+
+	size_t WalkStart = 0;
+	float MaxDistToWrap = -1.f;
+	for (size_t i = 0; i < LoopFrameCount; ++i)
+	{
+		const float DistToWrap = std::min(Phases[i], 360.f - Phases[i]);
+		if (DistToWrap > MaxDistToWrap)
+		{
+			MaxDistToWrap = DistToWrap;
+			WalkStart = i;
+		}
+	}
+
+	size_t StartFrame = 0;
+	int CycleCount = 0;
+	size_t PrevFrame = WalkStart;
+	for (size_t Step = 1; Step <= LoopFrameCount; ++Step)
+	{
+		const size_t CurrFrame = (WalkStart + Step) % LoopFrameCount;
+		const float Diff = Phases[PrevFrame] - Phases[CurrFrame];
+		if (Diff > 180.f)
+		{
+			StartFrame = CurrFrame;
+			++CycleCount;
+		}
+		else if (Diff < -180.f)
+		{
+			--CycleCount;
+		}
+		PrevFrame = CurrFrame;
+	}
+
+	if (CycleCount == 1) return StartFrame;
+
+	if (CycleCount < 0)
+		OutError = "foot phase runs backwards, backward locomotion is not supported yet";
+	else if (CycleCount == 0)
+		OutError = "no complete locomotion cycle found";
+	else
+		OutError = std::to_string(CycleCount) + " locomotion cycles found, a clip must contain exactly one";
+
+	return Phases.size();
+}
+//---------------------------------------------------------------------
+
 bool ComputeLocomotion(CLocomotionInfo& Out, float FrameRate,
 	rtm::vector4f ForwardDir, rtm::vector4f UpDir, rtm::vector4f SideDir,
 	const std::vector<rtm::vector4f>& RootPositions,
 	const std::vector<rtm::vector4f>& LeftFootPositions,
-	const std::vector<rtm::vector4f>& RightFootPositions)
+	const std::vector<rtm::vector4f>& RightFootPositions,
+	std::string& OutError)
 {
-	if (LeftFootPositions.empty() || RightFootPositions.empty() || LeftFootPositions.size() != RightFootPositions.size()) return false;
+	if (LeftFootPositions.empty() || RightFootPositions.empty() || LeftFootPositions.size() != RightFootPositions.size())
+	{
+		OutError = "foot positions are missing or have different frame counts";
+		return false;
+	}
 
 	ForwardDir = rtm::vector_normalize3(ForwardDir);
 	UpDir = rtm::vector_normalize3(UpDir);
@@ -1082,18 +1145,39 @@ bool ComputeLocomotion(CLocomotionInfo& Out, float FrameRate,
 	// Foot phase matching inspired by the method described in:
 	// https://cdn.gearsofwar.com/thecoalition/publications/SIGGRAPH%202017%20-%20High%20Performance%20Animation%20in%20Gears%20ofWar%204%20-%20Abstract.pdf
 
-	Out.Phases.resize(FrameCount);
-	size_t PhaseStart = 0;
-
+	// Project foot offset onto the locomotion plane (fwd, up). Its direction gives the phase.
+	std::vector<rtm::vector4f> ProjectedOffsets(FrameCount);
+	float MaxOffsetLengthSq = 0.f;
 	for (size_t i = 0; i < FrameCount; ++i)
 	{
-		// Project foot offset onto the locomotion plane (fwd, up) and normalize it to get phase direction
 		const auto Offset = rtm::vector_sub(LeftFootPositions[i], RightFootPositions[i]);
 		const float Dot = rtm::vector_dot3(Offset, SideDir);
-		const auto ProjectedOffset = rtm::vector_sub(Offset, rtm::vector_mul(SideDir, Dot));
-		const auto PhaseDir = rtm::vector_normalize3(ProjectedOffset);
+		ProjectedOffsets[i] = rtm::vector_sub(Offset, rtm::vector_mul(SideDir, Dot));
+		const float OffsetLengthSq = rtm::vector_length_squared3(ProjectedOffsets[i]);
+		MaxOffsetLengthSq = std::max(MaxOffsetLengthSq, OffsetLengthSq);
+	}
 
-		const float CosA = rtm::vector_dot3(PhaseDir, ForwardDir);
+	if (MaxOffsetLengthSq <= 0.f)
+	{
+		OutError = "feet never separate in the locomotion plane";
+		return false;
+	}
+
+	// Feet at the same point of the locomotion plane give no direction, normalization would produce NaN
+	const float MinOffsetLengthSq = MaxOffsetLengthSq * 1e-8f;
+	std::vector<bool> ValidPhase(FrameCount, false);
+
+	Out.Phases.resize(FrameCount, 0.f);
+	size_t AnyValidFrame = 0;
+	for (size_t i = 0; i < FrameCount; ++i)
+	{
+		const float OffsetLengthSq = rtm::vector_length_squared3(ProjectedOffsets[i]);
+		if (OffsetLengthSq < MinOffsetLengthSq) continue;
+
+		const auto PhaseDir = rtm::vector_normalize3(ProjectedOffsets[i]);
+
+		const float RawCosA = rtm::vector_dot3(PhaseDir, ForwardDir);
+		const float CosA = std::clamp(RawCosA, -1.f, 1.f); // Rounding error could make acos NaN
 		const float SinA = rtm::vector_dot3(rtm::vector_cross3(PhaseDir, ForwardDir), SideDir);
 		const float Angle = std::copysignf(RadToDeg(std::acosf(CosA)), SinA); // Could also use Angle = RadToDeg(std::atan2f(SinA, CosA));
 
@@ -1103,11 +1187,19 @@ bool ComputeLocomotion(CLocomotionInfo& Out, float FrameRate,
 		// 180 - left in front of right
 		// 270 - left below right
 		Out.Phases[i] = 180.f - Angle; // map 180 -> -180 to 0 -> 360
-
-		// Find a loop start (a frame where 360 becomes 0)
-		// FIXME: is the current heuristic robust enough?
-		if (i > 0 && (Out.Phases[i - 1] - Out.Phases[i]) > 180.f) PhaseStart = i;
+		ValidPhase[i] = true;
+		AnyValidFrame = i;
 	}
+
+	// The clip is a loop, so frames before the first valid one take the phase from the end of the clip
+	for (size_t Step = 1; Step < FrameCount; ++Step)
+	{
+		const size_t i = (AnyValidFrame + Step) % FrameCount;
+		if (!ValidPhase[i]) Out.Phases[i] = Out.Phases[(i + FrameCount - 1) % FrameCount];
+	}
+
+	const size_t PhaseStart = FindLocomotionCycleStart(Out.Phases, OutError);
+	if (PhaseStart >= FrameCount) return false;
 
 	Out.CycleStartFrame = static_cast<uint32_t>(PhaseStart);
 

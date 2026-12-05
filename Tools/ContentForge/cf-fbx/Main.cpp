@@ -1797,7 +1797,12 @@ public:
 				const auto Side = GlobalTfm.GetColumn(0);
 				rtm::vector4f SideDir = { static_cast<float>(Side[0]), static_cast<float>(Side[1]), static_cast<float>(Side[2]), 0.0f };
 
-				ComputeLocomotion(LocomotionInfo, FrameRate, ForwardDir, UpDir, SideDir, RootPositions, LeftFootPositions, RightFootPositions);
+				std::string LocomotionError;
+				if (!ComputeLocomotion(LocomotionInfo, FrameRate, ForwardDir, UpDir, SideDir, RootPositions, LeftFootPositions, RightFootPositions, LocomotionError))
+				{
+					AnimSettings.IsLocomotionClip = false;
+					Ctx.Log.LogWarning("Locomotion flag is discarded for " + AnimName + ": " + LocomotionError);
+				}
 			}
 
 			const auto DestPath = Ctx.AnimPath / (AnimName + ".anm");
