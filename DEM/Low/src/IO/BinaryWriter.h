@@ -82,7 +82,7 @@ inline bool CBinaryWriter::WriteString(const std::string& Value)
 
 inline bool CBinaryWriter::WriteParams(const Data::CParams& Value)
 {
-	if (!Write<U16>(Value.GetCount())) FAIL;
+	if (!Write<U16>(static_cast<U16>(Value.GetCount()))) FAIL;
 	for (UPTR i = 0; i < Value.GetCount(); ++i)
 		if (!WriteParam(Value.Get(i))) FAIL;
 	OK;

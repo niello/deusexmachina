@@ -29,7 +29,7 @@ void CLocomotionSpeedMatchNode::Update(CAnimationUpdateContext& Context, float d
 	const float PrevMinRateScale = Context.LocomotionMinRateScale;
 	const float PrevMaxRateScale = Context.LocomotionMaxRateScale;
 
-	Context.LocomotionSpeed = SpeedParamHandle ? Context.Controller.GetParams().Get<float>(_SpeedParamHandle) : -1.f;
+	Context.LocomotionSpeed = _SpeedParamHandle ? Context.Controller.GetParams().Get<float>(_SpeedParamHandle) : -1.f;
 	Context.LocomotionMinRateScale = _MinRateScale;
 	Context.LocomotionMaxRateScale = _MaxRateScale;
 

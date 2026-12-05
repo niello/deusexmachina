@@ -43,7 +43,7 @@ void CAnimationBlender::EvaluatePose(IPoseOutput& Output)
 		_PrioritiesChanged = false;
 	}
 
-	for (UPTR Port = 0; Port < _PortCount; ++Port)
+	for (U16 Port = 0; Port < _PortCount; ++Port)
 	{
 		rtm::qvvf FinalTfm = rtm::qvv_identity();
 		U8 FinalMask = 0;

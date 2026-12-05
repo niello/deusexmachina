@@ -30,11 +30,11 @@ constexpr int WangIntegerHash(int Key)
 }
 //---------------------------------------------------------------------
 
-constexpr uint32_t Hash(const char* pData, int Length)
+constexpr uint32_t Hash(const char* pData, size_t Length)
 {
 	uint32_t Result = 0;
 	if (pData && Length)
-		MurmurHash3_x86_32(pData, Length, 0xB0F57EE3, &Result);
+		MurmurHash3_x86_32(pData, static_cast<int>(Length), 0xB0F57EE3, &Result);
 	return Result;
 }
 //---------------------------------------------------------------------
@@ -66,7 +66,7 @@ template<> constexpr uint32_t Hash<const char*>(const char* const& Key)
 //---------------------------------------------------------------------
 
 // FIXME: C++17 can't be constexpr because of cast
-inline uint32_t Hash(const void* pData, int Length)
+inline uint32_t Hash(const void* pData, size_t Length)
 {
 	return Hash(static_cast<const char*>(pData), Length);
 }
