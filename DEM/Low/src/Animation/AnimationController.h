@@ -58,6 +58,9 @@ struct CAnimationUpdateContext
 	//float NormalizedTime = 0.f;
 	float                 LocomotionPhase = -1.f; // Any negative -> no phase syncing
 	U32                   LocomotionWrapCount = 0;
+	float                 LocomotionSpeed = -1.f; // Any negative -> no speed matching
+	float                 LocomotionMinRateScale = 1.f;
+	float                 LocomotionMaxRateScale = 1.f;
 };
 
 class CAnimationController final

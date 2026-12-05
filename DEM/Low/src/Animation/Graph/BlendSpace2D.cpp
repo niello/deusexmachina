@@ -3,17 +3,6 @@
 #include <Animation/SkeletonInfo.h>
 #include <Math/DelaunayTriangulation.hpp>
 
-namespace DEM::Math
-{
-
-template<>
-struct CDelaunayInputTraits<DEM::Anim::CBlendSpace2D::CSample>
-{
-	static vector2 GetPoint(const DEM::Anim::CBlendSpace2D::CSample& Value) { return { Value.XValue, Value.YValue }; }
-};
-
-}
-
 namespace DEM::Anim
 {
 
@@ -31,162 +20,188 @@ void CBlendSpace2D::Init(CAnimationInitContext& Context)
 	_XParamHandle = Context.Controller.GetParams().Find<float>(_XParamID);
 	_YParamHandle = Context.Controller.GetParams().Find<float>(_YParamID);
 
-	if (!_Samples.empty())
+	_Triangles.clear();
+	_Contour.clear();
+	_LastTriIndex = 0;
+
+	if (_Samples.empty()) return;
+
+	// Normalize 2D space because axes may have different units
+	float MinX = _Samples[0].XValue;
+	float MaxX = MinX;
+	float MinY = _Samples[0].YValue;
+	float MaxY = MinY;
+	for (size_t i = 1; i < _Samples.size(); ++i)
 	{
-		// TODO: can obtain adjacency info as a side-effect of Delaunay triangulation?
-		//!!!it may even speed up Delaunay triangulation from O(n^2) to O(n log n)!
-		std::vector<std::array<uint32_t, 3>> Triangles;
-		Math::Delaunay2D(_Samples.cbegin(), _Samples.cend(), Triangles);
+		const auto& Sample = _Samples[i];
 
-		//!!!process degenerate cases (point, collinear segments)!
+		if (Sample.XValue < MinX) MinX = Sample.XValue;
+		else if (Sample.XValue > MaxX) MaxX = Sample.XValue;
 
-		// TODO: could calculate geometric median if it improves runtime search, but for now considered it an overkill
-		vector2 Center;
-		for (const auto& Sample : _Samples)
-		{
-			Center.x += Sample.XValue;
-			Center.y += Sample.YValue;
-		}
-		Center /= static_cast<float>(_Samples.size());
-		size_t StartIndex = INVALID_INDEX;
-
-		const size_t TriCount = Triangles.size();
-		_Triangles.resize(TriCount);
-		for (size_t i = 0; i < TriCount; ++i)
-		{
-			const auto& SrcTri = Triangles[i];
-			auto& Tri = _Triangles[i];
-			Tri.Samples[vA] = &_Samples[SrcTri[vA]];
-			Tri.Samples[vB] = &_Samples[SrcTri[vB]];
-			Tri.Samples[vC] = &_Samples[SrcTri[vC]];
-
-			// Cache constants for barycentric coordinate evaluation
-			Tri.ax = Tri.Samples[vA]->XValue;
-			Tri.ay = Tri.Samples[vA]->YValue;
-			Tri.abx = Tri.Samples[vB]->XValue - Tri.ax;
-			Tri.aby = Tri.Samples[vB]->YValue - Tri.ay;
-			Tri.acx = Tri.Samples[vC]->XValue - Tri.ax;
-			Tri.acy = Tri.Samples[vC]->YValue - Tri.ay;
-			Tri.InvDenominator = 1.f / (Tri.abx * Tri.acy - Tri.acx * Tri.aby);
-
-			// Check if this triangle contains the starting point
-			if (StartIndex == INVALID_INDEX)
-			{
-				const float apx = Center.x - Tri.ax;
-				const float apy = Center.y - Tri.ay;
-				const float v = (apx * Tri.acy - Tri.acx * apy) * Tri.InvDenominator;
-				if (v >= 0.f && v <= 1.f)
-				{
-					const float w = (Tri.abx * apy - apx * Tri.aby) * Tri.InvDenominator;
-					if (w >= 0.f && (v + w) <= 1.f) StartIndex = i;
-				}
-			}
-		}
-
-		// Ensure the starting triangle is the first
-		// TODO: could sort by adjacency to improve cache locality when searching. Worth it?
-		n_assert(StartIndex != INVALID_INDEX);
-		if (StartIndex != 0)
-		{
-			std::swap(Triangles[StartIndex], Triangles[0]);
-			std::swap(_Triangles[StartIndex], _Triangles[0]);
-		}
-
-		// Build adjacency info. Only one edge can be common for two triangles.
-		for (size_t i = 0; i < TriCount - 1; ++i)
-		{
-			const auto& SrcTri1 = Triangles[i];
-			for (size_t j = i + 1; j < TriCount; ++j)
-			{
-				// TODO: could skip already filled edges. Note that only one edge can be common, early exits will be needed.
-				uint32_t Edge1, Edge2;
-				const auto& SrcTri2 = Triangles[j];
-				/**/ if (SrcTri1[vA] == SrcTri2[vB] && SrcTri1[vB] == SrcTri2[vA]) { Edge1 = eAB; Edge2 = eAB; }
-				else if (SrcTri1[vA] == SrcTri2[vC] && SrcTri1[vB] == SrcTri2[vB]) { Edge1 = eAB; Edge2 = eBC; }
-				else if (SrcTri1[vA] == SrcTri2[vA] && SrcTri1[vB] == SrcTri2[vC]) { Edge1 = eAB; Edge2 = eCA; }
-				else if (SrcTri1[vB] == SrcTri2[vB] && SrcTri1[vC] == SrcTri2[vA]) { Edge1 = eBC; Edge2 = eAB; }
-				else if (SrcTri1[vB] == SrcTri2[vC] && SrcTri1[vC] == SrcTri2[vB]) { Edge1 = eBC; Edge2 = eBC; }
-				else if (SrcTri1[vB] == SrcTri2[vA] && SrcTri1[vC] == SrcTri2[vC]) { Edge1 = eBC; Edge2 = eCA; }
-				else if (SrcTri1[vC] == SrcTri2[vB] && SrcTri1[vA] == SrcTri2[vA]) { Edge1 = eCA; Edge2 = eAB; }
-				else if (SrcTri1[vC] == SrcTri2[vC] && SrcTri1[vA] == SrcTri2[vB]) { Edge1 = eCA; Edge2 = eBC; }
-				else if (SrcTri1[vC] == SrcTri2[vA] && SrcTri1[vA] == SrcTri2[vC]) { Edge1 = eCA; Edge2 = eCA; }
-				else continue;
-
-				_Triangles[i].Adjacent[Edge1] = j;
-				_Triangles[j].Adjacent[Edge2] = i;
-			}
-		}
-
-		// Map contour edges to a separate array with contour adjacency info
-		for (size_t i = 0; i < TriCount; ++i)
-		{
-			auto& Tri = _Triangles[i];
-			if (Tri.Adjacent[eBC] == INVALID_INDEX)
-			{
-				Tri.Adjacent[eBC] = TriCount + _Contour.size();
-				_Contour.push_back({ i, eBC });
-			}
-			if (Tri.Adjacent[eCA] == INVALID_INDEX)
-			{
-				Tri.Adjacent[eCA] = TriCount + _Contour.size();
-				_Contour.push_back({ i, eCA });
-			}
-			if (Tri.Adjacent[eAB] == INVALID_INDEX)
-			{
-				Tri.Adjacent[eAB] = TriCount + _Contour.size();
-				_Contour.push_back({ i, eAB });
-			}
-		}
-
-		// Build contour adjacency info
-		const auto ContourSize = _Contour.size();
-		for (size_t i = 0; i < ContourSize - 1; ++i)
-		{
-			const auto& Edge1 = _Contour[i];
-			const auto& Tri1 = _Triangles[Edge1.TriIndex];
-			const CSample* pEdge1SampleA = nullptr;
-			const CSample* pEdge1SampleB = nullptr;
-			switch (Edge1.EdgeIndex)
-			{
-				case eAB: pEdge1SampleA = Tri1.Samples[vA]; pEdge1SampleB = Tri1.Samples[vB]; break;
-				case eBC: pEdge1SampleA = Tri1.Samples[vB]; pEdge1SampleB = Tri1.Samples[vC]; break;
-				case eCA: pEdge1SampleA = Tri1.Samples[vC]; pEdge1SampleB = Tri1.Samples[vA]; break;
-			}
-
-			for (size_t j = i + 1; j < ContourSize; ++j)
-			{
-				const auto& Edge2 = _Contour[j];
-				const auto& Tri2 = _Triangles[Edge2.TriIndex];
-				const CSample* pEdge2SampleA = nullptr;
-				const CSample* pEdge2SampleB = nullptr;
-				switch (Edge2.EdgeIndex)
-				{
-					case eAB: pEdge2SampleA = Tri2.Samples[vA]; pEdge2SampleB = Tri2.Samples[vB]; break;
-					case eBC: pEdge2SampleA = Tri2.Samples[vB]; pEdge2SampleB = Tri2.Samples[vC]; break;
-					case eCA: pEdge2SampleA = Tri2.Samples[vC]; pEdge2SampleB = Tri2.Samples[vA]; break;
-				}
-
-				if (pEdge1SampleA == pEdge2SampleB)
-				{
-					_Contour[i].Adjacent[vA] = j;
-					_Contour[j].Adjacent[vB] = i;
-				}
-				else if (pEdge1SampleB == pEdge2SampleA)
-				{
-					_Contour[i].Adjacent[vB] = j;
-					_Contour[j].Adjacent[vA] = i;
-				}
-			}
-		}
-
-		// Initialize sample subgraphs
-		for (auto& Sample : _Samples)
-			Sample.Source->Init(Context);
-
-		// Call after initializing sources, letting them to contribute to SkeletonInfo
-		if (Context.SkeletonInfo && _Samples.size() > 1)
-			_TmpPose.SetSize(Context.SkeletonInfo->GetNodeCount());
+		if (Sample.YValue < MinY) MinY = Sample.YValue;
+		else if (Sample.YValue > MaxY) MaxY = Sample.YValue;
 	}
+	_XScale = (MaxX - MinX > SAMPLE_MATCH_TOLERANCE) ? (1.f / (MaxX - MinX)) : 1.f;
+	_YScale = (MaxY - MinY > SAMPLE_MATCH_TOLERANCE) ? (1.f / (MaxY - MinY)) : 1.f;
+
+	std::vector<std::pair<float, float>> Points;
+	Points.reserve(_Samples.size());
+	for (const auto& Sample : _Samples)
+		Points.emplace_back(Sample.XValue * _XScale, Sample.YValue * _YScale);
+
+	// TODO: can obtain adjacency info as a side-effect of Delaunay triangulation?
+	//!!!it may even speed up Delaunay triangulation from O(n^2) to O(n log n)!
+	std::vector<std::array<uint32_t, 3>> Triangles;
+	Math::Delaunay2D(Points.cbegin(), Points.cend(), Triangles);
+
+	//!!!process degenerate cases (point, collinear segments)!
+
+	// TODO: could calculate geometric median if it improves runtime search, but for now considered it an overkill
+	vector2 Center;
+	for (const auto& [x, y] : Points)
+	{
+		Center.x += x;
+		Center.y += y;
+	}
+	Center /= static_cast<float>(Points.size());
+	size_t StartIndex = INVALID_INDEX;
+
+	const size_t TriCount = Triangles.size();
+	_Triangles.resize(TriCount);
+	for (size_t i = 0; i < TriCount; ++i)
+	{
+		const auto& SrcTri = Triangles[i];
+		auto& Tri = _Triangles[i];
+		Tri.Samples[vA] = &_Samples[SrcTri[vA]];
+		Tri.Samples[vB] = &_Samples[SrcTri[vB]];
+		Tri.Samples[vC] = &_Samples[SrcTri[vC]];
+
+		// Cache constants for barycentric coordinate evaluation (in normalized space)
+		Tri.ax = Points[SrcTri[vA]].first;
+		Tri.ay = Points[SrcTri[vA]].second;
+		Tri.abx = Points[SrcTri[vB]].first - Tri.ax;
+		Tri.aby = Points[SrcTri[vB]].second - Tri.ay;
+		Tri.acx = Points[SrcTri[vC]].first - Tri.ax;
+		Tri.acy = Points[SrcTri[vC]].second - Tri.ay;
+		Tri.InvDenominator = 1.f / (Tri.abx * Tri.acy - Tri.acx * Tri.aby);
+
+		// Check if this triangle contains the starting point
+		if (StartIndex == INVALID_INDEX)
+		{
+			const float apx = Center.x - Tri.ax;
+			const float apy = Center.y - Tri.ay;
+			const float v = (apx * Tri.acy - Tri.acx * apy) * Tri.InvDenominator;
+			if (v >= 0.f && v <= 1.f)
+			{
+				const float w = (Tri.abx * apy - apx * Tri.aby) * Tri.InvDenominator;
+				if (w >= 0.f && (v + w) <= 1.f) StartIndex = i;
+			}
+		}
+	}
+
+	// Ensure the starting triangle is the first
+	// TODO: could sort by adjacency to improve cache locality when searching. Worth it?
+	n_assert(StartIndex != INVALID_INDEX);
+	if (StartIndex != 0)
+	{
+		std::swap(Triangles[StartIndex], Triangles[0]);
+		std::swap(_Triangles[StartIndex], _Triangles[0]);
+	}
+
+	// Build adjacency info. Only one edge can be common for two triangles.
+	for (size_t i = 0; i < TriCount - 1; ++i)
+	{
+		const auto& SrcTri1 = Triangles[i];
+		for (size_t j = i + 1; j < TriCount; ++j)
+		{
+			// TODO: could skip already filled edges. Note that only one edge can be common, early exits will be needed.
+			uint32_t Edge1, Edge2;
+			const auto& SrcTri2 = Triangles[j];
+			/**/ if (SrcTri1[vA] == SrcTri2[vB] && SrcTri1[vB] == SrcTri2[vA]) { Edge1 = eAB; Edge2 = eAB; }
+			else if (SrcTri1[vA] == SrcTri2[vC] && SrcTri1[vB] == SrcTri2[vB]) { Edge1 = eAB; Edge2 = eBC; }
+			else if (SrcTri1[vA] == SrcTri2[vA] && SrcTri1[vB] == SrcTri2[vC]) { Edge1 = eAB; Edge2 = eCA; }
+			else if (SrcTri1[vB] == SrcTri2[vB] && SrcTri1[vC] == SrcTri2[vA]) { Edge1 = eBC; Edge2 = eAB; }
+			else if (SrcTri1[vB] == SrcTri2[vC] && SrcTri1[vC] == SrcTri2[vB]) { Edge1 = eBC; Edge2 = eBC; }
+			else if (SrcTri1[vB] == SrcTri2[vA] && SrcTri1[vC] == SrcTri2[vC]) { Edge1 = eBC; Edge2 = eCA; }
+			else if (SrcTri1[vC] == SrcTri2[vB] && SrcTri1[vA] == SrcTri2[vA]) { Edge1 = eCA; Edge2 = eAB; }
+			else if (SrcTri1[vC] == SrcTri2[vC] && SrcTri1[vA] == SrcTri2[vB]) { Edge1 = eCA; Edge2 = eBC; }
+			else if (SrcTri1[vC] == SrcTri2[vA] && SrcTri1[vA] == SrcTri2[vC]) { Edge1 = eCA; Edge2 = eCA; }
+			else continue;
+
+			_Triangles[i].Adjacent[Edge1] = j;
+			_Triangles[j].Adjacent[Edge2] = i;
+		}
+	}
+
+	// Map contour edges to a separate array with contour adjacency info
+	for (size_t i = 0; i < TriCount; ++i)
+	{
+		auto& Tri = _Triangles[i];
+		if (Tri.Adjacent[eBC] == INVALID_INDEX_T<U32>)
+		{
+			Tri.Adjacent[eBC] = static_cast<U32>(TriCount + _Contour.size());
+			_Contour.push_back({ static_cast<U32>(i), eBC });
+		}
+		if (Tri.Adjacent[eCA] == INVALID_INDEX_T<U32>)
+		{
+			Tri.Adjacent[eCA] = static_cast<U32>(TriCount + _Contour.size());
+			_Contour.push_back({ static_cast<U32>(i), eCA });
+		}
+		if (Tri.Adjacent[eAB] == INVALID_INDEX_T<U32>)
+		{
+			Tri.Adjacent[eAB] = static_cast<U32>(TriCount + _Contour.size());
+			_Contour.push_back({ static_cast<U32>(i), eAB });
+		}
+	}
+
+	// Build contour adjacency info
+	const auto ContourSize = _Contour.size();
+	for (size_t i = 0; i < ContourSize - 1; ++i)
+	{
+		const auto& Edge1 = _Contour[i];
+		const auto& Tri1 = _Triangles[Edge1.TriIndex];
+		const CSample* pEdge1SampleA = nullptr;
+		const CSample* pEdge1SampleB = nullptr;
+		switch (Edge1.EdgeIndex)
+		{
+			case eAB: pEdge1SampleA = Tri1.Samples[vA]; pEdge1SampleB = Tri1.Samples[vB]; break;
+			case eBC: pEdge1SampleA = Tri1.Samples[vB]; pEdge1SampleB = Tri1.Samples[vC]; break;
+			case eCA: pEdge1SampleA = Tri1.Samples[vC]; pEdge1SampleB = Tri1.Samples[vA]; break;
+		}
+
+		for (size_t j = i + 1; j < ContourSize; ++j)
+		{
+			const auto& Edge2 = _Contour[j];
+			const auto& Tri2 = _Triangles[Edge2.TriIndex];
+			const CSample* pEdge2SampleA = nullptr;
+			const CSample* pEdge2SampleB = nullptr;
+			switch (Edge2.EdgeIndex)
+			{
+				case eAB: pEdge2SampleA = Tri2.Samples[vA]; pEdge2SampleB = Tri2.Samples[vB]; break;
+				case eBC: pEdge2SampleA = Tri2.Samples[vB]; pEdge2SampleB = Tri2.Samples[vC]; break;
+				case eCA: pEdge2SampleA = Tri2.Samples[vC]; pEdge2SampleB = Tri2.Samples[vA]; break;
+			}
+
+			if (pEdge1SampleA == pEdge2SampleB)
+			{
+				_Contour[i].Adjacent[vA] = j;
+				_Contour[j].Adjacent[vB] = i;
+			}
+			else if (pEdge1SampleB == pEdge2SampleA)
+			{
+				_Contour[i].Adjacent[vB] = j;
+				_Contour[j].Adjacent[vA] = i;
+			}
+		}
+	}
+
+	// Initialize sample subgraphs
+	for (auto& Sample : _Samples)
+		Sample.Source->Init(Context);
+
+	// Call after initializing sources, letting them to contribute to SkeletonInfo
+	if (Context.SkeletonInfo && _Samples.size() > 1)
+		_TmpPose.SetSize(Context.SkeletonInfo->GetNodeCount());
 }
 //---------------------------------------------------------------------
 
@@ -209,11 +224,22 @@ void CBlendSpace2D::Update(CAnimationUpdateContext& Context, float dt)
 
 	if (_Samples.size() == 1)
 	{
-		//???!!!after fixind dt due to scaling based on distance from input to sample?! See 1D.
-		_Samples[0].Source->Update(Context, dt);
 		_pActiveSamples[0] = _Samples[0].Source.get();
 		_pActiveSamples[1] = nullptr;
 		_pActiveSamples[2] = nullptr;
+		_Weights[0] = 1.f;
+		_Weights[1] = 0.f;
+		_Weights[2] = 0.f;
+		float DtScale;
+		_CycleRate = CalcLocomotionCycleRate(Context, _pActiveSamples, _Weights, &DtScale, 1);
+
+		// Gameplay speed is matched once per branch, children must not repeat it
+		const float PrevLocomotionSpeed = Context.LocomotionSpeed;
+		if (_CycleRate > 0.f) Context.LocomotionSpeed = -1.f;
+
+		_pActiveSamples[0]->Update(Context, dt * DtScale);
+
+		Context.LocomotionSpeed = PrevLocomotionSpeed;
 		return;
 	}
 
@@ -222,16 +248,15 @@ void CBlendSpace2D::Update(CAnimationUpdateContext& Context, float dt)
 	const float RawXInput = Context.Controller.GetParams().Get<float>(_XParamHandle);
 	const float RawYInput = Context.Controller.GetParams().Get<float>(_YParamHandle);
 
-	const float XInput = _XFilter.Update(RawXInput, dt);
-	const float YInput = _YFilter.Update(RawYInput, dt);
-	//???!!! dt *= (Raw{X/Y}Input / {X/Y}Input); !? Both values or one?
+	const float XInput = _XFilter.Update(RawXInput, dt) * _XScale;
+	const float YInput = _YFilter.Update(RawYInput, dt) * _YScale;
 
 	//???use cache if input parameter didn't change?
 
 	// Find triangle or segment of active samples
 	// FIXME: support degenerate cases - point or collinear!
 	float u, v, w;
-	size_t CurrTriIndex = 0;
+	size_t CurrTriIndex = _LastTriIndex;
 	const auto TriCount = _Triangles.size();
 	while (true)
 	{
@@ -252,6 +277,7 @@ void CBlendSpace2D::Update(CAnimationUpdateContext& Context, float dt)
 			_pActiveSamples[0] = pTri->Samples[0]->Source.get();
 			_pActiveSamples[1] = pTri->Samples[1]->Source.get();
 			_pActiveSamples[2] = pTri->Samples[2]->Source.get();
+			_LastTriIndex = static_cast<U32>(CurrTriIndex);
 			break;
 		}
 
@@ -279,11 +305,14 @@ void CBlendSpace2D::Update(CAnimationUpdateContext& Context, float dt)
 		n_assert_dbg(pContourEdge->TriIndex == CurrTriIndex && pContourEdge->EdgeIndex == EdgeIndex);
 		do
 		{
+			const float cpx = XInput - pTri->ax;
+			const float cpy = YInput - pTri->ay;
+
 			switch (EdgeIndex)
 			{
 				case eAB:
 				{
-					v = (apx * pTri->abx + apy * pTri->aby) / (pTri->abx * pTri->abx + pTri->aby * pTri->aby);
+					v = (cpx * pTri->abx + cpy * pTri->aby) / (pTri->abx * pTri->abx + pTri->aby * pTri->aby);
 					_pActiveSamples[0] = pTri->Samples[0]->Source.get();
 					_pActiveSamples[1] = pTri->Samples[1]->Source.get();
 					break;
@@ -292,21 +321,22 @@ void CBlendSpace2D::Update(CAnimationUpdateContext& Context, float dt)
 				{
 					// We do not cache this because it adds 2 floats to every triangle
 					// but is useful only for triangles with BC being a border edge
-					const float bcx = pTri->Samples[2]->XValue - pTri->Samples[1]->XValue;
-					const float bcy = pTri->Samples[2]->YValue - pTri->Samples[1]->YValue;
-					const float bpx = XInput - pTri->Samples[1]->XValue;
-					const float bpy = YInput - pTri->Samples[1]->YValue;
+					const float bcx = pTri->acx - pTri->abx;
+					const float bcy = pTri->acy - pTri->aby;
+					const float bpx = cpx - pTri->abx;
+					const float bpy = cpy - pTri->aby;
 
 					v = (bpx * bcx + bpy * bcy) / (bcx * bcx + bcy * bcy);
 					_pActiveSamples[0] = pTri->Samples[1]->Source.get();
 					_pActiveSamples[1] = pTri->Samples[2]->Source.get();
 					break;
 				}
-				case eCA: // Inverted to AC to reuse cached values
+				case eCA:
 				{
-					v = (apx * pTri->acx + apy * pTri->acy) / (pTri->acx * pTri->acx + pTri->acy * pTri->acy);
-					_pActiveSamples[0] = pTri->Samples[0]->Source.get();
-					_pActiveSamples[1] = pTri->Samples[2]->Source.get();
+					// Projection onto AC reuses cached values, but v must go from C to A to match contour direction
+					v = 1.f - (cpx * pTri->acx + cpy * pTri->acy) / (pTri->acx * pTri->acx + pTri->acy * pTri->acy);
+					_pActiveSamples[0] = pTri->Samples[2]->Source.get();
+					_pActiveSamples[1] = pTri->Samples[0]->Source.get();
 					break;
 				}
 			}
@@ -330,17 +360,12 @@ void CBlendSpace2D::Update(CAnimationUpdateContext& Context, float dt)
 		}
 		while (true);
 
+		_LastTriIndex = pContourEdge->TriIndex;
+
 		u = 1.f - v;
 		w = 0.f;
 
 		_pActiveSamples[2] = nullptr;
-
-		//!!!???apply distance-based anim speed scaling like in 1D but for both inputs!?
-		// Example from 1D:
-		// Scale animation speed for values outside the sample range
-		//!!!FIXME: can't clamp this way! should handle outside-a-convex case for this?
-		//const float ClampedInput = std::clamp(XInput, _Samples.front().XValue, _Samples.back().XValue);
-		//if (ClampedInput && ClampedInput != XInput) dt *= (XInput / ClampedInput);
 		break;
 	}
 
@@ -403,18 +428,22 @@ void CBlendSpace2D::Update(CAnimationUpdateContext& Context, float dt)
 	_Weights[1] = v;
 	_Weights[2] = w;
 
-	// Update sample playback cursors
+	const size_t ActiveCount = _pActiveSamples[2] ? 3 : _pActiveSamples[1] ? 2 : 1;
+	float DtScales[3];
+	_CycleRate = CalcLocomotionCycleRate(Context, _pActiveSamples, _Weights, DtScales, ActiveCount);
 
-	// TODO: playback rate must be correctly calculated for blend spaces (see CRY and UE4?)
 	//???need blend space _NormalizedTime? can always get from master animation
 	AdvanceNormalizedTime(dt, GetAnimationLengthScaled(), _NormalizedTime);
 
-	for (size_t i = 0; i < 3; ++i)
-	{
-		const auto pSample = _pActiveSamples[i];
-		if (!pSample) break;
-		pSample->Update(Context, dt);
-	}
+	// Gameplay speed is matched once per branch, children must not repeat it
+	const float PrevLocomotionSpeed = Context.LocomotionSpeed;
+	if (_CycleRate > 0.f) Context.LocomotionSpeed = -1.f;
+
+	// Samples are sorted by weight, so the heaviest locomotion sample leads the phase
+	for (size_t i = 0; i < ActiveCount; ++i)
+		_pActiveSamples[i]->Update(Context, dt * DtScales[i]);
+
+	Context.LocomotionSpeed = PrevLocomotionSpeed;
 
 	//{
 	//	auto GetSampleIndex = [this](CAnimGraphNode* pNode) -> int
@@ -454,11 +483,21 @@ void CBlendSpace2D::EvaluatePose(CPoseBuffer& Output)
 
 float CBlendSpace2D::GetAnimationLengthScaled() const
 {
+	if (_CycleRate > 0.f) return 1.f / _CycleRate;
 	if (!_pActiveSamples[0]) return 0.f;
 	if (!_pActiveSamples[1]) return _pActiveSamples[0]->GetAnimationLengthScaled();
 	return _pActiveSamples[0]->GetAnimationLengthScaled() * _Weights[0] +
 		_pActiveSamples[1]->GetAnimationLengthScaled() * _Weights[1] +
 		(_pActiveSamples[2] ? _pActiveSamples[2]->GetAnimationLengthScaled() * _Weights[2] : 0.f);
+}
+//---------------------------------------------------------------------
+
+float CBlendSpace2D::GetLocomotionStride() const
+{
+	float Stride = 0.f;
+	for (size_t i = 0; i < 3 && _pActiveSamples[i]; ++i)
+		Stride += _pActiveSamples[i]->GetLocomotionStride() * _Weights[i];
+	return Stride;
 }
 //---------------------------------------------------------------------
 

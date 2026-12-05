@@ -31,7 +31,7 @@ protected:
 	struct CTriangle
 	{
 		CSample* Samples[3] = {};
-		U32      Adjacent[3] = { INVALID_INDEX, INVALID_INDEX, INVALID_INDEX };
+		U32      Adjacent[3] = { INVALID_INDEX_T<U32>, INVALID_INDEX_T<U32>, INVALID_INDEX_T<U32> };
 		float    InvDenominator;
 		float    ax, ay;
 		float    abx, aby;
@@ -40,9 +40,9 @@ protected:
 
 	struct CEdge
 	{
-		U32 TriIndex = INVALID_INDEX;
-		U32 EdgeIndex = INVALID_INDEX; // [0; 2]
-		U32 Adjacent[2] = { INVALID_INDEX, INVALID_INDEX };
+		U32 TriIndex = INVALID_INDEX_T<U32>;
+		U32 EdgeIndex = INVALID_INDEX_T<U32>; // [0; 2]
+		U32 Adjacent[2] = { INVALID_INDEX_T<U32>, INVALID_INDEX_T<U32> };
 	};
 
 	std::vector<CSample>   _Samples;
@@ -51,6 +51,8 @@ protected:
 	CPoseBuffer            _TmpPose;
 	CAnimGraphNode*        _pActiveSamples[3] = { nullptr };
 	float                  _Weights[3] = { 0.f };
+	float                  _CycleRate = 0.f;
+	U32                    _LastTriIndex = 0;
 
 	CStrID                 _XParamID;
 	CStrID                 _YParamID;
@@ -59,6 +61,9 @@ protected:
 
 	CTimedFilter<float>    _XFilter;
 	CTimedFilter<float>    _YFilter;
+
+	float                  _XScale = 1.f;
+	float                  _YScale = 1.f;
 
 	float                  _NormalizedTime = 0.f; // Current time normalized to [0..1]
 
@@ -71,6 +76,7 @@ public:
 	virtual void  EvaluatePose(CPoseBuffer& Output) override;
 
 	virtual float GetAnimationLengthScaled() const override;
+	virtual float GetLocomotionStride() const override;
 	//!!!TODO: override IsActive!
 
 	bool          AddSample(PAnimGraphNode&& Source, float XValue, float YValue);

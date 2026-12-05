@@ -30,6 +30,7 @@ protected:
 	CAnimGraphNode*      _pFirst = nullptr;
 	CAnimGraphNode*      _pSecond = nullptr;
 	float                _BlendFactor = 0.f;
+	float                _CycleRate = 0.f;
 
 	CStrID               _ParamID;
 	HVar                 _ParamHandle; // Cached for fast access
@@ -45,6 +46,7 @@ public:
 	virtual void  EvaluatePose(CPoseBuffer& Output) override;
 
 	virtual float GetAnimationLengthScaled() const override;
+	virtual float GetLocomotionStride() const override;
 	//!!!TODO: override IsActive!
 
 	bool          AddSample(PAnimGraphNode&& Source, float Value);

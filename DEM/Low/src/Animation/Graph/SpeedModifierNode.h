@@ -17,6 +17,7 @@ protected:
 	CStrID         _ParamID;
 	HVar           _ParamHandle; // Cached for fast access
 	float          _FallbackMultiplier = 1.f;   // If param is not found, use this value
+	float          _LastMultiplier = 1.f;
 
 public:
 
@@ -27,7 +28,8 @@ public:
 	virtual void Update(CAnimationUpdateContext& Context, float dt) override;
 	virtual void EvaluatePose(CPoseBuffer& Output) override;
 
-	virtual float GetAnimationLengthScaled() const override { return _Subgraph ? _Subgraph->GetAnimationLengthScaled() : 0.f; }
+	virtual float GetAnimationLengthScaled() const override { return (_Subgraph && _LastMultiplier) ? _Subgraph->GetAnimationLengthScaled() / _LastMultiplier : 0.f; }
+	virtual float GetLocomotionStride() const override { return _Subgraph ? _Subgraph->GetLocomotionStride() : 0.f; }
 	virtual bool  IsActive() const override { return _Subgraph && _Subgraph->IsActive(); }
 };
 

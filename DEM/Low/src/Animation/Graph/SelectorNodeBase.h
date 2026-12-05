@@ -29,6 +29,7 @@ public:
 	virtual void EvaluatePose(CPoseBuffer& Output) override;
 
 	virtual float GetAnimationLengthScaled() const override { return _pCurrVariant ? _pCurrVariant->Node->GetAnimationLengthScaled() : 0.f; }
+	virtual float GetLocomotionStride() const override { return _pCurrVariant ? _pCurrVariant->Node->GetLocomotionStride() : 0.f; }
 	virtual bool  IsActive() const override { return _pCurrVariant && _pCurrVariant->Node->IsActive(); }
 };
 

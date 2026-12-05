@@ -86,7 +86,7 @@ void CClipPlayerNode::Update(CAnimationUpdateContext& Context, float dt)
 	const float PrevClipTime = _CurrClipTime;
 	U32 WrapCount = 0;
 
-	if (pClip->GetLocomotionInfo())
+	if (const auto* pLocomotionInfo = pClip->GetLocomotionInfo())
 	{
 		if (Context.LocomotionPhase < 0.f && WasInactive)
 		{
@@ -112,6 +112,14 @@ void CClipPlayerNode::Update(CAnimationUpdateContext& Context, float dt)
 		}
 		else
 		{
+			// Same as CalcLocomotionCycleRate for a single sample
+			if (Context.LocomotionSpeed >= 0.f)
+			{
+				const float NaturalSpeed = pLocomotionInfo->Speed * std::abs(_Speed);
+				if (NaturalSpeed > 0.f)
+					dt *= std::clamp(Context.LocomotionSpeed / NaturalSpeed, Context.LocomotionMinRateScale, Context.LocomotionMaxRateScale);
+			}
+
 			// We drive the phase by our normal time update, others sync with us
 			std::tie(_CurrClipTime, WrapCount) = GetWrappedTime(dt);
 			Context.LocomotionPhase = pClip->GetLocomotionPhase(_CurrClipTime / pClip->GetDuration());
@@ -171,6 +179,15 @@ void CClipPlayerNode::EvaluatePose(CPoseBuffer& Output)
 float CClipPlayerNode::GetAnimationLengthScaled() const
 {
 	return (_Sampler.GetClip() && _Speed) ? (_Sampler.GetClip()->GetDuration() / _Speed) : 0.f;
+}
+//---------------------------------------------------------------------
+
+float CClipPlayerNode::GetLocomotionStride() const
+{
+	const auto* pClip = _Sampler.GetClip();
+	if (!pClip) return 0.f;
+	const auto* pLocomotionInfo = pClip->GetLocomotionInfo();
+	return pLocomotionInfo ? pLocomotionInfo->Speed * pClip->GetDuration() : 0.f;
 }
 //---------------------------------------------------------------------
 

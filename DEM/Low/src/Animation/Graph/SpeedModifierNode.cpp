@@ -22,6 +22,7 @@ CSpeedModifierNode::CSpeedModifierNode(PAnimGraphNode&& Subgraph, float Multipli
 void CSpeedModifierNode::Init(CAnimationInitContext& Context)
 {
 	_ParamHandle = Context.Controller.GetParams().Find<float>(_ParamID);
+	_LastMultiplier = Context.Controller.GetParams().Get<float>(_ParamHandle, _FallbackMultiplier);
 
 	if (_Subgraph) _Subgraph->Init(Context);
 }
@@ -29,7 +30,8 @@ void CSpeedModifierNode::Init(CAnimationInitContext& Context)
 
 void CSpeedModifierNode::Update(CAnimationUpdateContext& Context, float dt)
 {
-	if (_Subgraph) _Subgraph->Update(Context, dt * Context.Controller.GetParams().Get<float>(_ParamHandle, _FallbackMultiplier));
+	_LastMultiplier = Context.Controller.GetParams().Get<float>(_ParamHandle, _FallbackMultiplier);
+	if (_Subgraph) _Subgraph->Update(Context, dt * _LastMultiplier);
 }
 //---------------------------------------------------------------------
 

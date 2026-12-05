@@ -26,7 +26,10 @@ public:
 	virtual void  EvaluatePose(CPoseBuffer& Output) = 0;
 
 	virtual float GetAnimationLengthScaled() const { return 0.f; }
+	virtual float GetLocomotionStride() const { return 0.f; }
 	virtual bool  IsActive() const { return true; }
 };
+
+float CalcLocomotionCycleRate(const CAnimationUpdateContext& Context, CAnimGraphNode* const* ppNodes, const float* pWeights, float* pOutDtScales, size_t Count);
 
 }

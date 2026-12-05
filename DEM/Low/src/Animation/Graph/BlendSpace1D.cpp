@@ -35,13 +35,8 @@ void CBlendSpace1D::Update(CAnimationUpdateContext& Context, float dt)
 
 	const float RawInput = Context.Controller.GetParams().Get<float>(_ParamHandle);
 	const float Input = _Filter.Update(RawInput, dt);
-	//???!!! dt *= (RawInput / Input); ?!
 
 	//???use cache if input parameter didn't change?
-
-	// Scale animation speed for values outside the sample range
-	const float ClampedInput = std::clamp(Input, _Samples.front().Value, _Samples.back().Value);
-	if (ClampedInput && ClampedInput != Input) dt *= (Input / ClampedInput);
 
 	const auto It = std::lower_bound(_Samples.cbegin(), _Samples.cend(), Input,
 		[](const auto& Elm, float Val) { return Elm.Value < Val; });
@@ -70,23 +65,28 @@ void CBlendSpace1D::Update(CAnimationUpdateContext& Context, float dt)
 		}
 	}
 
-	// Update sample playback cursors
+	CAnimGraphNode* const Nodes[2] = { _pFirst, _pSecond };
+	const float Weights[2] = { 1.f - _BlendFactor, _BlendFactor };
+	float DtScales[2];
+	_CycleRate = CalcLocomotionCycleRate(Context, Nodes, Weights, DtScales, _pSecond ? 2 : 1);
 
-	// TODO: playback rate must be correctly calculated for blend spaces (see CRY and UE4?)
-	//???need blend space _NormalizedTime? can always get from master animation
-	//AdvanceNormalizedTime(dt, GetAnimationLengthScaled(), _NormalizedTime); // Current time normalized to [0..1]
+	// Gameplay speed is matched once per branch, children must not repeat it
+	const float PrevLocomotionSpeed = Context.LocomotionSpeed;
+	if (_CycleRate > 0.f) Context.LocomotionSpeed = -1.f;
 
 	// The first updated locomotion clip becomes the phase leader, so update the heavier sample first, like in 2D
 	if (_pSecond && _BlendFactor > 0.5f)
 	{
-		_pSecond->Update(Context, dt);
-		_pFirst->Update(Context, dt);
+		_pSecond->Update(Context, dt * DtScales[1]);
+		_pFirst->Update(Context, dt * DtScales[0]);
 	}
 	else
 	{
-		_pFirst->Update(Context, dt);
-		if (_pSecond) _pSecond->Update(Context, dt);
+		_pFirst->Update(Context, dt * DtScales[0]);
+		if (_pSecond) _pSecond->Update(Context, dt * DtScales[1]);
 	}
+
+	Context.LocomotionSpeed = PrevLocomotionSpeed;
 
 	//::Sys::DbgOut("***CBlendSpace1D: time %lf, input %lf, ipol (%d-%d) %lf\n", _NormalizedTime, Input,
 	//	std::distance(_Samples.cbegin(), PrevIt), std::distance(_Samples.cbegin(), It), BlendFactor);
@@ -112,10 +112,19 @@ void CBlendSpace1D::EvaluatePose(CPoseBuffer& Output)
 
 float CBlendSpace1D::GetAnimationLengthScaled() const
 {
+	if (_CycleRate > 0.f) return 1.f / _CycleRate;
 	if (!_pFirst) return 0.f;
 	if (!_pSecond) return _pFirst->GetAnimationLengthScaled();
 	return _pFirst->GetAnimationLengthScaled() * (1.f - _BlendFactor) +
 		_pSecond->GetAnimationLengthScaled() * _BlendFactor;
+}
+//---------------------------------------------------------------------
+
+float CBlendSpace1D::GetLocomotionStride() const
+{
+	if (!_pFirst) return 0.f;
+	if (!_pSecond) return _pFirst->GetLocomotionStride();
+	return _pFirst->GetLocomotionStride() * (1.f - _BlendFactor) + _pSecond->GetLocomotionStride() * _BlendFactor;
 }
 //---------------------------------------------------------------------
 
