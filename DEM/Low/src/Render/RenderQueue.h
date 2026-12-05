@@ -54,6 +54,8 @@ public:
 		_SortedSize = 0;
 	}
 
+	U32 GetFilterMask() const { return _FilterMask; }
+
 	template<typename TCallback>
 	DEM_FORCE_INLINE void ForEachRenderable(TCallback Callback)
 	{
@@ -70,6 +72,16 @@ using PRenderQueueBaseT = std::unique_ptr<CRenderQueueBaseT<TKey>>;
 template<typename TKeyBuilder, typename TKey = decltype(std::declval<TKeyBuilder>()(nullptr))>
 class CRenderQueue : public CRenderQueueBaseT<TKey>
 {
+protected:
+
+	// All keys must be built here. A valid key equal to NO_KEY would make the record silently disappear from the queue.
+	static DEM_FORCE_INLINE TKey BuildKey(const IRenderable* pRenderable)
+	{
+		const TKey Key = TKeyBuilder{}(pRenderable);
+		n_assert_dbg(Key != NO_KEY);
+		return Key;
+	}
+
 public:
 
 	using CRenderQueueBaseT::CRenderQueueBaseT;
@@ -78,7 +90,7 @@ public:
 	virtual void Remove(IRenderable* pRenderable) override
 	{
 		if (_FilterMask & pRenderable->RenderQueueMask)
-			_ToRemove.push_back({ pRenderable, TKeyBuilder{}(std::as_const(pRenderable)) });
+			_ToRemove.push_back({ pRenderable, BuildKey(pRenderable) });
 	}
 
 	virtual void Update() override
@@ -88,7 +100,6 @@ public:
 		// Sort removal list for faster matching, see the loop below
 		std::sort(_ToRemove.begin(), _ToRemove.end());
 
-		constexpr TKeyBuilder KeyBuilder{};
 		auto RemoveStartIt = _ToRemove.begin();
 		size_t KeysChanged = (_Queue.size() - _SortedSize);
 
@@ -117,7 +128,7 @@ public:
 
 			//???check current frame's change flags in pRenderable and decide if need to recalc key? or recalc always? can be too slow and worth flag-based optimization?
 			// Update sorting key. Objects that stopped matching the queue are marked for removal.
-			Record.Key = (!Removed && (_FilterMask & Record.pRenderable->RenderQueueMask)) ? KeyBuilder(std::as_const(Record.pRenderable)) : NO_KEY;
+			Record.Key = (!Removed && (_FilterMask & Record.pRenderable->RenderQueueMask)) ? BuildKey(Record.pRenderable) : NO_KEY;
 
 			// Bool -> int is always 0 or 1
 			KeysChanged += (Record.Key != PrevKey);
@@ -132,7 +143,7 @@ public:
 		for (size_t i = _SortedSize; i < _Queue.size(); ++i)
 		{
 			auto& Record = _Queue[i];
-			Record.Key = KeyBuilder(std::as_const(Record.pRenderable));
+			Record.Key = BuildKey(Record.pRenderable);
 		}
 
 		// Sort ascending, so records marked for removal with NO_KEY will be moved to the tail.

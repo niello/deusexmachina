@@ -37,8 +37,9 @@ struct CBackToFrontKey32
 		union { float f; U32 i; } Distance;
 		Distance.f = pRenderable->DistanceToCamera;
 
-		// For back to front sorting we invert values
-		return std::numeric_limits<U32>().max() - Distance.i;
+		// For back to front sorting we invert values. Extra -1 keeps a zero distance (camera inside an AABB)
+		// from producing max U32, which is reserved by render queues as NO_KEY for records to be removed.
+		return std::numeric_limits<U32>().max() - 1 - Distance.i;
 	}
 };
 //---------------------------------------------------------------------
@@ -574,6 +575,7 @@ void CView::UpdateRenderables(bool ViewProjChanged)
 		Render::IRenderable* pRenderable = ItViewObject->second.get();
 		auto pAttr = static_cast<CRenderableAttribute*>(Record.pAttr);
 		const bool WasVisible = pRenderable->IsVisible;
+		const U32 PrevRenderQueueMask = pRenderable->RenderQueueMask;
 
 		if (!Record.BoundsVersion)
 		{
@@ -623,6 +625,14 @@ void CView::UpdateRenderables(bool ViewProjChanged)
 				for (auto& Queue : _RenderQueues)
 					Queue->Add(pRenderable);
 			}
+		}
+		else if (WasVisible && PrevRenderQueueMask != pRenderable->RenderQueueMask)
+		{
+			// The renderable stays visible but may now match queues it was not added to (e.g. its material has changed).
+			// Queues that stopped matching drop the record themselves in Update(). Queues that match both masks already have it.
+			for (auto& Queue : _RenderQueues)
+				if (!(Queue->GetFilterMask() & PrevRenderQueueMask))
+					Queue->Add(pRenderable);
 		}
 
 		// Setup and perform object-light intersection tracking
@@ -842,16 +852,17 @@ void CView::UploadLightsToGPU()
 	// Upload global lights
 	if (MaxGlobalLights)
 	{
-		const auto GlobalLightCount = _GlobalLights.size();
+		// NB: never exceeds MaxGlobalLights, so U32 is enough
+		const auto GlobalLightCount = static_cast<U32>(_GlobalLights.size());
 		if (GlobalLightCount)
 		{
 			// Require sorting for the algorithm below to work
 			std::sort(_GlobalLights.begin(), _GlobalLights.end(), [](const Render::CLight* a, const Render::CLight* b) { return a->GPUIndex < b->GPUIndex; });
 
 			// Fill the GPU buffer preserving already uploaded lights in their positions when possible
-			auto NextForCheck = 0;
-			auto NextForMove = GlobalLightCount - 1;
-			for (size_t GPUIndex = 0; GPUIndex < GlobalLightCount; ++GPUIndex)
+			U32 NextForCheck = 0;
+			U32 NextForMove = GlobalLightCount - 1;
+			for (U32 GPUIndex = 0; GPUIndex < GlobalLightCount; ++GPUIndex)
 			{
 				Render::CLight* pLight = _GlobalLights[NextForCheck];
 				if (pLight->GPUIndex != GPUIndex)
