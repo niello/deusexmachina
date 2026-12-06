@@ -269,6 +269,14 @@ static rtm::qvvf GetNodeTransform(FbxNode* pNode)
 }
 //---------------------------------------------------------------------
 
+// Swing-twist decomposition, the twist part
+static rtm::quatf GetTwist(rtm::quatf Rotation, rtm::vector4f Axis)
+{
+	const auto TwistAxis = rtm::vector_mul(Axis, static_cast<float>(rtm::vector_dot3(rtm::quat_to_vector(Rotation), Axis)));
+	return rtm::quat_normalize(rtm::vector_to_quat(rtm::vector_set_w(TwistAxis, static_cast<float>(rtm::quat_get_w(Rotation)))));
+}
+//---------------------------------------------------------------------
+
 class CFBXTool : public CContentForgeTool
 {
 protected:
@@ -1713,6 +1721,24 @@ public:
 			constexpr size_t RootIdx = 0;
 			std::vector<rtm::vector4f> RootPositions(FrameCount);
 
+			FbxAMatrix AxisTfm;
+			pScene->GetGlobalSettings().GetAxisSystem().GetMatrix(AxisTfm);
+			const auto Up = AxisTfm.GetColumn(1);
+			const rtm::vector4f UpDir = { static_cast<float>(Up[0]), static_cast<float>(Up[1]), static_cast<float>(Up[2]), 0.0f };
+
+			// Root motion is discarded in the parent space of the root
+			rtm::vector4f RootUpDir = UpDir;
+			if (AnimSettings.DiscardRootMotion)
+			{
+				if (FbxNode* pRootParent = Nodes[RootIdx].pNode->GetParent())
+				{
+					FrameTime.SetFrame(StartFrame, FbxTime::GetGlobalTimeMode());
+					const auto Q = pRootParent->EvaluateGlobalTransform(FrameTime).GetQ();
+					const auto ParentRotation = rtm::quat_set(static_cast<float>(Q[0]), static_cast<float>(Q[1]), static_cast<float>(Q[2]), static_cast<float>(Q[3]));
+					RootUpDir = rtm::quat_mul_vector3(UpDir, rtm::quat_conjugate(ParentRotation));
+				}
+			}
+
 			// Process foot bones for locomotion phase matching
 			size_t LeftFootIdx = std::numeric_limits<size_t>().max();
 			size_t RightFootIdx = std::numeric_limits<size_t>().max();
@@ -1777,23 +1803,23 @@ public:
 						(*pPositions)[SampleIndex] = { static_cast<float>(GT[0]), static_cast<float>(GT[1]), static_cast<float>(GT[2]), 1.0f };
 					}
 
+					const auto LocalTfm = pNode->EvaluateLocalTransform(FrameTime);
+					const auto S = LocalTfm.GetS();
+					const auto R = LocalTfm.GetQ();
+					const auto T = LocalTfm.GetT();
+
 					auto& Dest = Track[SampleIndex];
+					Dest.scale = rtm::vector_set(static_cast<float>(S[0]), static_cast<float>(S[1]), static_cast<float>(S[2]), 1.f);
+					Dest.translation = rtm::vector_set(static_cast<float>(T[0]), static_cast<float>(T[1]), static_cast<float>(T[2]), 1.f);
+					Dest.rotation = rtm::quat_set(static_cast<float>(R[0]), static_cast<float>(R[1]), static_cast<float>(R[2]), static_cast<float>(R[3]));
+
+					// Horizontal translation and rotation around the vertical axis are kept as in the first frame
 					if (BoneIdx == RootIdx && AnimSettings.DiscardRootMotion && Frame > StartFrame)
 					{
-						// All root transforms will be as in the first frame
-						//???Add options do discard only some components, like translation XZ?
-						Dest = Track[0];
-					}
-					else
-					{
-						const auto LocalTfm = pNode->EvaluateLocalTransform(FrameTime);
-						const auto S = LocalTfm.GetS();
-						const auto R = LocalTfm.GetQ();
-						const auto T = LocalTfm.GetT();
-
-						Dest.scale = rtm::vector_set(static_cast<float>(S[0]), static_cast<float>(S[1]), static_cast<float>(S[2]), 1.f);
-						Dest.translation = rtm::vector_set(static_cast<float>(T[0]), static_cast<float>(T[1]), static_cast<float>(T[2]), 1.f);
-						Dest.rotation = rtm::quat_set(static_cast<float>(R[0]), static_cast<float>(R[1]), static_cast<float>(R[2]), static_cast<float>(R[3]));
+						const auto& First = Track[0];
+						const auto Delta = rtm::vector_sub(Dest.translation, First.translation);
+						Dest.translation = rtm::vector_add(First.translation, rtm::vector_mul(RootUpDir, static_cast<float>(rtm::vector_dot3(Delta, RootUpDir))));
+						Dest.rotation = rtm::quat_mul(rtm::quat_mul(Dest.rotation, rtm::quat_conjugate(GetTwist(Dest.rotation, RootUpDir))), GetTwist(First.rotation, RootUpDir));
 					}
 				}
 			}
@@ -1801,17 +1827,10 @@ public:
 			CLocomotionInfo LocomotionInfo;
 			if (AnimSettings.IsLocomotionClip)
 			{
-				FbxAMatrix GlobalTfm;
-				auto& AxisSys = pScene->GetGlobalSettings().GetAxisSystem();
-				AxisSys.GetMatrix(GlobalTfm);
-
-				const auto Fwd = GlobalTfm.GetColumn(2);
+				const auto Fwd = AxisTfm.GetColumn(2);
 				rtm::vector4f ForwardDir = { static_cast<float>(Fwd[0]), static_cast<float>(Fwd[1]), static_cast<float>(Fwd[2]), 0.0f };
 
-				const auto Up = GlobalTfm.GetColumn(1);
-				rtm::vector4f UpDir = { static_cast<float>(Up[0]), static_cast<float>(Up[1]), static_cast<float>(Up[2]), 0.0f };
-
-				const auto Side = GlobalTfm.GetColumn(0);
+				const auto Side = AxisTfm.GetColumn(0);
 				rtm::vector4f SideDir = { static_cast<float>(Side[0]), static_cast<float>(Side[1]), static_cast<float>(Side[2]), 0.0f };
 
 				std::string LocomotionError;
