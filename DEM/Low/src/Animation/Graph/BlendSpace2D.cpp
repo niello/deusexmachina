@@ -221,6 +221,7 @@ void CBlendSpace2D::Update(CAnimationUpdateContext& Context, float dt)
 		_Weights[0] = 1.f;
 		_Weights[1] = 0.f;
 		_Weights[2] = 0.f;
+
 		float DtScale;
 		_CycleRate = CalcLocomotionCycleRate(Context, _pActiveSamples, _Weights, &DtScale, 1);
 
@@ -380,10 +381,6 @@ void CBlendSpace2D::Update(CAnimationUpdateContext& Context, float dt)
 		_pActiveSamples[2] = nullptr;
 		RenormalizeWeights = true;
 	}
-
-	//!!!???TODO: check if samples reference the same animation with the same speed etc!? or blend speeds?
-	//!!!CRY: playback scale is blended from active samples by weight! Does support reverse?
-	//It is used for dt modification only, so maybe should work OK.
 
 	if (RenormalizeWeights)
 	{
