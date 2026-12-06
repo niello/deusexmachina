@@ -106,7 +106,7 @@ public:
 	CAnimationController& operator =(CAnimationController&&) noexcept;
 	~CAnimationController();
 
-	void   Init(PAnimGraphNode&& GraphRoot, Resources::CResourceManager& ResMgr, CStrID LeftFootID = {}, CStrID RightFootID = {}, std::map<CStrID, float>&& Floats = {}, std::map<CStrID, int>&& Ints = {}, std::map<CStrID, bool>&& Bools = {}, std::map<CStrID, CStrID>&& Strings = {}, const std::map<CStrID, CStrID>& AssetOverrides = {}, const CBlendProfile* pBlendProfile = nullptr);
+	void   Init(PAnimGraphNode&& GraphRoot, Resources::CResourceManager& ResMgr, CStrID LeftFootID = {}, CStrID RightFootID = {}, std::map<CStrID, float>&& Floats = {}, std::map<CStrID, int>&& Ints = {}, std::map<CStrID, bool>&& Bools = {}, std::map<CStrID, CStrID>&& Strings = {}, const std::map<CStrID, CStrID>& AssetOverrides = {}, CStrID BlendProfileID = {});
 	void   Update(const CSkeleton& Target, float dt, Events::IEventOutput* pEventOutput);
 	void   EvaluatePose(CSkeleton& Target);
 

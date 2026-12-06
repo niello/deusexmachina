@@ -3,6 +3,8 @@
 #include <Animation/SkeletonInfo.h>
 #include <Animation/Skeleton.h>
 #include <Animation/BlendProfile.h>
+#include <Resources/ResourceManager.h>
+#include <Resources/Resource.h>
 #include <System/System.h>
 #include <algorithm>
 
@@ -20,7 +22,7 @@ void CAnimationController::Init(PAnimGraphNode&& GraphRoot, Resources::CResource
 	std::map<CStrID, bool>&& Bools,
 	std::map<CStrID, CStrID>&& Strings,
 	const std::map<CStrID, CStrID>& AssetOverrides,
-	const CBlendProfile* pBlendProfile)
+	CStrID BlendProfileID)
 {
 	_Params.clear();
 
@@ -76,6 +78,17 @@ void CAnimationController::Init(PAnimGraphNode&& GraphRoot, Resources::CResource
 		// TODO: can issue a warning - no leaf animation data is provided or some assets are not resolved
 		_LeftFootBoneIndex = INVALID_BONE_INDEX;
 		_RightFootBoneIndex = INVALID_BONE_INDEX;
+	}
+
+	const CBlendProfile* pBlendProfile = nullptr;
+	if (BlendProfileID)
+	{
+		auto It = AssetOverrides.find(BlendProfileID);
+		if (It != AssetOverrides.cend())
+			BlendProfileID = It->second;
+
+		auto BlendProfileRsrc = ResMgr.RegisterResource<CBlendProfile>(BlendProfileID.CStr());
+		pBlendProfile = BlendProfileRsrc->ValidateObject<CBlendProfile>();
 	}
 
 	ResolveBlendProfile(pBlendProfile);
