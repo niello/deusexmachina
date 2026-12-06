@@ -65,8 +65,6 @@ protected:
 	float                  _XScale = 1.f;
 	float                  _YScale = 1.f;
 
-	float                  _NormalizedTime = 0.f; // Current time normalized to [0..1]
-
 public:
 
 	CBlendSpace2D(CStrID XParamID, CStrID YParamID, float XSmoothTime = 0.f, float YSmoothTime = 0.f);
@@ -77,7 +75,7 @@ public:
 
 	virtual float GetAnimationLengthScaled() const override;
 	virtual float GetLocomotionStride() const override;
-	//!!!TODO: override IsActive!
+	virtual bool  IsActive() const override;
 
 	bool          AddSample(PAnimGraphNode&& Source, float XValue, float YValue);
 };

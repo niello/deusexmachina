@@ -52,9 +52,12 @@ void CBlendSpace2D::Init(CAnimationInitContext& Context)
 	// TODO: can obtain adjacency info as a side-effect of Delaunay triangulation?
 	//!!!it may even speed up Delaunay triangulation from O(n^2) to O(n log n)!
 	std::vector<std::array<uint32_t, 3>> Triangles;
-	Math::Delaunay2D(Points.cbegin(), Points.cend(), Triangles);
-
-	//!!!process degenerate cases (point, collinear segments)!
+	if (!Math::Delaunay2D(Points.cbegin(), Points.cend(), Triangles))
+	{
+		::Sys::Log("CBlendSpace2D::Init() > samples don't form a triangle, only the first one will be used\n");
+		_Samples[0].Source->Init(Context);
+		return;
+	}
 
 	// TODO: could calculate geometric median if it improves runtime search, but for now considered it an overkill
 	vector2 Center;
@@ -205,24 +208,12 @@ void CBlendSpace2D::Init(CAnimationInitContext& Context)
 }
 //---------------------------------------------------------------------
 
-//!!!DUPLICATED CODE! See 1D!
-static inline void AdvanceNormalizedTime(float dt, float AnimLength, float& NormalizedTime)
-{
-	if (AnimLength)
-	{
-		NormalizedTime += (dt / AnimLength);
-		if (NormalizedTime < 0.f) NormalizedTime += (1.f - std::truncf(NormalizedTime));
-		else if (NormalizedTime > 1.f) NormalizedTime -= std::truncf(NormalizedTime);
-	}
-	else NormalizedTime = 0.f;
-}
-//---------------------------------------------------------------------
-
 void CBlendSpace2D::Update(CAnimationUpdateContext& Context, float dt)
 {
 	if (_Samples.empty()) return;
 
-	if (_Samples.size() == 1)
+	// A single sample, or samples that don't form a triangle
+	if (_Triangles.empty())
 	{
 		_pActiveSamples[0] = _Samples[0].Source.get();
 		_pActiveSamples[1] = nullptr;
@@ -254,7 +245,6 @@ void CBlendSpace2D::Update(CAnimationUpdateContext& Context, float dt)
 	//???use cache if input parameter didn't change?
 
 	// Find triangle or segment of active samples
-	// FIXME: support degenerate cases - point or collinear!
 	float u, v, w;
 	size_t CurrTriIndex = _LastTriIndex;
 	const auto TriCount = _Triangles.size();
@@ -432,9 +422,6 @@ void CBlendSpace2D::Update(CAnimationUpdateContext& Context, float dt)
 	float DtScales[3];
 	_CycleRate = CalcLocomotionCycleRate(Context, _pActiveSamples, _Weights, DtScales, ActiveCount);
 
-	//???need blend space _NormalizedTime? can always get from master animation
-	AdvanceNormalizedTime(dt, GetAnimationLengthScaled(), _NormalizedTime);
-
 	// Gameplay speed is matched once per branch, children must not repeat it
 	const float PrevLocomotionSpeed = Context.LocomotionSpeed;
 	if (_CycleRate > 0.f) Context.LocomotionSpeed = -1.f;
@@ -452,7 +439,7 @@ void CBlendSpace2D::Update(CAnimationUpdateContext& Context, float dt)
 	//			if (_Samples[i].Source.get() == pNode) return static_cast<int>(i);
 	//		return -1;
 	//	};
-	//	::Sys::DbgOut("***CBlendSpace2D: time %lf, ipol [%d]:%lf [%d]:%lf [%d]:%lf\n", _NormalizedTime,
+	//	::Sys::DbgOut("***CBlendSpace2D: ipol [%d]:%lf [%d]:%lf [%d]:%lf\n",
 	//		GetSampleIndex(_pActiveSamples[0]), u, GetSampleIndex(_pActiveSamples[1]), v, GetSampleIndex(_pActiveSamples[2]), w);
 	//}
 }
@@ -489,6 +476,14 @@ float CBlendSpace2D::GetAnimationLengthScaled() const
 	return _pActiveSamples[0]->GetAnimationLengthScaled() * _Weights[0] +
 		_pActiveSamples[1]->GetAnimationLengthScaled() * _Weights[1] +
 		(_pActiveSamples[2] ? _pActiveSamples[2]->GetAnimationLengthScaled() * _Weights[2] : 0.f);
+}
+//---------------------------------------------------------------------
+
+bool CBlendSpace2D::IsActive() const
+{
+	for (const auto* pSample : _pActiveSamples)
+		if (pSample && pSample->IsActive()) return true;
+	return false;
 }
 //---------------------------------------------------------------------
 

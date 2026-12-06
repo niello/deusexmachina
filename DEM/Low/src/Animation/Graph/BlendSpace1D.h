@@ -47,7 +47,7 @@ public:
 
 	virtual float GetAnimationLengthScaled() const override;
 	virtual float GetLocomotionStride() const override;
-	//!!!TODO: override IsActive!
+	virtual bool  IsActive() const override { return (_pFirst && _pFirst->IsActive()) || (_pSecond && _pSecond->IsActive()); }
 
 	bool          AddSample(PAnimGraphNode&& Source, float Value);
 };

@@ -88,7 +88,7 @@ void CBlendSpace1D::Update(CAnimationUpdateContext& Context, float dt)
 
 	Context.LocomotionSpeed = PrevLocomotionSpeed;
 
-	//::Sys::DbgOut("***CBlendSpace1D: time %lf, input %lf, ipol (%d-%d) %lf\n", _NormalizedTime, Input,
+	//::Sys::DbgOut("***CBlendSpace1D: input %lf, ipol (%d-%d) %lf\n", Input,
 	//	std::distance(_Samples.cbegin(), PrevIt), std::distance(_Samples.cbegin(), It), BlendFactor);
 }
 //---------------------------------------------------------------------
