@@ -4,6 +4,7 @@
 // Weighted moving average filter. This implementation uses the duration
 // of the value as its weight to achieve a constant speed filtering.
 
+// How a value's weight falls off with its age
 // TODO: make common. Use functors!
 enum class EInterpolationType
 {
@@ -17,90 +18,79 @@ class CTimedFilter
 {
 protected:
 
-	struct CSample
+	struct CRun
 	{
 		T     Value = {};
-		float Time = 0.f;  // Instead of storing the weight, we store time //???try duration instead of abs time?
+		float Duration = 0.f;
 	};
 
-	std::vector<CSample> _Samples;
-	UPTR                 _CurrIndex = 0; // To use _Samples as a ring buffer
-	float                _TimeWindow;
-	float                _CurrTime = 0.f;
+	std::vector<CRun> _Runs;
+	UPTR              _NewestIndex = 0; // To use _Runs as a ring buffer
+	UPTR              _RunCount = 0;
+	float             _TimeWindow;
+
+	float GetWeightIntegral(float Age) const
+	{
+		if constexpr (InterpolationType == EInterpolationType::Average)
+			return Age;
+		else if constexpr (InterpolationType == EInterpolationType::Linear)
+			return Age - Age * Age / (2.f * _TimeWindow);
+		else if constexpr (InterpolationType == EInterpolationType::Cubic)
+		{
+			const float RelAge = Age / _TimeWindow;
+			return Age * (1.f - 0.25f * RelAge * RelAge * RelAge);
+		}
+	}
 
 public:
 
-	CTimedFilter(float TimeWindow = 0.f) : _Samples(8), _TimeWindow(TimeWindow) {}
+	CTimedFilter(float TimeWindow = 0.f) : _Runs(8), _TimeWindow(TimeWindow) {}
 
-	void Reset()
-	{
-		_CurrIndex = 0;
-		_CurrTime = 0.f;
-		for (auto& Sample : _Samples) Sample.Time = 0.f;
-	}
+	void Reset() { _RunCount = 0; }
 
-	float Update(float Input, float dt)
+	T Update(T Input, float dt)
 	{
 		if (_TimeWindow <= 0.f) return Input;
 
-		_CurrTime += dt;
-
-		if (_Samples[_CurrIndex].Value != Input)
+		if (_RunCount && _Runs[_NewestIndex].Value == Input)
 		{
-			const UPTR Size = _Samples.size();
-			UPTR i = 0;
-			for (; i < Size; ++i)
-			{
-				UPTR NewIndex = _CurrIndex + i;
-				if (NewIndex >= Size) NewIndex -= Size;
+			_Runs[_NewestIndex].Duration += dt;
+		}
+		else
+		{
+			++_NewestIndex;
 
-				if (_Samples[NewIndex].Time <= 0.f)
-				{
-					_CurrIndex = NewIndex;
-					break;
-				}
-			}
+			// The buffer is full, so the oldest run follows the newest one
+			if (_RunCount == _Runs.size())
+				_Runs.insert(_Runs.begin() + _NewestIndex, CRun{});
+			else if (_NewestIndex == _Runs.size())
+				_NewestIndex = 0;
 
-			if (i == Size)
-			{
-				_Samples.push_back({});
-				_CurrIndex = Size;
-			}
-
-			_Samples[_CurrIndex].Value = Input;
+			_Runs[_NewestIndex] = { Input, dt };
+			++_RunCount;
 		}
 
-		_Samples[_CurrIndex].Time = _CurrTime;
-
+		T Sum = {};
+		float Age = 0.f;
 		float TotalWeight = 0.f;
-		float SumInputs = 0.f;
-		for (auto& Data : _Samples)
+		UPTR Index = _NewestIndex;
+		for (UPTR i = 0; i < _RunCount; ++i)
 		{
-			if (Data.Time <= 0.f) continue;
+			const auto& Run = _Runs[Index];
+			Age = std::min(Age + Run.Duration, _TimeWindow);
+			const float Integral = GetWeightIntegral(Age);
+			Sum += (Integral - TotalWeight) * Run.Value;
+			TotalWeight = Integral;
 
-			const float SampleAge = _CurrTime - Data.Time;
-			if (SampleAge > _TimeWindow)
+			if (Age >= _TimeWindow)
 			{
-				// Too old to consider
-				Data.Time = 0.f;
-				continue;
+				_RunCount = i + 1;
+				break;
 			}
 
-			float Weight = 0.f;
-			if constexpr (InterpolationType == EInterpolationType::Average)
-				Weight = 1.f;
-			else if constexpr (InterpolationType == EInterpolationType::Linear)
-				Weight = 1.f - SampleAge / _TimeWindow;
-			else if constexpr (InterpolationType == EInterpolationType::Cubic)
-				Weight = 1.f - SampleAge * SampleAge * SampleAge / _TimeWindow;
-
-			if (Weight > 0.f)
-			{
-				SumInputs += Weight * Data.Value;
-				TotalWeight += Weight;
-			}
+			Index = Index ? Index - 1 : _Runs.size() - 1;
 		}
 
-		return (TotalWeight > 0.f) ? (SumInputs / TotalWeight) : 0.f;
+		return (TotalWeight > 0.f) ? (Sum / TotalWeight) : Input;
 	}
 };
