@@ -677,6 +677,9 @@ bool CApplication::Run(PApplicationState InitialState)
 	BaseTime = Platform.GetSystemTime();
 	PrevTime = BaseTime;
 	FrameTime = 0.0;
+	FPSStartTime = BaseTime;
+	FPSFrameCount = 0;
+	FPS = 0.f;
 
 	if (InitialState && (&InitialState->GetApplication()) != this)
 	{
@@ -705,6 +708,14 @@ bool CApplication::Update()
 	FrameTime *= TimeScale;
 
 	PrevTime = CurrTime;
+
+	++FPSFrameCount;
+	if (CurrTime - FPSStartTime >= 1.0)
+	{
+		FPS = static_cast<float>(FPSFrameCount / (CurrTime - FPSStartTime));
+		FPSStartTime = CurrTime;
+		FPSFrameCount = 0;
+	}
 
 	// Dump setting changes
 

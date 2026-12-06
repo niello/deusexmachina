@@ -100,6 +100,10 @@ protected:
 	double FrameTime = 0.0;
 	float TimeScale = 1.f;
 
+	double FPSStartTime = 0.0;
+	UPTR FPSFrameCount = 0;
+	float FPS = 0.f;
+
 	void SaveSettings();
 	template<class T> T GetSetting(const char* pKey, const T& Default, CStrID UserID) const;
 
@@ -153,6 +157,7 @@ public:
 	void				Term();
 	void				RequestState(PApplicationState NewState);
 	CApplicationState*	GetCurrentState() const;
+	float				GetFPS() const { return FPS; }
 
 	//allow multiple instances
 
