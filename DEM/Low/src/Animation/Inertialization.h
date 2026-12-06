@@ -50,7 +50,7 @@ protected:
 
 public:
 
-	void Init(const CPoseBuffer& CurrPose, const CPoseBuffer& PrevPose1, const CPoseBuffer& PrevPose2, float dt, float Duration);
+	void Init(const CPoseBuffer& CurrPose, const CPoseBuffer& PrevPose1, const CPoseBuffer& PrevPose2, float dt, float Duration, const float* pBoneDurationScales = nullptr);
 	void ApplyTo(CPoseBuffer& Target, float ElapsedTime) const;
 };
 

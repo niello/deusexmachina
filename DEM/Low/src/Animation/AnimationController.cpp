@@ -2,6 +2,9 @@
 #include <Animation/Graph/AnimGraphNode.h>
 #include <Animation/SkeletonInfo.h>
 #include <Animation/Skeleton.h>
+#include <Animation/BlendProfile.h>
+#include <System/System.h>
+#include <algorithm>
 
 namespace DEM::Anim
 {
@@ -16,7 +19,8 @@ void CAnimationController::Init(PAnimGraphNode&& GraphRoot, Resources::CResource
 	std::map<CStrID, int>&& Ints,
 	std::map<CStrID, bool>&& Bools,
 	std::map<CStrID, CStrID>&& Strings,
-	const std::map<CStrID, CStrID>& AssetOverrides)
+	const std::map<CStrID, CStrID>& AssetOverrides,
+	const CBlendProfile* pBlendProfile)
 {
 	_Params.clear();
 
@@ -73,6 +77,59 @@ void CAnimationController::Init(PAnimGraphNode&& GraphRoot, Resources::CResource
 		_LeftFootBoneIndex = INVALID_BONE_INDEX;
 		_RightFootBoneIndex = INVALID_BONE_INDEX;
 	}
+
+	ResolveBlendProfile(pBlendProfile);
+}
+//---------------------------------------------------------------------
+
+void CAnimationController::ResolveBlendProfile(const CBlendProfile* pBlendProfile)
+{
+	_BoneDurationScales.reset();
+	_MaxBoneDurationScale = 1.f;
+
+	if (!pBlendProfile || pBlendProfile->BoneDurationScales.empty() || !_SkeletonInfo) return;
+
+	const UPTR BoneCount = _SkeletonInfo->GetNodeCount();
+	if (!BoneCount) return;
+
+	// Negative value marks a bone that inherits a parent value
+	_BoneDurationScales.reset(new float[BoneCount]);
+	_BoneDurationScales[0] = 1.f;
+	std::fill_n(_BoneDurationScales.get() + 1, BoneCount - 1, -1.f);
+
+	for (const auto& [BoneID, Scale] : pBlendProfile->BoneDurationScales)
+	{
+		const auto BoneIndex = _SkeletonInfo->FindNodePort(BoneID);
+		if (BoneIndex != CSkeletonInfo::EmptyPort)
+			_BoneDurationScales[BoneIndex] = std::max(0.f, Scale);
+	}
+
+	float MinScale = _BoneDurationScales[0];
+	float MaxScale = MinScale;
+	for (UPTR i = 1; i < BoneCount; ++i)
+	{
+		float& Scale = _BoneDurationScales[i];
+		if (Scale < 0.f)
+		{
+			const auto ParentIndex = _SkeletonInfo->GetNodeInfo(i).ParentIndex;
+			Scale = _BoneDurationScales[(ParentIndex == CSkeletonInfo::EmptyPort) ? 0 : ParentIndex];
+		}
+
+		if (Scale < MinScale) MinScale = Scale;
+		else if (Scale > MaxScale) MaxScale = Scale;
+	}
+
+	_MaxBoneDurationScale = MaxScale;
+
+	if (MinScale == MaxScale)
+	{
+		_BoneDurationScales.reset();
+		return;
+	}
+
+	const float InvMaxScale = 1.f / MaxScale;
+	for (UPTR i = 0; i < BoneCount; ++i)
+		_BoneDurationScales[i] *= InvMaxScale;
 }
 //---------------------------------------------------------------------
 
@@ -199,7 +256,7 @@ void CAnimationController::ProcessInertialization()
 	const bool RequestPending = (_InertializationRequest >= 0.f);
 	if (RequestPending)
 	{
-		float NewDuration = _InertializationRequest;
+		float NewDuration = _InertializationRequest * _MaxBoneDurationScale;
 		_InertializationRequest = -1.f;
 
 		// When interrupt active inertialization, must reduce duration to avoid degenerate pose (see UE4)
@@ -220,7 +277,7 @@ void CAnimationController::ProcessInertialization()
 	if (_InertializationDuration > 0.f)
 	{
 		if (RequestPending)
-			_InertializationPoseDiff.Init(_CurrPose, _LastPoses[_PoseIndex], _LastPoses[_PoseIndex ^ 1], _LastPoseDt, _InertializationDuration);
+			_InertializationPoseDiff.Init(_CurrPose, _LastPoses[_PoseIndex], _LastPoses[_PoseIndex ^ 1], _LastPoseDt, _InertializationDuration, _BoneDurationScales.get());
 
 		_InertializationElapsedTime += _InertializationDt;
 		if (_InertializationElapsedTime >= _InertializationDuration)

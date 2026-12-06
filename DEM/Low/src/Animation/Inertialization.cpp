@@ -74,7 +74,7 @@ static DEM_FORCE_INLINE rtm::vector4f RTM_SIMD_CALL EvaluateCurves(rtm::vector4f
 
 //???space - local vs world? or always skip root bone inertialization and work in local space only?
 //???support excluded bones like in UE4?
-void CInertializationPoseDiff::Init(const CPoseBuffer& CurrPose, const CPoseBuffer& PrevPose1, const CPoseBuffer& PrevPose2, float dt, float Duration)
+void CInertializationPoseDiff::Init(const CPoseBuffer& CurrPose, const CPoseBuffer& PrevPose1, const CPoseBuffer& PrevPose2, float dt, float Duration, const float* pBoneDurationScales)
 {
 	// The sole purpose of this struct is to allow writing xyzw by index 0123.
 	// Will RTM allow that with vector4f and quat4f without a switch-case?
@@ -91,14 +91,14 @@ void CInertializationPoseDiff::Init(const CPoseBuffer& CurrPose, const CPoseBuff
 
 	CFloat4A ScaleX0{};
 	CFloat4A ScaleX1{};
-	CFloat4A RotationSinHalf0{}; // |xyz| of the offset quaternion
-	CFloat4A RotationCosHalf0{}; // w of the offset quaternion
+	CFloat4A RotationSinHalf0{};
+	CFloat4A RotationCosHalf0{};
 	CFloat4A RotationQuatW1{};
 	CFloat4A RotationPrevDot{};
 	CFloat4A TranslationX0{};
 	CFloat4A TranslationX1{};
+	CFloat4A BoneDurations{};
 
-	const auto VDuration = rtm::vector_set(Duration);
 	const auto VInvDt = rtm::vector_reciprocal(rtm::vector_set(dt));
 	const bool CalcSpeed = (dt > 0.f);
 
@@ -114,6 +114,8 @@ void CInertializationPoseDiff::Init(const CPoseBuffer& CurrPose, const CPoseBuff
 		{
 			//!!!if PrevPose1[i] is invalid or does not exist, continue;
 			//(for vectorized can use validity mask or zero out x0! Or ignore at all? Invalid will not be processed in ApplyTo())
+
+			BoneDurations[j] = pBoneDurationScales ? Duration * pBoneDurationScales[BoneIdx] : Duration;
 
 			auto& BoneAxes = _Axes[BoneIdx];
 			const auto& CurrTfm = CurrPose[BoneIdx];
@@ -134,7 +136,6 @@ void CInertializationPoseDiff::Init(const CPoseBuffer& CurrPose, const CPoseBuff
 
 			// Angle is calculated as 2 * atan2(|xyz|, w) later. Unlike acos(w) it has no domain to violate (no NaN),
 			// is precise for small angles and doesn't depend on quaternion length, so normalization is not needed.
-			// The axis is normalized by its own length, which keeps it unit length even when w is close to 1.
 			const auto InvCurrRotation = rtm::quat_conjugate(CurrTfm.rotation);
 			const auto Rotation = rtm::quat_ensure_positive_w(rtm::quat_mul(Prev1Tfm.rotation, InvCurrRotation));
 			RotationCosHalf0[j] = rtm::quat_get_w(Rotation);
@@ -226,6 +227,7 @@ void CInertializationPoseDiff::Init(const CPoseBuffer& CurrPose, const CPoseBuff
 			TranslationV0 = rtm::vector_zero();
 		}
 
+		const rtm::vector4f VDuration = BoneDurations;
 		PrepareCurves(ScaleX0, ScaleV0, VDuration, _Curves[i].Scale);
 		PrepareCurves(RotationX0, RotationV0, VDuration, _Curves[i].Rotation);
 		PrepareCurves(TranslationX0, TranslationV0, VDuration, _Curves[i].Translation);

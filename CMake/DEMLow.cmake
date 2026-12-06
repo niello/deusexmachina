@@ -6,6 +6,7 @@ set(DEM_L1_LOW_HEADERS
 	DEM/Low/src/Animation/AnimationController.h
 	DEM/Low/src/Animation/AnimationLoaderANM.h
 	DEM/Low/src/Animation/AnimationSampler.h
+	DEM/Low/src/Animation/BlendProfile.h
 	DEM/Low/src/Animation/Inertialization.h
 	DEM/Low/src/Animation/MappedPoseOutput.h
 	DEM/Low/src/Animation/PoseBuffer.h

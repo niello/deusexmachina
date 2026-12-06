@@ -25,6 +25,7 @@ using PAnimationController = std::unique_ptr<class CAnimationController>;
 using PAnimGraphNode = std::unique_ptr<class CAnimGraphNode>;
 using PSkeletonInfo = Ptr<class CSkeletonInfo>;
 class CSkeleton;
+class CBlendProfile;
 using CAnimVarStorage = CVarStorage<bool, int, float, CStrID>;
 
 // FIXME: unify EmptyPort, InvalidPort and this!
@@ -86,6 +87,8 @@ protected:
 	float                                         _InertializationElapsedTime = 0.f;
 	float                                         _InertializationDeficit = 0.f;
 	float                                         _InertializationDt = 0.f;
+	std::unique_ptr<float[]>                      _BoneDurationScales;         // Per bone, normalized by max. Null if all bones are scaled equally.
+	float                                         _MaxBoneDurationScale = 1.f; // Converts requested duration to the duration of the longest bone blend
 
 	U16                                           _LeftFootBoneIndex = INVALID_BONE_INDEX;
 	U16                                           _RightFootBoneIndex = INVALID_BONE_INDEX;
@@ -93,6 +96,7 @@ protected:
 	// shared conditions (allow nesting or not? if nested, must control cyclic dependencies and enforce calculation order)
 	// NB: each condition, shared or not, must cache its value and recalculate only if used parameter values changed!
 
+	void  ResolveBlendProfile(const CBlendProfile* pBlendProfile);
 	void  ProcessInertialization();
 
 public:
@@ -102,7 +106,7 @@ public:
 	CAnimationController& operator =(CAnimationController&&) noexcept;
 	~CAnimationController();
 
-	void   Init(PAnimGraphNode&& GraphRoot, Resources::CResourceManager& ResMgr, CStrID LeftFootID = {}, CStrID RightFootID = {}, std::map<CStrID, float>&& Floats = {}, std::map<CStrID, int>&& Ints = {}, std::map<CStrID, bool>&& Bools = {}, std::map<CStrID, CStrID>&& Strings = {}, const std::map<CStrID, CStrID>& AssetOverrides = {});
+	void   Init(PAnimGraphNode&& GraphRoot, Resources::CResourceManager& ResMgr, CStrID LeftFootID = {}, CStrID RightFootID = {}, std::map<CStrID, float>&& Floats = {}, std::map<CStrID, int>&& Ints = {}, std::map<CStrID, bool>&& Bools = {}, std::map<CStrID, CStrID>&& Strings = {}, const std::map<CStrID, CStrID>& AssetOverrides = {}, const CBlendProfile* pBlendProfile = nullptr);
 	void   Update(const CSkeleton& Target, float dt, Events::IEventOutput* pEventOutput);
 	void   EvaluatePose(CSkeleton& Target);
 
