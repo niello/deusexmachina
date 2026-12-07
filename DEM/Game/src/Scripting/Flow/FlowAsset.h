@@ -41,7 +41,7 @@ public:
 		, _VarStorage(std::move(Vars))
 		, _DefaultStartActionID(StartActionID)
 	{
-		std::sort(_Actions.begin(), _Actions.end(), [](const auto& a, const auto& b) { return a.ID < b.ID; });
+		std::ranges::sort(_Actions, {}, &CFlowActionData::ID);
 
 #if _DEBUG
 		// Check that all IDs are unique and not empty
@@ -55,14 +55,13 @@ public:
 
 	const CFlowActionData* FindAction(U32 ID) const
 	{
-		auto It = std::lower_bound(_Actions.cbegin(), _Actions.cend(), ID, [](const auto& Elm, U32 Value) { return Elm.ID < Value; });
+		auto It = std::ranges::lower_bound(_Actions, ID, {}, &CFlowActionData::ID);
 		return (It == _Actions.cend() || (*It).ID != ID) ? nullptr : &(*It);
 	}
 
 	bool HasAction(CStrID ClassName) const
 	{
-		auto It = std::find_if(_Actions.cbegin(), _Actions.cend(), [ClassName](const auto& Elm) { return Elm.ClassName == ClassName; });
-		return It != _Actions.cend();
+		return std::ranges::find(_Actions, ClassName, &CFlowActionData::ClassName) != _Actions.cend();
 	}
 
 	U32 GetDefaultStartActionID() const { return _DefaultStartActionID; }

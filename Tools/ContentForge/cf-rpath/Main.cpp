@@ -316,7 +316,7 @@ public:
 				if (pRT->IsA<CStrID>())
 				{
 					const CStrID RefID = pRT->GetValue<CStrID>();
-					if (RenderTargets.find(RefID) == RenderTargets.cend())
+					if (!RenderTargets.contains(RefID))
 					{
 						Task.Log.LogError("Phase '" + PhasePair.first.ToString() + "' references unknown render target '" + RefID.ToString() + '\'');
 						return ETaskResult::Failure;
@@ -333,7 +333,7 @@ public:
 						}
 
 						const CStrID RefID = Ref.GetValue<CStrID>();
-						if (RenderTargets.find(RefID) == RenderTargets.cend())
+						if (!RenderTargets.contains(RefID))
 						{
 							Task.Log.LogError("Phase '" + PhasePair.first.ToString() + "' references unknown render target '" + RefID.ToString() + '\'');
 							return ETaskResult::Failure;
@@ -352,7 +352,7 @@ public:
 				if (pDS->IsA<CStrID>())
 				{
 					const CStrID RefID = pDS->GetValue<CStrID>();
-					if (DepthStencilBuffers.find(RefID) == DepthStencilBuffers.cend())
+					if (!DepthStencilBuffers.contains(RefID))
 					{
 						Task.Log.LogError("Phase '" + PhasePair.first.ToString() + "' references unknown depth-stencil buffer '" + RefID.ToString() + '\'');
 						return ETaskResult::Failure;

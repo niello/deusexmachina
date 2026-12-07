@@ -58,26 +58,13 @@ public:
 
 	size_type erase(const key_type& Key) noexcept
 	{
-		const size_type SizeBefore = size();
-		Base::erase(std::remove_if(begin(), end(), [&Key](const auto& Pair) { return Pair.first == Key; }), end());
-		return SizeBefore - size();
+		return std::erase_if(static_cast<Base&>(*this), [&Key](const auto& Pair) { return Pair.first == Key; });
 	}
 
-	[[nodiscard]] iterator find(const key_type& Key)
-	{
-		for (auto It = begin(); It != end(); ++It)
-			if (It->first == Key)
-				return It;
-		return end();
-	}
+	[[nodiscard]] iterator find(const key_type& Key) { return std::ranges::find(*this, Key, &value_type::first); }
+	[[nodiscard]] const_iterator find(const key_type& Key) const { return std::ranges::find(*this, Key, &value_type::first); }
 
-	[[nodiscard]] const_iterator find(const key_type& Key) const
-	{
-		for (auto It = cbegin(); It != cend(); ++It)
-			if (It->first == Key)
-				return It;
-		return cend();
-	}
+	[[nodiscard]] bool contains(const key_type& Key) const { return find(Key) != cend(); }
 
 	mapped_type& operator[](key_type&& Key)
 	{

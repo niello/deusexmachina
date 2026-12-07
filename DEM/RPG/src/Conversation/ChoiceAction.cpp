@@ -29,13 +29,13 @@ void CChoiceAction::CollectChoicesFromLink(CChoiceAction& Root, const Flow::CFlo
 		if (!IsPhraseValid && !DebugMode) return;
 
 		// Skip already reached answers
-		const auto It = std::find_if(Root._ChoiceLinks.cbegin(), Root._ChoiceLinks.cend(), [ID = Link.DestID](const auto* pLink) { return pLink->DestID == ID; });
+		const auto It = std::ranges::find(Root._ChoiceLinks, Link.DestID, &Flow::CFlowLink::DestID);
 		if (It != Root._ChoiceLinks.cend())
 		{
 			if (DebugMode && IsPhraseValid)
 			{
 				// In case the phrase was recorded as invalid but now reached as valid
-				const auto Idx = std::distance(Root._ChoiceLinks.cbegin(), It);
+				const auto Idx = std::distance(Root._ChoiceLinks.begin(), It);
 				Root._ChoiceValidFlags[Idx] = true;
 			}
 			return;

@@ -180,7 +180,7 @@ UPTR CInputTranslator::GetConnectedDevices(std::vector<IInputDevice*>& OutDevice
 
 bool CInputTranslator::IsConnectedToDevice(const IInputDevice* pDevice) const
 {
-	return _DeviceSubs.find(pDevice) != _DeviceSubs.cend();
+	return _DeviceSubs.contains(pDevice);
 }
 //---------------------------------------------------------------------
 

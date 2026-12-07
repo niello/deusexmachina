@@ -273,7 +273,7 @@ void MergeAIMemory(Game::CGameWorld& World)
 		// Shift sourceless stimuly to the end of the range, sort sourceful ones by source ID
 		const auto ItNewBegin = AIState.NewStimuli.begin();
 		auto ItNewEnd = std::partition(ItNewBegin, AIState.NewStimuli.end(), [](const AI::CSensedStimulus& Fact) { return Fact.SourceID; });
-		std::sort(ItNewBegin, ItNewEnd, [](const AI::CSensedStimulus& a, const AI::CSensedStimulus& b) { return a.SourceID < b.SourceID; });
+		std::ranges::sort(ItNewBegin, ItNewEnd, {}, &AI::CSensedStimulus::SourceID);
 
 		auto ItNew = ItNewBegin;
 		bool IsEndNew = (ItNew == ItNewEnd);

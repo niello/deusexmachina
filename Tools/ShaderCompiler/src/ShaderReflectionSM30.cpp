@@ -239,10 +239,10 @@ bool ExtractSM30MetaFromBinaryAndSource(CSM30ShaderMeta& OutMeta, const void* pD
 
 	// Remove empty constant buffers and assign free slots to buffers for which no explicit value was specified
 
-	OutMeta.Buffers.erase(std::remove_if(OutMeta.Buffers.begin(), OutMeta.Buffers.end(), [](const CSM30BufferMeta& Buffer)
+	std::erase_if(OutMeta.Buffers, [](const CSM30BufferMeta& Buffer)
 	{
 		return !Buffer.UsedFloat4.size() && !Buffer.UsedInt4.size() && !Buffer.UsedBool.size();
-	}), OutMeta.Buffers.end());
+	});
 
 	std::set<uint32_t> UsedSlotIndices;
 	for (const auto& Buffer : OutMeta.Buffers)
@@ -254,7 +254,7 @@ bool ExtractSM30MetaFromBinaryAndSource(CSM30ShaderMeta& OutMeta, const void* pD
 		CSM30BufferMeta& Buffer = OutMeta.Buffers[i];
 		if (Buffer.SlotIndex == (uint32_t)(-1))
 		{
-			while (UsedSlotIndices.find(NewSlotIndex) != UsedSlotIndices.cend())
+			while (UsedSlotIndices.contains(NewSlotIndex))
 				++NewSlotIndex;
 			Buffer.SlotIndex = NewSlotIndex;
 			++NewSlotIndex;

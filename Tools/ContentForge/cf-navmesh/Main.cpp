@@ -164,21 +164,22 @@ public:
 		const float detailSampleDist = ParamsUtils::GetParam(Desc, "DetailSampleDistance", 6.f);
 		const float detailSampleMaxError = ParamsUtils::GetParam(Desc, "DetailSampleMaxError", 1.f);
 
-		rcConfig cfg;
-		memset(&cfg, 0, sizeof(cfg));
-		cfg.cs = cellSize;
-		cfg.ch = cellHeight;
-		cfg.walkableSlopeAngle = agentWalkableSlope;
-		cfg.walkableHeight = (int)ceilf(agentHeight / cfg.ch);
-		cfg.walkableClimb = (int)floorf(agentMaxClimb / cfg.ch);
-		cfg.walkableRadius = (int)ceilf(agentRadius / cfg.cs);
-		cfg.maxEdgeLen = (int)(edgeMaxLen / cfg.cs);
-		cfg.maxSimplificationError = edgeMaxError;
-		cfg.minRegionArea = rcSqr(regionMinSize); // Note: area = size*size
-		cfg.mergeRegionArea = rcSqr(regionMergeSize); // Note: area = size*size
-		cfg.maxVertsPerPoly = DT_VERTS_PER_POLYGON;
-		cfg.detailSampleDist = detailSampleDist < 0.9f ? 0.f : cfg.cs * detailSampleDist;
-		cfg.detailSampleMaxError = cfg.ch * detailSampleMaxError;
+		rcConfig cfg
+		{
+			.cs = cellSize,
+			.ch = cellHeight,
+			.walkableSlopeAngle = agentWalkableSlope,
+			.walkableHeight = (int)ceilf(agentHeight / cellHeight),
+			.walkableClimb = (int)floorf(agentMaxClimb / cellHeight),
+			.walkableRadius = (int)ceilf(agentRadius / cellSize),
+			.maxEdgeLen = (int)(edgeMaxLen / cellSize),
+			.maxSimplificationError = edgeMaxError,
+			.minRegionArea = rcSqr(regionMinSize), // Note: area = size*size
+			.mergeRegionArea = rcSqr(regionMergeSize), // Note: area = size*size
+			.maxVertsPerPoly = DT_VERTS_PER_POLYGON,
+			.detailSampleDist = detailSampleDist < 0.9f ? 0.f : cellSize * detailSampleDist,
+			.detailSampleMaxError = cellHeight * detailSampleMaxError
+		};
 
 		rcVcopy(cfg.bmin, bmin);
 		rcVcopy(cfg.bmax, bmax);

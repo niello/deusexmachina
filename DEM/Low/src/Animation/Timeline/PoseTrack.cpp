@@ -12,7 +12,7 @@ CPoseTrack::~CPoseTrack() = default;
 void CPoseTrack::AddClip(PPoseClipBase&& Clip, float StartTime, float Duration /*, overlap resolve mode*/)
 {
 	if (!Clip || Duration <= 0.f) return;
-	auto It = std::lower_bound(_Clips.begin(), _Clips.end(), StartTime, [](const CClip& Clip, float Time) { return Clip.EndTime < Time; });
+	auto It = std::ranges::lower_bound(_Clips, StartTime, {}, &CClip::EndTime);
 	_Clips.insert(It, CClip{ std::move(Clip), StartTime, StartTime + Duration });
 }
 //---------------------------------------------------------------------

@@ -16,8 +16,8 @@ namespace DEM
 
 template<typename T>
 constexpr bool is_string_compatible_v =
-	std::is_same_v<std::remove_cv_t<std::remove_reference_t<T>>, CStrID> ||
-	std::is_same_v<std::remove_cv_t<std::remove_reference_t<T>>, std::string> ||
+	std::is_same_v<std::remove_cvref_t<T>, CStrID> ||
+	std::is_same_v<std::remove_cvref_t<T>, std::string> ||
 	std::is_convertible_v<T, const char*>;
 
 namespace Serialization
@@ -59,9 +59,9 @@ struct ParamsFormat
 		Data::CData ValueData;
 		Serialize(ValueData, Value);
 
-		if constexpr (std::is_same_v<std::remove_cv_t<std::remove_reference_t<TKey>>, CStrID>)
+		if constexpr (std::is_same_v<std::remove_cvref_t<TKey>, CStrID>)
 			Output.Set(Key, std::move(ValueData));
-		else if constexpr (std::is_same_v<std::remove_cv_t<std::remove_reference_t<TKey>>, std::string>)
+		else if constexpr (std::is_same_v<std::remove_cvref_t<TKey>, std::string>)
 			Output.Set(CStrID(Key.c_str()), std::move(ValueData));
 		else
 			Output.Set(CStrID(Key), std::move(ValueData));
@@ -119,9 +119,9 @@ struct ParamsFormat
 		Data::CData ValueData;
 		if (!SerializeDiff(ValueData, Value, BaseValue)) return false;
 
-		if constexpr (std::is_same_v<std::remove_cv_t<std::remove_reference_t<TKey>>, CStrID>)
+		if constexpr (std::is_same_v<std::remove_cvref_t<TKey>, CStrID>)
 			Output.Set(Key, std::move(ValueData));
-		else if constexpr (std::is_same_v<std::remove_cv_t<std::remove_reference_t<TKey>>, std::string>)
+		else if constexpr (std::is_same_v<std::remove_cvref_t<TKey>, std::string>)
 			Output.Set(CStrID(Key.c_str()), std::move(ValueData));
 		else
 			Output.Set(CStrID(Key), std::move(ValueData));
@@ -253,12 +253,12 @@ struct ParamsFormat
 
 		for (const auto& [Key, Value] : BaseMap)
 		{
-			if (Map.find(Key) == Map.cend())
+			if (!Map.contains(Key))
 			{
 				// Deleted
-				if constexpr (std::is_same_v<std::remove_cv_t<std::remove_reference_t<typename T::key_type>>, CStrID>)
+				if constexpr (std::is_same_v<std::remove_cvref_t<typename T::key_type>, CStrID>)
 					Out->Set(Key, Data::CData());
-				else if constexpr (std::is_same_v<std::remove_cv_t<std::remove_reference_t<typename T::key_type>>, std::string>)
+				else if constexpr (std::is_same_v<std::remove_cvref_t<typename T::key_type>, std::string>)
 					Out->Set(CStrID(Key.c_str()), Data::CData());
 				else
 					Out->Set(CStrID(Key), Data::CData());
@@ -458,7 +458,7 @@ struct ParamsFormat
 	{
 		static_assert(is_string_compatible_v<typename T::key_type>, "CData deserialization supports only string map keys");
 
-		constexpr bool IsStrIDKey = std::is_same_v<std::remove_cv_t<std::remove_reference_t<typename T::key_type>>, CStrID>;
+		constexpr bool IsStrIDKey = std::is_same_v<std::remove_cvref_t<typename T::key_type>, CStrID>;
 
 		if (auto pParamsPtr = Input.As<Data::PParams>())
 		{

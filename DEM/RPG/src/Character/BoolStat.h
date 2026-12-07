@@ -42,7 +42,7 @@ public:
 	void RemoveAllModifiers();
 
 	void SetBaseValue(bool NewBaseValue);
-	bool GetBaseValue() const { return _Enablers.find(BaseValueID) != _Enablers.cend(); }
+	bool GetBaseValue() const { return _Enablers.contains(BaseValueID); }
 	bool Get() const noexcept;
 
 	operator bool() const noexcept { return Get(); }

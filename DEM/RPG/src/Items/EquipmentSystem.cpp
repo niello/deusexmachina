@@ -67,7 +67,7 @@ static size_t ApplyAppearance(CAppearanceComponent::CLookMap& Look, const CAppea
 		// Asset is added either if it is not associated with body parts or it has at least one not ignored part.
 		if (!VisualPart.BodyParts.empty() &&
 			!std::any_of(VisualPart.BodyParts.cbegin(), VisualPart.BodyParts.cend(),
-				[&IgnoredBodyParts](CStrID BodyPart) { return IgnoredBodyParts.find(BodyPart) == IgnoredBodyParts.cend(); }))
+				[&IgnoredBodyParts](CStrID BodyPart) { return !IgnoredBodyParts.contains(BodyPart); }))
 		{
 			continue;
 		}
@@ -177,7 +177,7 @@ void RebuildCharacterAppearance(Game::CGameWorld& World, Game::HEntity EntityID,
 		// TODO: process slots in order of priority!
 		for (auto [SlotID, StackID] : pEquipment->Equipment)
 		{
-			if (ProcessedStacks.find(StackID) != ProcessedStacks.cend()) continue;
+			if (ProcessedStacks.contains(StackID)) continue;
 
 			ProcessedStacks.insert(StackID);
 

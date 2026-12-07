@@ -1,5 +1,6 @@
 #pragma once
 #include <Core/RTTI.h>
+#include <Data/Hash.h>
 #include <string>
 #include <unordered_map>
 
@@ -13,8 +14,8 @@ class CFactory
 {
 protected:
 
-	std::unordered_map<std::string, const CRTTI*> NameToRTTI;
-	std::unordered_map<uint32_t, const CRTTI*>    FourCCToRTTI;
+	std::unordered_map<std::string, const CRTTI*, Utils::CStringHash, std::equal_to<>> NameToRTTI;
+	std::unordered_map<uint32_t, const CRTTI*>                                         FourCCToRTTI;
 
 	CFactory() = default;
 	CFactory(const CFactory&) = delete;

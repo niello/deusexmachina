@@ -50,7 +50,7 @@ float GetDisposition(const Game::CGameSession& Session, Game::HEntity FromCharac
 				if (Coeff == 0.f) continue;
 
 				// Skip if explicitly overridden
-				if (pNPCSocial->FactionDispositonCoeffs.find(TargetFactionID) != pNPCSocial->FactionDispositonCoeffs.cend()) continue;
+				if (pNPCSocial->FactionDispositonCoeffs.contains(TargetFactionID)) continue;
 
 				auto It = FactionCoeffs.find(TargetFactionID);
 				if (It == FactionCoeffs.cend())
@@ -76,7 +76,7 @@ float GetDisposition(const Game::CGameSession& Session, Game::HEntity FromCharac
 
 	// Add default self-dispositions if not overridden by any settings
 	for (const auto NPCFactionID : pNPCSocial->Factions)
-		if (FactionCoeffs.find(NPCFactionID) == FactionCoeffs.cend())
+		if (!FactionCoeffs.contains(NPCFactionID))
 			FactionCoeffs.emplace(NPCFactionID, 1.f);
 
 	// Apply disposition from faction reputation
@@ -105,7 +105,7 @@ bool IsInFaction(const Game::CGameSession& Session, Game::HEntity CharacterID, C
 	if (!pWorld) return false;
 
 	auto* pSocial = pWorld->FindComponent<const CSocialComponent>(CharacterID);
-	return pSocial && pSocial->Factions.find(FactionID) != pSocial->Factions.cend();
+	return pSocial && pSocial->Factions.contains(FactionID);
 }
 //---------------------------------------------------------------------
 
@@ -121,7 +121,7 @@ bool IsPartyMember(const Game::CGameSession& Session, Game::HEntity CharacterID)
 	if (!pSocial) return false;
 
 	for (const CStrID FactionID : pSocialMgr->GetPartyFactions())
-		if (pSocial->Factions.find(FactionID) != pSocial->Factions.cend())
+		if (pSocial->Factions.contains(FactionID))
 			return true;
 
 	return false;

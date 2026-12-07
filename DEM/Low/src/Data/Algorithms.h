@@ -296,7 +296,7 @@ template<typename T, typename TCallback>
 inline void SetDifference(const std::unordered_set<T>& a, const std::unordered_set<T>& b, TCallback Callback)
 {
 	for (const auto& Value : a)
-		if (b.find(Value) == b.cend())
+		if (!b.contains(Value))
 			Callback(Value);
 }
 //---------------------------------------------------------------------

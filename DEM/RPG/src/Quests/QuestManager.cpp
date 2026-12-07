@@ -40,7 +40,7 @@ bool CQuestManager::HandleQuestStart(CStrID ID, PFlowVarStorage Vars, bool Loadi
 {
 	// To start the quest again, user must call ResetQuest. It never happens automatically
 	// from quest settings and therefore it is safe from infinite loops in a queue.
-	if (_FinishedQuests.find(ID) != _FinishedQuests.cend()) return false;
+	if (_FinishedQuests.contains(ID)) return false;
 
 	auto* pQuestData = FindQuestData(ID);
 	if (!pQuestData) return false;
@@ -238,7 +238,7 @@ void CQuestManager::ResetQuest(CStrID ID)
 	// TODO: need OnReset script if active?
 	_ActiveQuests.erase(ID);
 	_FinishedQuests.erase(ID);
-	_ChangeQueue.erase(std::remove_if(_ChangeQueue.begin(), _ChangeQueue.end(), [ID](const auto& Record) { return Record.QuestID == ID; }), _ChangeQueue.end());
+	std::erase_if(_ChangeQueue, [ID](const auto& Record) { return Record.QuestID == ID; });
 }
 //---------------------------------------------------------------------
 

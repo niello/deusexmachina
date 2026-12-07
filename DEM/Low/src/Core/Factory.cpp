@@ -22,13 +22,13 @@ void CFactory::Register(const CRTTI& RTTI, const char* pClassName, uint32_t Four
 
 bool CFactory::IsNameRegistered(const char* pClassName) const
 {
-	return pClassName && NameToRTTI.find(std::string(pClassName)) != NameToRTTI.cend();
+	return pClassName && NameToRTTI.contains(std::string_view(pClassName));
 }
 //---------------------------------------------------------------------
 
 bool CFactory::IsFourCCRegistered(uint32_t ClassFourCC) const
 {
-	return FourCCToRTTI.find(ClassFourCC) != FourCCToRTTI.cend();
+	return FourCCToRTTI.contains(ClassFourCC);
 }
 //---------------------------------------------------------------------
 
@@ -36,7 +36,7 @@ const CRTTI* CFactory::GetRTTI(const char* pClassName) const
 {
 	if (!pClassName) return nullptr;
 
-	auto It = NameToRTTI.find(std::string(pClassName));
+	auto It = NameToRTTI.find(std::string_view(pClassName));
 	return (It == NameToRTTI.cend()) ? nullptr : It->second;
 }
 //---------------------------------------------------------------------

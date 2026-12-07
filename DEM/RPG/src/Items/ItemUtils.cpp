@@ -447,7 +447,7 @@ void ClearStacks(Game::CGameWorld& World, Game::HEntity EntityID, std::set<DEM::
 
 void RemoveEmptySlots(std::vector<Game::HEntity>& Collection)
 {
-	Collection.erase(std::remove(Collection.begin(), Collection.end(), Game::HEntity{}), Collection.end());
+	std::erase(Collection, Game::HEntity{});
 }
 //---------------------------------------------------------------------
 
@@ -1565,7 +1565,7 @@ U32 RemoveItemsFromEquipment(Game::CGameWorld& World, Game::HEntity EntityID, Ga
 
 		// Already counted and scheduled for unblocking
 		// NB: we clear stack ID to optimize unblocking. One iteration of UnblockEquipmentSlots will be enough then.
-		if (StacksToUnblock.find(StackID) != StacksToUnblock.cend())
+		if (StacksToUnblock.contains(StackID))
 		{
 			It->second = {};
 			continue;
@@ -1618,7 +1618,7 @@ U32 CanEquipItems(const Game::CGameWorld& World, Game::HEntity ReceiverID, Game:
 	// Return value will be true, false or nil. The latter is to proceed to the C++ logic below.
 
 	// Check if requested destination slot matches the required slot type of the equippable item
-	if (pEquippable->Slots.find(SlotType) == pEquippable->Slots.cend()) return 0;
+	if (!pEquippable->Slots.contains(SlotType)) return 0;
 
 	// The item in the destination slot can be replaced, so we consider slots blocked by it free
 	const Game::HEntity ExcludedStackID = GetEquippedStack(*pEquipment, SlotID);

@@ -1571,7 +1571,7 @@ public:
 			if (auto pParent = GetParentNode(Ctx.Doc, CurrNodeID))
 			{
 				Hierarchy.emplace(pParent->id, CurrNodeID);
-				if (ClosedList.find(pParent->id) == ClosedList.cend())
+				if (!ClosedList.contains(pParent->id))
 					OpenList.insert(pParent->id);
 			}
 			else
@@ -1599,7 +1599,7 @@ public:
 			RootNodeID = Range.first->second;
 
 			// Node's only child is animated, this child is a root
-			if (AnimatedNodes.find(RootNodeID) != AnimatedNodes.cend()) break;
+			if (AnimatedNodes.contains(RootNodeID)) break;
 		}
 
 		// Build skeleton from hierarchy data

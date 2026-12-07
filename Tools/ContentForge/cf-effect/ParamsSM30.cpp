@@ -190,7 +190,7 @@ bool WriteParameterTablesForDX9C(std::ostream& Stream, std::vector<CTechnique>& 
 					Ctx.Log->LogDebug("Shader '" + ShaderID.ToString() + "' constant " + Const.Name);
 
 					CStrID ID(Const.Name.c_str());
-					if (Ctx.GlobalParams.find(ID) != Ctx.GlobalParams.cend())
+					if (Ctx.GlobalParams.contains(ID))
 					{
 						if (!ProcessConstant(ShaderTypeMask, Const, ShaderMeta, GlobalMeta, MaterialMeta, TechMeta, Ctx)) return false;
 					}
@@ -209,7 +209,7 @@ bool WriteParameterTablesForDX9C(std::ostream& Stream, std::vector<CTechnique>& 
 					Ctx.Log->LogDebug("Shader '" + ShaderID.ToString() + "' resource " + Rsrc.Name);
 
 					CStrID ID(Rsrc.Name.c_str());
-					if (Ctx.GlobalParams.find(ID) != Ctx.GlobalParams.cend())
+					if (Ctx.GlobalParams.contains(ID))
 					{
 						if (!ProcessResource(ShaderTypeMask, Rsrc, GlobalMeta, MaterialMeta, TechMeta, Ctx)) return false;
 					}
@@ -228,7 +228,7 @@ bool WriteParameterTablesForDX9C(std::ostream& Stream, std::vector<CTechnique>& 
 					Ctx.Log->LogDebug("Shader '" + ShaderID.ToString() + "' sampler " + Sampler.Name);
 
 					CStrID ID(Sampler.Name.c_str());
-					if (Ctx.GlobalParams.find(ID) != Ctx.GlobalParams.cend())
+					if (Ctx.GlobalParams.contains(ID))
 					{
 						if (!ProcessSampler(ShaderTypeMask, Sampler, GlobalMeta, MaterialMeta, TechMeta, Ctx)) return false;
 					}

@@ -36,26 +36,15 @@ inline std::string EntityToString(HEntity EntityID)
 		std::string("empty");
 }
 
-// TODO: why {fmt} doesn't see it?
-//inline auto format_as(HEntity EntityID) { return EntityToString(EntityID); }
-
+inline std::string ToString(HEntity Value)
+{
+	return EntityToString(Value);
 }
+//---------------------------------------------------------------------
 
-template <>
-struct fmt::formatter<DEM::Game::HEntity> : fmt::formatter<std::string_view, char> {
-	template <class FormatContext>
-	auto format(DEM::Game::HEntity value, FormatContext& ctx) const {
-		return fmt::formatter<std::string_view, char>::format(DEM::Game::EntityToString(value), ctx);
-	}
-};
-
-namespace Data
+inline std::string format_as(HEntity Value)
 {
-
-// In Data for ADL: HEntity is a nested class of Data::CHandleArray
-inline std::string ToString(DEM::Game::HEntity Value)
-{
-	return DEM::Game::EntityToString(Value);
+	return EntityToString(Value);
 }
 //---------------------------------------------------------------------
 
@@ -63,7 +52,7 @@ inline std::string ToString(DEM::Game::HEntity Value)
 
 namespace StringUtils
 {
-using Data::ToString;
+using DEM::Game::ToString;
 }
 
 namespace DEM::Meta

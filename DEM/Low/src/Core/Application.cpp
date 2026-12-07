@@ -253,11 +253,7 @@ CStrID CApplication::ActivateUser(CStrID UserID, Input::PInputTranslator&& Input
 {
 	if (!UserID.IsValid()) return CStrID::Empty;
 
-	auto It = std::find_if(ActiveUsers.cbegin(), ActiveUsers.cend(), [UserID](const CUser& User)
-	{
-		return User.ID == UserID;
-	});
-	if (It != ActiveUsers.cend()) return UserID;
+	if (std::ranges::find(ActiveUsers, UserID, &CUser::ID) != ActiveUsers.cend()) return UserID;
 
 	std::string Path = GetUserProfilePath(WritablePath, UserID.CStr());
 	PathUtils::EnsurePathHasEndingDirSeparator(Path);
@@ -311,7 +307,7 @@ CStrID CApplication::ActivateUser(CStrID UserID, Input::PInputTranslator&& Input
 
 void CApplication::DeactivateUser(CStrID UserID)
 {
-	auto It = std::find_if(ActiveUsers.begin(), ActiveUsers.end(), [UserID](const CUser& User) { return User.ID == UserID; });
+	auto It = std::ranges::find(ActiveUsers, UserID, &CUser::ID);
 	if (It == ActiveUsers.end()) return;
 
 	if (It->SettingsChanged && It->Settings)
@@ -342,14 +338,14 @@ void CApplication::DeactivateUser(CStrID UserID)
 
 bool CApplication::IsUserActive(CStrID UserID) const
 {
-	auto It = std::find_if(ActiveUsers.cbegin(), ActiveUsers.cend(), [UserID](const CUser& User) { return User.ID == UserID; });
+	auto It = std::ranges::find(ActiveUsers, UserID, &CUser::ID);
 	return It != ActiveUsers.cend();
 }
 //---------------------------------------------------------------------
 
 Input::CInputTranslator* CApplication::GetUserInput(CStrID UserID) const
 {
-	auto It = std::find_if(ActiveUsers.cbegin(), ActiveUsers.cend(), [UserID](const CUser& User) { return User.ID == UserID; });
+	auto It = std::ranges::find(ActiveUsers, UserID, &CUser::ID);
 	return It == ActiveUsers.cend() ? nullptr : It->Input.get();
 }
 //---------------------------------------------------------------------
@@ -464,7 +460,7 @@ Data::CData* CApplication::FindSetting(const char* pKey, CStrID UserID) const
 
 	if (UserID.IsValid())
 	{
-		auto It = std::find_if(ActiveUsers.cbegin(), ActiveUsers.cend(), [UserID](const CUser& User) { return User.ID == UserID; });
+		auto It = std::ranges::find(ActiveUsers, UserID, &CUser::ID);
 		if (It == ActiveUsers.cend())
 		{
 			::Sys::Error("CApplication::GetSetting() > requested user is inactive");
@@ -523,7 +519,7 @@ bool CApplication::SetSetting(const char* pKey, const Data::CData& Value, CStrID
 	auto It = ActiveUsers.end();
 	if (UserID.IsValid())
 	{
-		It = std::find_if(ActiveUsers.begin(), ActiveUsers.end(), [UserID](const CUser& User) { return User.ID == UserID; });
+		It = std::ranges::find(ActiveUsers, UserID, &CUser::ID);
 		if (It == ActiveUsers.end())
 		{
 			::Sys::Error("CApplication::SetSetting() > requested user is inactive");

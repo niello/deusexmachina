@@ -1,4 +1,5 @@
 #pragma once
+#include <StdDEM.h> // DEM_NO_UNIQUE_ADDRESS
 #include <Data/MemberAccess.h>
 #include <Data/Hash.h> // for auto-generated field codes
 #include <algorithm>
@@ -11,7 +12,6 @@
 // TODO: CMetadata is a static object itself. Members, Name, IsRegistered etc are fields. Register(){ return Meta<T>("name").Members(a, b, c, ...) }
 // TODO: CMember template deduction guides to replace multiple trivial Member(...) factory functions
 // TODO: nicer Extras. CMember(n, g, s, Ex<T>().Min().Max())? or CMemberBase + per-type overloads with embedded extras?
-// TODO: mark empty exras with [[no_unique_address]] in C++20?
 // TODO: avoid duplicating Member() functions for Code+Name and Name-only? One constructor? Code is optional.
 // TODO: add free function accessors for non-class types? is really needed? CMetadata<int64_t> for example, but what for?
 // TODO: compile-time member access by name, like constexpr size_t CMetadata<T>::MemberName = MemberIndex or like this. Is possible?
@@ -275,7 +275,7 @@ private:
 	const char*      _pName = nullptr;
 	TGetter          _pGetter = nullptr;
 	TSetter          _pSetter = nullptr;
-	CTypeMetadata<T> _Extras; // TODO: can inherit from it instead? would be convenient?
+	DEM_NO_UNIQUE_ADDRESS CTypeMetadata<T> _Extras; // TODO: can inherit from it instead? would be convenient?
 };
 
 // FIXME: not usable without std::enable_if_t<is_setter_v<TAccessor, TClass, T>>> etc

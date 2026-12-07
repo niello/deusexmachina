@@ -6,6 +6,7 @@
 #include <ParamsUtils.h>
 #include <CLI11.hpp>
 #include <pugixml.hpp>
+#include <bit>
 
 namespace fs = std::filesystem;
 
@@ -260,19 +261,19 @@ public:
 		if (!ClusterSize)
 		{
 			// Default or 0 means that clustering is disabled. Create a single cluster covering the whole heightmap.
-			ClusterSize = NextPow2(std::max(RasterQuadsX, RasterQuadsY));
+			ClusterSize = std::bit_ceil(std::max(RasterQuadsX, RasterQuadsY));
 		}
 		else
 		{
 			// Clamp unnecessarily big cluster sizes to match source data better. Otherwise empty
 			// quadrants would exist in a quadtree and consume processing power for nothing.
-			ClusterSize = NextPow2(std::min(ClusterSize, std::max(RasterQuadsX, RasterQuadsY)));
+			ClusterSize = std::bit_ceil(std::min(ClusterSize, std::max(RasterQuadsX, RasterQuadsY)));
 		}
 
 		// Clamp LOD count so that smallest patch covers at least 1 raster quad
 		{
 			const uint32_t SmallestPatchesPerCluster = 1 << (LODCount - 1);
-			if (SmallestPatchesPerCluster > ClusterSize) LODCount = Log2(ClusterSize);
+			if (SmallestPatchesPerCluster > ClusterSize) LODCount = std::countr_zero(ClusterSize); // log2, ClusterSize is a power of 2
 		}
 
 		// Raster quad count per smallest and finest quadtree node

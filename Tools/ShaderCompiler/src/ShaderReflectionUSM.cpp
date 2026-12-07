@@ -13,7 +13,7 @@ static bool ProcessStructure(CUSMShaderMeta& Meta, ID3D11ShaderReflectionType* p
 	if (!pType) return false;
 
 	// Already processed
-	if (StructCache.find(pType) != StructCache.cend()) return true;
+	if (StructCache.contains(pType)) return true;
 
 	D3D11_SHADER_TYPE_DESC D3DTypeDesc;
 	pType->GetDesc(&D3DTypeDesc);

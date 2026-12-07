@@ -254,7 +254,7 @@ void CContentForgeTool::ProcessMetafile(const std::filesystem::path& Path, std::
 	// Detect already processed metafiles
 	{
 		std::string PathStr = fs::absolute(Path).generic_string();
-		if (Processed.find(PathStr) != Processed.cend()) return;
+		if (Processed.contains(PathStr)) return;
 
 		Processed.insert(std::move(PathStr));
 	}

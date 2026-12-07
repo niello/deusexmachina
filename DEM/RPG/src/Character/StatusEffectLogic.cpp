@@ -480,14 +480,14 @@ static void AddSuspensionFromTag(CStatusEffectInstance& Instance, CStrID Tag, co
 	if (It->second.Behaviour)
 	{
 		Instance.SuspendBehaviourCounter += It->second.Behaviour;
-		if (Effect.SuspendBehaviourTags.find(Tag) != Effect.SuspendBehaviourTags.cend())
+		if (Effect.SuspendBehaviourTags.contains(Tag))
 			--Instance.SuspendBehaviourCounter;
 	}
 
 	if (It->second.Lifetime)
 	{
 		Instance.SuspendLifetimeCounter += It->second.Lifetime;
-		if (Effect.SuspendLifetimeTags.find(Tag) != Effect.SuspendLifetimeTags.cend())
+		if (Effect.SuspendLifetimeTags.contains(Tag))
 			--Instance.SuspendLifetimeCounter;
 	}
 }
@@ -507,10 +507,10 @@ static void ToggleSuspensionFromEffect(Game::CGameSession& Session, CStatusEffec
 			if (Effect.ID == ID) continue;
 
 			bool AggregatedMagnitudeChanged = false;
-			const bool HasTag = (Stack.pEffectData->Tags.find(Tag) != Stack.pEffectData->Tags.cend());
+			const bool HasTag = Stack.pEffectData->Tags.contains(Tag);
 			for (auto& Instance : Stack.Instances)
 			{
-				if (!HasTag && (Instance->Tags.find(Tag) == Instance->Tags.cend())) continue;
+				if (!HasTag && !Instance->Tags.contains(Tag)) continue;
 
 				const bool WasSuspended = Instance->SuspendBehaviourCounter;
 				Instance->SuspendBehaviourCounter += Mod;
@@ -540,9 +540,9 @@ static void ToggleSuspensionFromEffect(Game::CGameSession& Session, CStatusEffec
 			// An effect doesn't suspend itself
 			if (Effect.ID == ID) continue;
 
-			const bool HasTag = (Stack.pEffectData->Tags.find(Tag) != Stack.pEffectData->Tags.cend());
+			const bool HasTag = Stack.pEffectData->Tags.contains(Tag);
 			for (auto& Instance : Stack.Instances)
-				if (HasTag || (Instance->Tags.find(Tag) != Instance->Tags.cend()))
+				if (HasTag || Instance->Tags.contains(Tag))
 					Instance->SuspendLifetimeCounter += Mod;
 		}
 	}

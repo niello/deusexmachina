@@ -18,13 +18,15 @@ void CDEMRenderTarget::activate()
 	if (!d_matrixValid)
 		updateMatrix();
 
-	Render::CViewport VP;
-	VP.Left = static_cast<float>(d_area.left());
-	VP.Top = static_cast<float>(d_area.top());
-	VP.Width = static_cast<float>(d_area.getWidth());
-	VP.Height = static_cast<float>(d_area.getHeight());
-	VP.MinDepth = 0.0f;
-	VP.MaxDepth = 1.0f;
+	const Render::CViewport VP
+	{
+		.Left = static_cast<float>(d_area.left()),
+		.Top = static_cast<float>(d_area.top()),
+		.Width = static_cast<float>(d_area.getWidth()),
+		.Height = static_cast<float>(d_area.getHeight()),
+		.MinDepth = 0.0f,
+		.MaxDepth = 1.0f
+	};
 	d_owner.getGPUDriver()->SetViewport(0, &VP);
 
 	d_owner.setViewProjectionMatrix(RenderTarget::d_matrix);

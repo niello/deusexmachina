@@ -554,7 +554,7 @@ bool CheckConstRegisterOverlapping(const CSM30ConstMeta& Param, const CSM30Effec
 	// Fail if overlapping detected. Overlapping data can't be correctly set from effects.
 	const auto RegisterEnd = Param.RegisterStart + Param.ElementRegisterCount * Param.ElementCount;
 	for (uint32_t r = Param.RegisterStart; r < RegisterEnd; ++r)
-		if (OtherRegs.find(r) != OtherRegs.cend())
+		if (OtherRegs.contains(r))
 			return false;
 
 	return true;
@@ -567,8 +567,8 @@ bool CollectMaterialParams(CMaterialParams& Out, const CSM30EffectMeta& Meta)
 	for (const auto& Const : Meta.Consts)
 	{
 		// Check type consistency
-		if (Out.Samplers.find(Const.first) != Out.Samplers.cend()) return false;
-		if (Out.Resources.find(Const.first) != Out.Resources.cend()) return false;
+		if (Out.Samplers.contains(Const.first)) return false;
+		if (Out.Resources.contains(Const.first)) return false;
 
 		const uint32_t RegisterCount = Const.second.second.ElementRegisterCount * Const.second.second.ElementCount;
 
@@ -616,8 +616,8 @@ bool CollectMaterialParams(CMaterialParams& Out, const CSM30EffectMeta& Meta)
 	for (const auto& Rsrc : Meta.Resources)
 	{
 		// Check type consistency
-		if (Out.Samplers.find(Rsrc.first) != Out.Samplers.cend()) return false;
-		if (Out.Consts.find(Rsrc.first) != Out.Consts.cend()) return false;
+		if (Out.Samplers.contains(Rsrc.first)) return false;
+		if (Out.Consts.contains(Rsrc.first)) return false;
 
 		Out.Resources.insert(Rsrc.first);
 	}
@@ -625,8 +625,8 @@ bool CollectMaterialParams(CMaterialParams& Out, const CSM30EffectMeta& Meta)
 	for (const auto& Sampler : Meta.Samplers)
 	{
 		// Check type consistency
-		if (Out.Consts.find(Sampler.first) != Out.Consts.cend()) return false;
-		if (Out.Resources.find(Sampler.first) != Out.Resources.cend()) return false;
+		if (Out.Consts.contains(Sampler.first)) return false;
+		if (Out.Resources.contains(Sampler.first)) return false;
 
 		Out.Samplers.insert(Sampler.first);
 	}

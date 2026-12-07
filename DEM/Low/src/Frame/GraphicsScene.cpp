@@ -11,7 +11,7 @@ namespace Frame
 template<size_t DIMENSIONS, typename T>
 DEM_FORCE_INLINE T GetDepthLevel(T MortonCode) noexcept
 {
-	return Math::BitWidth(MortonCode) / DIMENSIONS;
+	return std::bit_width(MortonCode) / DIMENSIONS;
 }
 //---------------------------------------------------------------------
 
@@ -128,7 +128,7 @@ TSceneMorton CGraphicsScene::CalculateMortonCode(rtm::vector4f_arg0 BoxCenter, r
 	{
 		// TODO: can make better horizontal max() with SIMD?
 		const float MaxDim = std::max<float>({ rtm::vector_get_x(BoxExtent), rtm::vector_get_y(BoxExtent), rtm::vector_get_z(BoxExtent) });
-		const TSceneMorton HighestSharePow2 = Math::PrevPow2(static_cast<TSceneMorton>(_WorldExtent / MaxDim));
+		const TSceneMorton HighestSharePow2 = std::bit_floor(static_cast<TSceneMorton>(_WorldExtent / MaxDim));
 		if (NodeSizeCoeff > HighestSharePow2) NodeSizeCoeff = HighestSharePow2;
 	}
 
@@ -512,7 +512,7 @@ void CGraphicsScene::TestSpatialTreeVisibility(const Math::CSIMDFrustum& Frustum
 rtm::vector4f CGraphicsScene::CalcNodeBounds(TSceneMorton MortonCode) const
 {
 	// Unpack Morton code back into cell coords and depth
-	const auto Bits = Math::BitWidth(MortonCode);
+	const auto Bits = std::bit_width(MortonCode);
 	const auto MortonCodeNoSentinel = MortonCode ^ (TSceneMorton{ 1 } << (Bits - 1));
 	TSceneCellDim x = 0, y = 0, z = 0;
 	if constexpr (TREE_DIMENSIONS == 2)

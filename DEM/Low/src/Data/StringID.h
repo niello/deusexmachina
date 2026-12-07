@@ -43,10 +43,7 @@ public:
 
 	bool		IsValid() const { return pString && *pString; }
 
-	bool		operator <(CStringID Other) const noexcept { return pString < Other.pString; }
-	bool		operator >(CStringID Other) const noexcept { return pString > Other.pString; }
-	bool		operator <=(CStringID Other) const noexcept { return pString <= Other.pString; }
-	bool		operator >=(CStringID Other) const noexcept { return pString >= Other.pString; }
+	auto		operator <=>(const CStringID& Other) const noexcept = default;
 	bool		operator ==(CStringID Other) const noexcept { return pString == Other.pString; }
 	bool		operator ==(const char* pOther) const { return pString == pOther || (pString && pOther && !std::strcmp(pString, pOther)); }
 };

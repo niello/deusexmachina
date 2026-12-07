@@ -431,20 +431,14 @@ bool CPlatformWin32::RegisterRawInput()
 
 	if (!aMessageOnlyWndClass)
 	{
-		WNDCLASSEX WndClass;
-		memset(&WndClass, 0, sizeof(WndClass));
-		WndClass.cbSize        = sizeof(WndClass);
-		WndClass.style         = 0;
-		WndClass.lpfnWndProc   = MessageOnlyWindowProc;
-		WndClass.cbClsExtra    = 0;
-		WndClass.cbWndExtra    = sizeof(void*); // used to hold 'this' pointer
-		WndClass.hInstance     = hInst;
-		WndClass.hIcon         = nullptr;
-		WndClass.hIconSm       = nullptr;
-		WndClass.hCursor       = nullptr;
-		WndClass.hbrBackground = nullptr;
-		WndClass.lpszMenuName  = nullptr;
-		WndClass.lpszClassName = "DeusExMachina::MessageOnlyWindow";
+		const WNDCLASSEX WndClass
+		{
+			.cbSize        = sizeof(WNDCLASSEX),
+			.lpfnWndProc   = MessageOnlyWindowProc,
+			.cbWndExtra    = sizeof(void*), // used to hold 'this' pointer
+			.hInstance     = hInst,
+			.lpszClassName = "DeusExMachina::MessageOnlyWindow"
+		};
 		aMessageOnlyWndClass = ::RegisterClassEx(&WndClass);
 
 		if (!aMessageOnlyWndClass) FAIL;
@@ -657,20 +651,18 @@ POSWindow CPlatformWin32::CreateGUIWindow()
 {
 	if (!aGUIWndClass)
 	{
-		WNDCLASSEX WndClass;
-		memset(&WndClass, 0, sizeof(WndClass));
-		WndClass.cbSize        = sizeof(WndClass);
-		WndClass.style         = CS_DBLCLKS; // | CS_HREDRAW | CS_VREDRAW;
-		WndClass.lpfnWndProc   = WindowProc;
-		WndClass.cbClsExtra    = 0;
-		WndClass.cbWndExtra    = sizeof(void*) + sizeof(void*); // used to hold COSWindowWin32 and CPlatformWin32 'this' pointers
-		WndClass.hInstance     = hInst;
-		WndClass.hIcon         = ::LoadIcon(nullptr, IDI_APPLICATION); // TODO: default DEM icon
-		WndClass.hIconSm       = nullptr; // set it too?
-		WndClass.hCursor       = nullptr;
-		WndClass.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
-		WndClass.lpszMenuName  = nullptr;
-		WndClass.lpszClassName = "DeusExMachina::MainWindow";
+		const WNDCLASSEX WndClass
+		{
+			.cbSize        = sizeof(WNDCLASSEX),
+			.style         = CS_DBLCLKS, // | CS_HREDRAW | CS_VREDRAW;
+			.lpfnWndProc   = WindowProc,
+			.cbWndExtra    = sizeof(void*) + sizeof(void*), // used to hold COSWindowWin32 and CPlatformWin32 'this' pointers
+			.hInstance     = hInst,
+			.hIcon         = ::LoadIcon(nullptr, IDI_APPLICATION), // TODO: default DEM icon
+			.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH),
+			.lpszClassName = "DeusExMachina::MainWindow",
+			.hIconSm       = nullptr // set it too?
+		};
 		aGUIWndClass = ::RegisterClassEx(&WndClass);
 		
 		if (!aGUIWndClass) return nullptr;

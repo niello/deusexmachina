@@ -225,7 +225,7 @@ struct BinaryFormat
 			else if (!Meta::IsEqualByValue(BaseIt->second, Value)) ++ModifiedCount;
 		}
 		for (const auto& [Key, Value] : BaseMap)
-			if (Map.find(Key) == Map.cend()) ++DeletedCount;
+			if (!Map.contains(Key)) ++DeletedCount;
 
 		if (!AddedCount && !DeletedCount && !ModifiedCount) return false;
 
@@ -239,7 +239,7 @@ struct BinaryFormat
 		{
 			for (const auto& [Key, Value] : BaseMap)
 			{
-				if (Map.find(Key) == Map.cend())
+				if (!Map.contains(Key))
 				{
 					Serialize(Output, Key);
 					if (--DeletedCount == 0) break;
@@ -267,7 +267,7 @@ struct BinaryFormat
 		{
 			for (const auto& [Key, Value] : Map)
 			{
-				if (BaseMap.find(Key) == BaseMap.cend())
+				if (!BaseMap.contains(Key))
 				{
 					Serialize(Output, Key);
 					Serialize(Output, Value);

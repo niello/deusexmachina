@@ -541,7 +541,7 @@ Render::PEffect CGraphicsResourceManager::LoadEffect(CStrID UID)
 			CStrID InputSet;
 			if (!Reader.Read(InputSet)) return nullptr;
 
-			if (TechPerInputSet.find(InputSet) != TechPerInputSet.cend())
+			if (TechPerInputSet.contains(InputSet))
 			{
 				// Better valid tech is already found, skip the rest of techs for this input set
 				// NB: we trust our tools that this tech is compatible with our GPU. This is checked
@@ -587,7 +587,7 @@ Render::PEffect CGraphicsResourceManager::LoadEffect(CStrID UID)
 			if (!LoadRenderStateDesc(Reader, Desc, false)) return nullptr;
 
 			// Load only used render states
-			if (UsedRenderStateIndices.find(RSIndex) != UsedRenderStateIndices.cend())
+			if (UsedRenderStateIndices.contains(RSIndex))
 			{
 				RenderStates[RSIndex] = GPU->CreateRenderState(Desc);
 				if (!RenderStates[RSIndex]) return nullptr;

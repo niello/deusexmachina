@@ -45,10 +45,7 @@ public:
 
 	bool		IsValid() const { return pString && *pString; }
 
-	bool		operator <(const CStringID& Other) const { return pString < Other.pString; }
-	bool		operator >(const CStringID& Other) const { return pString > Other.pString; }
-	bool		operator <=(const CStringID& Other) const { return pString <= Other.pString; }
-	bool		operator >=(const CStringID& Other) const { return pString >= Other.pString; }
+	auto		operator <=>(const CStringID& Other) const = default;
 	bool		operator ==(const CStringID& Other) const { return pString == Other.pString; }
 	bool		operator ==(const char* pOther) const { return pString == pOther || (pString && pOther && !strcmp(pString, pOther)); }
 	CStringID&	operator =(const CStringID& Other) { pString = Other.pString; return *this; }

@@ -25,7 +25,7 @@ CBehaviourTreeAsset::CBehaviourTreeAsset(std::vector<CNodeInfo>&& NodeInfo)
 {
 	n_assert_dbg(!NodeInfo.empty());
 
-	_MaxDepth = std::max_element(NodeInfo.begin(), NodeInfo.end(), [](const CNodeInfo& a, const CNodeInfo& b) { return a.DepthLevel < b.DepthLevel; })->DepthLevel + 1;
+	_MaxDepth = std::ranges::max_element(NodeInfo, {}, &CNodeInfo::DepthLevel)->DepthLevel + 1;
 
 	// Sort nodes by alignment and size of static data for optimal packing into a single buffer (see below)
 	std::sort(NodeInfo.begin(), NodeInfo.end(), [](const auto& a, const auto& b)

@@ -14,9 +14,21 @@
 namespace DEM::Literals
 {
 
-auto operator ""_format(const char* s, size_t n)
+template<size_t N>
+struct CFormatString
 {
-	return [=](auto&&... args) { return fmt::format(fmt::runtime(std::string_view(s, n)), args...); };
+	char Chars[N];
+
+	consteval CFormatString(const char (&Str)[N]) { std::copy_n(Str, N, Chars); }
+	constexpr std::string_view View() const { return { Chars, N - 1 }; }
+};
+//---------------------------------------------------------------------
+
+// The format string is a template argument, so fmt checks it against argument types at compile time
+template<CFormatString Format>
+constexpr auto operator ""_format()
+{
+	return [](auto&&... Args) { return fmt::format(Format.View(), std::forward<decltype(Args)>(Args)...); };
 }
 //---------------------------------------------------------------------
 
@@ -145,9 +157,16 @@ typedef UPTR				HHandle;
 #ifdef _MSC_VER
     #define DEM_NO_INLINE __declspec(noinline)
 #elif defined(__GNUC__) ||  defined(__CLANG__)
-	#define DEM_FORCE_INLINE __attribute__((noinline))
+	#define DEM_NO_INLINE __attribute__((noinline))
 #else
     #define DEM_NO_INLINE
+#endif
+
+// MSVC ignores the standard attribute for ABI compatibility
+#ifdef _MSC_VER
+    #define DEM_NO_UNIQUE_ADDRESS [[msvc::no_unique_address]]
+#else
+    #define DEM_NO_UNIQUE_ADDRESS [[no_unique_address]]
 #endif
 
 //---------------------------------------------------------------------
@@ -157,7 +176,7 @@ typedef UPTR				HHandle;
 template<class T>
 struct just_type
 {
-	using type = std::remove_cv_t<std::remove_reference_t<std::remove_pointer_t<T>>>;
+	using type = std::remove_cvref_t<std::remove_pointer_t<T>>;
 };
 
 template<class T> using just_type_t = typename just_type<T>::type;

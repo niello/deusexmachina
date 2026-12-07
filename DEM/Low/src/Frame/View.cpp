@@ -32,14 +32,11 @@ struct CBackToFrontKey32
 	DEM_FORCE_INLINE U32 operator()(const Render::IRenderable* pRenderable) const
 	{
 		// Exploit the trick that we can compare valid positive floats as integers for speed-up
-		// TODO C++20: use std::bit_cast
-		static_assert(sizeof(float) == sizeof(U32));
-		union { float f; U32 i; } Distance;
-		Distance.f = pRenderable->DistanceToCamera;
+		const U32 Distance = std::bit_cast<U32>(pRenderable->DistanceToCamera);
 
 		// For back to front sorting we invert values. Extra -1 keeps a zero distance (camera inside an AABB)
 		// from producing max U32, which is reserved by render queues as NO_KEY for records to be removed.
-		return std::numeric_limits<U32>().max() - 1 - Distance.i;
+		return std::numeric_limits<U32>().max() - 1 - Distance;
 	}
 };
 //---------------------------------------------------------------------
@@ -69,15 +66,12 @@ struct CAlphaTestDepthPrePass64
 	DEM_FORCE_INLINE U64 operator()(const Render::IRenderable* pRenderable) const
 	{
 		// Exploit the trick that we can compare valid positive floats as integers for speed-up
-		// TODO C++20: use std::bit_cast
-		static_assert(sizeof(float) == sizeof(U32));
-		union { float f; U32 i; } Distance;
-		Distance.f = pRenderable->DistanceToCamera;
+		const U32 Distance = std::bit_cast<U32>(pRenderable->DistanceToCamera);
 
 		return (static_cast<U64>(pRenderable->ShaderTechKey) << 56) |
 			((static_cast<U64>(pRenderable->MaterialKey) & 0xfff) << 44) |
 			((static_cast<U64>(pRenderable->GeometryKey) & 0xfff) << 32) |
-			Distance.i;
+			Distance;
 	}
 };
 //---------------------------------------------------------------------
@@ -860,7 +854,7 @@ void CView::UploadLightsToGPU()
 		if (GlobalLightCount)
 		{
 			// Require sorting for the algorithm below to work
-			std::sort(_GlobalLights.begin(), _GlobalLights.end(), [](const Render::CLight* a, const Render::CLight* b) { return a->GPUIndex < b->GPUIndex; });
+			std::ranges::sort(_GlobalLights, {}, &Render::CLight::GPUIndex);
 
 			// Fill the GPU buffer preserving already uploaded lights in their positions when possible
 			U32 NextForCheck = 0;

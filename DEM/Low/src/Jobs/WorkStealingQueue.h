@@ -67,7 +67,7 @@ public:
 	CWorkStealingQueue(size_t Capacity = 256)
 	{
 		// NB: effective capacity must be a power of 2
-		_Storage.store(new(std::nothrow) CStorage(std::max<size_t>(2, Math::NextPow2(Capacity))), std::memory_order_relaxed);
+		_Storage.store(new(std::nothrow) CStorage(std::max<size_t>(2, std::bit_ceil(Capacity))), std::memory_order_relaxed);
 		_Top.store(0, std::memory_order_relaxed);
 		_Bottom.store(0, std::memory_order_relaxed);
 	}
@@ -88,7 +88,7 @@ public:
 
 		// Resize a queue if it is full.
 		// The last cell in the array remains unused for possible extension according to Chase & Lev paper p.4.1, when a full array indicates an empty array.
-		if (Bottom >= Top + pStorage->Capacity - 1) // TODO: C++20 [[unlikely]]
+		if (Bottom >= Top + pStorage->Capacity - 1) [[unlikely]]
 		{
 			// TODO: if (Bottom == std::numeric_limits<size_t>().max()) - how to reset?! Start returning false, so that calling code can wait all jobs and recreate queue then?
 

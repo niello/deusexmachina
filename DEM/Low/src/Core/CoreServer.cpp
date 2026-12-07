@@ -100,7 +100,7 @@ void CCoreServer::Trigger()
 void CCoreServer::AttachTimeSource(CStrID Name, PTimeSource TimeSrc)
 {
 	n_assert(TimeSrc.IsValidPtr());
-	n_assert(TimeSources.find(Name) == TimeSources.cend());
+	n_assert(!TimeSources.contains(Name));
 	TimeSrc->Reset();
 	//TimeSrc->ForceUnpause(); //???needed?
 	TimeSources.emplace(Name, TimeSrc);

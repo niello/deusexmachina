@@ -4,6 +4,7 @@
 #include <type_traits>
 
 #include <bit>
+#include <numbers>
 #if DEM_BMI2 || DEM_F16C
 #include <immintrin.h>
 #endif
@@ -15,23 +16,11 @@
 #define isinf _isinf
 #endif
 
-#ifndef PI
-#define PI (3.1415926535897932384626433832795028841971693993751f)
-#endif
-
-#ifndef TWO_PI
-#define TWO_PI (6.2831853071795864769252867665590f)
-#endif
-
-#ifndef HALF_PI
-#define HALF_PI (1.5707963267948966192313216916398f)
-#endif
-
-#ifndef INV_PI
-#define INV_PI (0.31830988618379067153776752677335f)
-#endif
-
-constexpr float COS_PI_DIV_4 = 0.70710678118654752440084436210485f;
+constexpr float PI = std::numbers::pi_v<float>;
+constexpr float TWO_PI = 2.f * std::numbers::pi_v<float>;
+constexpr float HALF_PI = 0.5f * std::numbers::pi_v<float>;
+constexpr float INV_PI = std::numbers::inv_pi_v<float>;
+constexpr float COS_PI_DIV_4 = 0.5f * std::numbers::sqrt2_v<float>;
 
 #ifndef TINY
 #define TINY (0.0000001f)
@@ -39,8 +28,8 @@ constexpr float COS_PI_DIV_4 = 0.70710678118654752440084436210485f;
 
 #define M_RAN_INVM32 2.32830643653869628906e-010f // For random number conversion from int to float
 
-const float LN_2 = 0.693147180559945f;
-const float INV_LN_2 = 1.442695040888964f;
+constexpr float LN_2 = std::numbers::ln2_v<float>;
+constexpr float INV_LN_2 = std::numbers::log2e_v<float>;
 
 #define n_abs(a)        (((a)<0.0f) ? (-(a)) : (a))
 #define n_sgn(a)        (((a)<0.0f) ? (-1) : (1))
@@ -227,10 +216,7 @@ U32 RandomU32();
 DEM_FORCE_INLINE float RSqrt(float Value)
 {
 	const float Half = Value * 0.5f;
-	float y = Value;
-	U32 i = *(U32*)&y;
-	i = 0x5f3759df - (i >> 1);
-	y = *(float*)&i;
+	const float y = std::bit_cast<float>(0x5f3759df - (std::bit_cast<U32>(Value) >> 1));
 	return y * (1.5f - (Half * y * y));
 }
 
@@ -325,31 +311,10 @@ DEM_FORCE_INLINE constexpr T CeilToEven(T x) noexcept
 }
 //---------------------------------------------------------------------
 
-template <typename T>
-DEM_FORCE_INLINE constexpr bool IsPow2(T x) noexcept
-{
-	return x > 0 && (x & (x - 1)) == 0;
-}
-//---------------------------------------------------------------------
-
-template <typename T>
-DEM_FORCE_INLINE constexpr T NextPow2(T x) noexcept
-{
-	return std::bit_ceil(x);
-}
-//---------------------------------------------------------------------
-
-template <typename T>
-DEM_FORCE_INLINE constexpr T PrevPow2(T x) noexcept
-{
-	return std::bit_floor(x);
-}
-//---------------------------------------------------------------------
-
 template <size_t Alignment>
 DEM_FORCE_INLINE constexpr bool IsAligned(const void* Pointer)
 {
-	static_assert(IsPow2(Alignment));
+	static_assert(std::has_single_bit(Alignment));
 	return !(reinterpret_cast<uintptr_t>(Pointer) & (Alignment - 1));
 }
 //---------------------------------------------------------------------
@@ -357,22 +322,8 @@ DEM_FORCE_INLINE constexpr bool IsAligned(const void* Pointer)
 template <typename T>
 DEM_FORCE_INLINE constexpr T* NextAligned(T* Pointer, size_t Alignment)
 {
-	n_assert_dbg(IsPow2(Alignment));
+	n_assert_dbg(std::has_single_bit(Alignment));
 	return reinterpret_cast<T*>((reinterpret_cast<uintptr_t>(Pointer) + Alignment - 1) & ~(Alignment - 1));
-}
-//---------------------------------------------------------------------
-
-template <typename T>
-DEM_FORCE_INLINE constexpr int CountLeadingZeros(T x) noexcept
-{
-	return std::countl_zero(x);
-}
-//---------------------------------------------------------------------
-
-template <typename T>
-DEM_FORCE_INLINE constexpr int BitWidth(T x) noexcept
-{
-	return std::bit_width(x);
 }
 //---------------------------------------------------------------------
 
@@ -611,20 +562,20 @@ template<size_t DIMENSIONS, typename T>
 DEM_FORCE_INLINE T MortonLCA(T MortonCodeA, T MortonCodeB) noexcept
 {
 	// Shrink longer code so that both codes represent nodes on the same level
-	const auto Bits1 = BitWidth(MortonCodeA);
-	const auto Bits2 = BitWidth(MortonCodeB);
+	const auto Bits1 = std::bit_width(MortonCodeA);
+	const auto Bits2 = std::bit_width(MortonCodeB);
 	if (Bits1 < Bits2)
 		MortonCodeB >>= (Bits2 - Bits1);
 	else
 		MortonCodeA >>= (Bits1 - Bits2);
 
 	// LCA is the equal prefix of both nodes. Find the place where equality breaks.
-	auto HighestUnequalBit = BitWidth(MortonCodeA ^ MortonCodeB);
+	auto HighestUnequalBit = std::bit_width(MortonCodeA ^ MortonCodeB);
 
 	// Each level uses DIMENSIONS bits and we must shift by whole levels
 	if constexpr (DIMENSIONS == 2)
 		HighestUnequalBit = CeilToEven(HighestUnequalBit);
-	else if constexpr (IsPow2(DIMENSIONS))
+	else if constexpr (std::has_single_bit(DIMENSIONS))
 		HighestUnequalBit = CeilToMultipleOfPow2(HighestUnequalBit, DIMENSIONS);
 	else
 		HighestUnequalBit = CeilToMultiple(HighestUnequalBit, DIMENSIONS);
@@ -646,7 +597,7 @@ DEM_FORCE_INLINE uint16_t FloatToHalf(float Value)
 #if DEM_F16C
 	return static_cast<uint16_t>(_mm_extract_epi16(_mm_cvtps_ph(_mm_set_ss(Value), _MM_FROUND_TO_NEAREST_INT), 0));
 #else
-	uint32_t SourceBits = reinterpret_cast<uint32_t&>(Value);
+	uint32_t SourceBits = std::bit_cast<uint32_t>(Value);
 
 	// Extract the sign bit from the source
 	const uint32_t Sign = (SourceBits & 0x80000000);
@@ -722,7 +673,7 @@ DEM_FORCE_INLINE float HalfToFloat(uint16_t Value)
 	}
 
 	const uint32_t ResultBits = ((Value & 0x8000) << 16) | (Exponent << 23) | (Mantissa << 13);
-	return reinterpret_cast<const float&>(ResultBits);
+	return std::bit_cast<float>(ResultBits);
 #endif
 }
 //---------------------------------------------------------------------

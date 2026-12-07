@@ -302,7 +302,7 @@ bool WriteMaterialParams(std::ostream& Stream, const CMaterialParams& Table, con
 			WriteStream(Stream, ValueSizeInBytes);
 			++Count;
 		}
-		else if (Table.Resources.find(ID) != Table.Resources.cend())
+		else if (Table.Resources.contains(ID))
 		{
 			std::string ResourceID;
 			if (MaterialParam.second.IsA<CStrID>())
@@ -324,7 +324,7 @@ bool WriteMaterialParams(std::ostream& Stream, const CMaterialParams& Table, con
 			WriteStream(Stream, ResourceID);
 			++Count;
 		}
-		else if (Table.Samplers.find(ID) != Table.Samplers.cend())
+		else if (Table.Samplers.contains(ID))
 		{
 			if (MaterialParam.second.IsA<Data::CParams>())
 			{

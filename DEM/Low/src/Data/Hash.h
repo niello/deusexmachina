@@ -1,5 +1,6 @@
 #pragma once
 #include "MurmurHash3.h"
+#include <bit>
 #include <string_view>
 
 // Hash functions
@@ -61,7 +62,7 @@ constexpr uint32_t Hash(const char* pStr)
 template<class T> constexpr uint32_t Hash(const T& Key)
 {
 	//???what about smaller than int? what about x64 pointers?
-	if (sizeof(T) == sizeof(int)) return WangIntegerHash(*reinterpret_cast<const int*>(&Key));
+	if constexpr (sizeof(T) == sizeof(int)) return WangIntegerHash(std::bit_cast<int>(Key));
 	else return Hash(&Key, sizeof(T));
 }
 //---------------------------------------------------------------------
@@ -70,6 +71,14 @@ template<> constexpr uint32_t Hash<const char*>(const char* const& Key)
 {
 	return Hash(std::string_view{ Key });
 }
+//---------------------------------------------------------------------
+
+// Transparent hasher: lets unordered containers with std::string keys look up by std::string_view without a temporary string
+struct CStringHash
+{
+	using is_transparent = void;
+	size_t operator()(std::string_view Str) const noexcept { return std::hash<std::string_view>{}(Str); }
+};
 //---------------------------------------------------------------------
 
 }

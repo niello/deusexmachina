@@ -1,6 +1,7 @@
 #pragma once
 #include <Core/RTTI.h>
 #include <Data/StringID.h>
+#include <bit>
 
 // Event ID standardizes the identification process for Native & Parametrized events.
 // We use the fact that any C++ object has its unique address, so all native events
@@ -25,13 +26,10 @@ struct CEventID
 	constexpr operator bool() const noexcept { return !!ID; }
 
 	bool operator ==(const CEventID& Other) const { return ID == Other.ID; }
-	bool operator <(const CEventID& Other) const { return ID < Other.ID; }
-	bool operator >(const CEventID& Other) const { return ID > Other.ID; }
-	bool operator <=(const CEventID& Other) const { return ID <= Other.ID; }
-	bool operator >=(const CEventID& Other) const { return ID >= Other.ID; }
+	auto operator <=>(const CEventID& Other) const { return ID <=> Other.ID; }
 
 	operator UPTR() const { return (UPTR)ID; }
-	operator CStrID() const { return *(CStrID*)&ID; }
+	operator CStrID() const { return std::bit_cast<CStrID>(ID); }
 	operator const DEM::Core::CRTTI*() const { return RTTI; }
 	operator const DEM::Core::CRTTI&() const { return *RTTI; }
 };

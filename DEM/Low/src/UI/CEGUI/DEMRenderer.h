@@ -65,7 +65,7 @@ public:
 	virtual void			destroyTexture(const String& name) override;
 	virtual void			destroyAllTextures() override;
 	virtual Texture&		getTexture(const String& name) const override;
-	virtual bool			isTextureDefined(const String& name) const override { return Textures.find(name) != Textures.cend(); }
+	virtual bool			isTextureDefined(const String& name) const override { return Textures.contains(name); }
 	virtual void			beginRendering() override;
 	virtual void			endRendering() override;
 	virtual void			setDisplaySize(const Sizef& sz) override;

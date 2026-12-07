@@ -3,7 +3,7 @@
 #include <StdDEM.h>
 #include <string>
 #include <mutex>
-#include <condition_variable>
+#include <latch>
 
 namespace DEM::Jobs
 {
@@ -35,13 +35,12 @@ CJobSystem::CJobSystem(std::initializer_list<CWorkerConfig> Config)
 
 	_ThreadToIndex.emplace(std::this_thread::get_id(), TotalThreadCount);
 
-	uint8_t ThreadsStarted = 0;
-	std::mutex ThreadsStartedMutex;
-	std::condition_variable ThreadsStartedCV;
+	std::latch ThreadsStarted(TotalThreadCount);
+	std::mutex ThreadToIndexMutex;
 
 	for (uint8_t i = 0; i < TotalThreadCount; ++i)
 	{
-		_Threads[i] = std::thread([this, i, TotalThreadCount, &ThreadsStarted, &ThreadsStartedMutex, &ThreadsStartedCV]
+		_Threads[i] = std::thread([this, i, &ThreadsStarted, &ThreadToIndexMutex]
 		{
 			auto& ThisWorker = _Workers[i];
 
@@ -57,20 +56,17 @@ CJobSystem::CJobSystem(std::initializer_list<CWorkerConfig> Config)
 
 			// Let the system know that we are ready to go. Wake up the constructor thread if we were the last.
 			{
-				std::lock_guard Lock(ThreadsStartedMutex);
+				std::lock_guard Lock(ThreadToIndexMutex);
 				_ThreadToIndex.emplace(std::this_thread::get_id(), i);
-				if (++ThreadsStarted == TotalThreadCount) ThreadsStartedCV.notify_one();
 			}
+			ThreadsStarted.count_down();
 
 			ThisWorker.MainLoop();
 		});
 	}
 
 	// Wait for all worker threads to start
-	{
-		std::unique_lock Lock(ThreadsStartedMutex);
-		ThreadsStartedCV.wait(Lock, [&ThreadsStarted, TotalThreadCount]() { return ThreadsStarted == TotalThreadCount; });
-	}
+	ThreadsStarted.wait();
 }
 //---------------------------------------------------------------------
 

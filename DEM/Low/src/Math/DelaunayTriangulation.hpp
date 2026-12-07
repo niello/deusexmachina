@@ -141,10 +141,10 @@ bool Delaunay2D(TFwdIt ItBegin, TFwdIt ItEnd, std::vector<std::array<uint32_t, 3
 	}
 
 	// Remove triangles with super-triangle vertices
-	OutTriangles.erase(std::remove_if(OutTriangles.begin(), OutTriangles.end(), [Size](const auto& Tri)
+	std::erase_if(OutTriangles, [Size](const auto& Tri)
 	{
 		return Tri[0] >= Size || Tri[1] >= Size || Tri[2] >= Size;
-	}), OutTriangles.end());
+	});
 
 	if (!OutTriangles.empty()) return true;
 

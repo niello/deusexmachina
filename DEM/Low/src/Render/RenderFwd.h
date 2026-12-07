@@ -376,14 +376,8 @@ enum EEffectType
 
 constexpr UPTR GetMipLevelCount(UPTR Width, UPTR Height, UPTR BlockSize = 1)
 {
-	UPTR MaxDim = std::max(Width, Height);
-	UPTR MipLevels = 1;
-	while (MaxDim > BlockSize)
-	{
-		MaxDim >>= 1;
-		++MipLevels;
-	}
-	return MipLevels;
+	// Each halving of the largest dimension that stays above the block size adds a level
+	return 1 + std::bit_width(std::max(Width, Height) / (BlockSize + 1));
 }
 //---------------------------------------------------------------------
 

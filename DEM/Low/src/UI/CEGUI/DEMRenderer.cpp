@@ -130,7 +130,7 @@ void CDEMRenderer::destroyAllTextureTargets()
 
 Texture& CDEMRenderer::createTexture(const String& name)
 {
-	n_assert(Textures.find(name) == Textures.cend());
+	n_assert(!Textures.contains(name));
 	CDEMTexture* tex = n_new(CDEMTexture)(*this, name);
 	Textures.emplace(name, tex);
 	logTextureCreation(name);
@@ -140,7 +140,7 @@ Texture& CDEMRenderer::createTexture(const String& name)
 
 Texture& CDEMRenderer::createTexture(const String& name, const String& filename, const String& resourceGroup)
 {
-	n_assert(Textures.find(name) == Textures.cend());
+	n_assert(!Textures.contains(name));
 	CDEMTexture* tex = n_new(CDEMTexture)(*this, name);
 	tex->loadFromFile(filename, resourceGroup);
 	Textures.emplace(name, tex);
@@ -151,7 +151,7 @@ Texture& CDEMRenderer::createTexture(const String& name, const String& filename,
 
 Texture& CDEMRenderer::createTexture(const String& name, const Sizef& size)
 {
-	n_assert(Textures.find(name) == Textures.cend());
+	n_assert(!Textures.contains(name));
 	CDEMTexture* tex = n_new(CDEMTexture)(*this, name);
 	tex->createEmptyTexture(size);
 	Textures.emplace(name, tex);

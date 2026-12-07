@@ -116,7 +116,7 @@ bool CLuaConsole::OnCommand(const CEGUI::EventArgs& e)
 					" dir <fullname> / ls <fullname> - view contents of a lua table at <fullname>\n"
 					"All other input is executed as a Lua script.");
 	}
-	else if (!strncmp(Cmd.c_str(), "dir ", 4) || !strncmp(Cmd.c_str(), "ls ", 3))
+	else if (Cmd.starts_with("dir ") || Cmd.starts_with("ls "))
 	{
 		const char* pTable = Cmd.c_str() + 3;
 		while (*pTable == 32) ++pTable;

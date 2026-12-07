@@ -95,7 +95,7 @@ public:
 	void                           ResetQuest(CStrID ID);
 	std::pair<EQuestState, CStrID> GetQuestState(CStrID ID) const;
 	CStrID                         GetQuestOutcome(CStrID ID) const;
-	bool                           IsQuestActive(CStrID ID) const { return _ActiveQuests.find(ID) != _ActiveQuests.cend(); }
+	bool                           IsQuestActive(CStrID ID) const { return _ActiveQuests.contains(ID); }
 
 	void                           ProcessQueue();
 };

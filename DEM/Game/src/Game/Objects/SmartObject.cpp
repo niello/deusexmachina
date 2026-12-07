@@ -18,16 +18,16 @@ CSmartObject::CSmartObject(CStrID ID, CStrID DefaultState, CStrID ScriptAssetID,
 	, _InteractionOverrides(std::move(InteractionOverrides))
 {
 	// Sort states and transitions by ID
-	std::sort(_States.begin(), _States.end(), [](const auto& a, const auto& b) { return a.ID < b.ID; });
+	std::ranges::sort(_States, {}, &CSmartObjectStateInfo::ID);
 	for (auto& State : _States)
-		std::sort(State.Transitions.begin(), State.Transitions.end(), [](const auto& a, const auto& b) { return a.TargetStateID < b.TargetStateID; });
+		std::ranges::sort(State.Transitions, {}, &CSmartObjectTransitionInfo::TargetStateID);
 }
 //---------------------------------------------------------------------
 
 const CSmartObjectStateInfo* CSmartObject::FindState(CStrID ID) const
 {
 	// Find source state, it must exist
-	auto It = std::lower_bound(_States.begin(), _States.end(), ID, [](const auto& Elm, CStrID Value) { return Elm.ID < Value; });
+	auto It = std::ranges::lower_bound(_States, ID, {}, &CSmartObjectStateInfo::ID);
 	return (It == _States.end() || (*It).ID != ID) ? nullptr : &(*It);
 }
 //---------------------------------------------------------------------
@@ -35,11 +35,11 @@ const CSmartObjectStateInfo* CSmartObject::FindState(CStrID ID) const
 const CSmartObjectTransitionInfo* CSmartObject::FindTransition(CStrID FromID, CStrID ToID) const
 {
 	// Find source state, it must exist
-	auto It = std::lower_bound(_States.begin(), _States.end(), FromID, [](const auto& Elm, CStrID Value) { return Elm.ID < Value; });
+	auto It = std::ranges::lower_bound(_States, FromID, {}, &CSmartObjectStateInfo::ID);
 	if (It == _States.end() || (*It).ID != FromID) return nullptr;
 
 	// Check if this transition already exists
-	auto It2 = std::lower_bound(It->Transitions.begin(), It->Transitions.end(), ToID, [](const auto& Elm, CStrID Value) { return Elm.TargetStateID < Value; });
+	auto It2 = std::ranges::lower_bound(It->Transitions, ToID, {}, &CSmartObjectTransitionInfo::TargetStateID);
 	if (It2 == It->Transitions.end() || (*It2).TargetStateID != ToID) return nullptr;
 
 	return &(*It2);

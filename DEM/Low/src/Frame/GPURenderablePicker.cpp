@@ -11,7 +11,7 @@
 
 namespace Frame
 {
-static const vector4 PickerTargetEmptyValue{ reinterpret_cast<const float&>(INVALID_INDEX_T<U32>), reinterpret_cast<const float&>(INVALID_INDEX_T<U32>), 1.f, 0.f };
+static const vector4 PickerTargetEmptyValue{ std::bit_cast<float>(INVALID_INDEX_T<U32>), std::bit_cast<float>(INVALID_INDEX_T<U32>), 1.f, 0.f };
 static const CStrID sidPickViewProj("PickViewProj");
 static const CStrID sidAlphaThreshold("AlphaThreshold");
 static const CStrID sidObjectIndex("ObjectIndex");

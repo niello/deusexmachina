@@ -34,9 +34,9 @@ struct CMaterialParams
 	std::set<std::string> Resources;
 	std::set<std::string> Samplers;
 
-	bool HasConstant(const std::string& ID) const { return Consts.find(ID) != Consts.cend(); }
-	bool HasResource(const std::string& ID) const { return Resources.find(ID) != Resources.cend(); }
-	bool HasSampler(const std::string& ID) const { return Samplers.find(ID) != Samplers.cend(); }
+	bool HasConstant(const std::string& ID) const { return Consts.contains(ID); }
+	bool HasResource(const std::string& ID) const { return Resources.contains(ID); }
+	bool HasSampler(const std::string& ID) const { return Samplers.contains(ID); }
 };
 
 bool GetEffectMaterialParams(CMaterialParams& Out, const std::string& EffectPath, CThreadSafeLog& Log);
@@ -88,7 +88,7 @@ inline bool CheckRegisterOverlapping(uint32_t RegisterStart, uint32_t RegisterCo
 {
 	// Fail if overlapping detected. Overlapping data can't be correctly set from effects.
 	for (uint32_t r = RegisterStart; r < RegisterStart + RegisterCount; ++r)
-		if (Used.find(r) != Used.cend())
+		if (Used.contains(r))
 			return false;
 
 	return true;

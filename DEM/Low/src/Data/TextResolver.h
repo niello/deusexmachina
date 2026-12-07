@@ -47,8 +47,7 @@ class CMapTextResolver : public ITextResolver
 public:
 
 	// TODO: can make improved versions with trie or with perfect hashing, e.g. for localization
-	// TODO: C++20 transparent comparator
-	std::unordered_map<std::string, std::string> _Map;
+	std::unordered_map<std::string, std::string, DEM::Utils::CStringHash, std::equal_to<>> _Map;
 
 	CMapTextResolver() = default;
 	CMapTextResolver(std::initializer_list<std::pair<const std::string, std::string>> Data)
@@ -57,7 +56,7 @@ public:
 
 	virtual bool ResolveToken(std::string_view In, CStringAppender Out) override
 	{
-		auto It = _Map.find(std::string(In.substr(1, In.size() - 2)));
+		auto It = _Map.find(In.substr(1, In.size() - 2));
 		if (It == _Map.cend()) return false;
 		Out.Append(It->second);
 		return true;

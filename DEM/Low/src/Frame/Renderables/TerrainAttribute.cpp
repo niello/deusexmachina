@@ -150,7 +150,7 @@ void CTerrainAttribute::UpdateRenderable(CView& View, Render::IRenderable& Rende
 		pTerrain->CDLODData = _CDLODData;
 
 		const auto PatchSize = _CDLODData->GetPatchSize();
-		n_assert_dbg(Math::IsPow2(PatchSize));
+		n_assert_dbg(std::has_single_bit(PatchSize));
 
 		//!!!TODO: store both patches in one mesh, only use different primitive groups (can vary only indices! whole indices and quarter indices)
 		//???maybe render 4 quarterpatches instead of 1 whole? then will be 1 DIP per terrain cluster, with a possibility to merge!

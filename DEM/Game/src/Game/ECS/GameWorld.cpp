@@ -282,7 +282,7 @@ void CGameWorld::LoadDiff(IO::PStream InStream)
 	// Copy unchanged entities from the base state
 	for (const auto& [BaseEntity, BaseEntityID] : _EntitiesBase)
 	{
-		if (!_Entities.GetValue(BaseEntityID) && Deleted.find(BaseEntityID) == Deleted.cend())
+		if (!_Entities.GetValue(BaseEntityID) && !Deleted.contains(BaseEntityID))
 		{
 			const auto EntityID = _Entities.AllocateWithHandle(BaseEntityID, BaseEntity);
 			n_assert_dbg(EntityID && EntityID == BaseEntityID);

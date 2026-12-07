@@ -69,7 +69,7 @@ public:
 	void				BeginAddColumns();
 	void				AddColumn(CStrID ID, const Data::CType* Type, bool IsNew = true);
 	void				EndAddColumns();
-	bool				HasColumn(CStrID ID) const { return ColumnIndexMap.find(ID) != ColumnIndexMap.cend(); }
+	bool				HasColumn(CStrID ID) const { return ColumnIndexMap.contains(ID); }
 	int					GetColumnIndex(CStrID ID) const;
 	size_t				GetColumnCount() const { return Columns.size(); }
 	CStrID				GetColumnID(size_t ColIdx) const { return Columns[ColIdx].ID; }

@@ -852,7 +852,7 @@ public:
 		if (HasSkinInfluence)
 		{
 			// Order active bones by increasing depth
-			std::stable_sort(FbxBones.begin(), FbxBones.end(), [](const auto& a, const auto& b) { return a.Depth < b.Depth; });
+			std::ranges::stable_sort(FbxBones, {}, &CFbxBoneInfo::Depth);
 
 			// Establish parent-child links
 			auto ItParentsStart = FbxBones.begin();
@@ -920,7 +920,7 @@ public:
 				//???separately check if the same FbxNode* occurs multiple times? Note that
 				//GetValidNodeName may return the same result for different nodes! 
 				Bone.ID = GetValidNodeName(BoneInfo.pCluster->GetLink()->GetName());
-				if (BoneNames.find(Bone.ID) != BoneNames.cend())
+				if (BoneNames.contains(Bone.ID))
 					Ctx.Log.LogWarning(std::string("Mesh ") + pMesh->GetName() + " bone " + Bone.ID + " occurs more than once, skin may be broken");
 				else
 					BoneNames.insert(Bone.ID);
@@ -1760,8 +1760,8 @@ public:
 					RightFootPositions.resize(FrameCount);
 
 					// A toe is the first child of a foot
-					auto ItLeftToe = std::find_if(Nodes.begin(), Nodes.end(), [LeftFootIdx](const CNodeInfo& Node) { return Node.ParentIndex == LeftFootIdx; });
-					auto ItRightToe = std::find_if(Nodes.begin(), Nodes.end(), [RightFootIdx](const CNodeInfo& Node) { return Node.ParentIndex == RightFootIdx; });
+					auto ItLeftToe = std::ranges::find(Nodes, LeftFootIdx, &CNodeInfo::ParentIndex);
+					auto ItRightToe = std::ranges::find(Nodes, RightFootIdx, &CNodeInfo::ParentIndex);
 					if (ItLeftToe != Nodes.end() && ItRightToe != Nodes.end())
 					{
 						LeftToeIdx = std::distance(Nodes.begin(), ItLeftToe);

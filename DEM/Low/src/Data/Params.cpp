@@ -120,7 +120,7 @@ void CParams::GetDiff(CParams& OutDiff, const std::map<CStrID, Data::CData>& Cha
 	for (UPTR i = 0; i < GetCount(); ++i)
 	{
 		CStrID ID = Params[i].GetName();
-		if (ChangedData.find(ID) == ChangedData.cend()) OutDiff.Set(ID, Data::CData());
+		if (!ChangedData.contains(ID)) OutDiff.Set(ID, Data::CData());
 	}
 
 	// Write fields added or changed in a changed data

@@ -1,7 +1,6 @@
 #pragma once
 #include <Data.h> 
 #include <algorithm>
-#include <bit>
 #include <fstream>
 #include <vector>
 #include <filesystem>
@@ -372,49 +371,6 @@ inline std::filesystem::path ResolvePathAliases(const std::string& Path, const s
 	}
 
 	return Result;
-}
-//---------------------------------------------------------------------
-
-template <typename T>
-inline constexpr bool IsPow2(T x) noexcept
-{
-	return x > 0 && (x & (x - 1)) == 0;
-}
-//---------------------------------------------------------------------
-
-template <typename T>
-inline constexpr T NextPow2(T x) noexcept
-{
-	return std::bit_ceil(x);
-}
-//---------------------------------------------------------------------
-
-template <typename T>
-inline constexpr T PrevPow2(T x) noexcept
-{
-	return std::bit_floor(x);
-}
-//---------------------------------------------------------------------
-
-template <typename T>
-inline constexpr int CountLeadingZeros(T x) noexcept
-{
-	return std::countl_zero(x);
-}
-//---------------------------------------------------------------------
-
-template <typename T>
-inline constexpr int BitWidth(T x) noexcept
-{
-	return std::bit_width(x);
-}
-//---------------------------------------------------------------------
-
-inline uint32_t Log2(uint32_t x)
-{
-	uint32_t r = 0;
-	while (x >>= 1) ++r;
-	return r;
 }
 //---------------------------------------------------------------------
 

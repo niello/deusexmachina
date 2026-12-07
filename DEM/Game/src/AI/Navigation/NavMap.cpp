@@ -64,9 +64,7 @@ void CNavMap::SetRegionController(CStrID RegionID, Game::HEntity Controller)
 
 void CNavMap::RemoveController(Game::HEntity Controller)
 {
-	_Controllers.erase(
-		std::remove_if(_Controllers.begin(), _Controllers.end(), [Controller](const auto& Value) { return Value.second == Controller; }),
-		_Controllers.end());
+	std::erase_if(_Controllers, [Controller](const auto& Value) { return Value.second == Controller; });
 }
 //---------------------------------------------------------------------
 

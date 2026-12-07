@@ -32,7 +32,7 @@ inline bool HasParam(const Data::CParams& Params, CStrID Key)
 
 inline bool HasParam(const Data::CParamsSorted& Params, CStrID Key)
 {
-	return Params.find(Key) != Params.cend();
+	return Params.contains(Key);
 }
 //---------------------------------------------------------------------
 

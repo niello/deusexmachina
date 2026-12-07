@@ -19,14 +19,14 @@ static bool ProcessConstant(uint8_t ShaderTypeMask, CUSMConstMeta& Param, const 
 		const uint32_t BufferRegister = (BufferRegisterMasked & ~(USMBuffer_Texture | USMBuffer_Structured));
 
 		const auto& Meta1Buffers = IsTexture ? OtherMeta1.UsedResources : OtherMeta1.UsedConstantBuffers;
-		if (Meta1Buffers.find(BufferRegister) != Meta1Buffers.cend())
+		if (Meta1Buffers.contains(BufferRegister))
 		{
 			Ctx.Log->LogError(TargetMeta.PrintableName + " buffer containing '" + Param.Name + "' uses a register used by " + OtherMeta1.PrintableName + " params");
 			return false;
 		}
 
 		const auto& Meta2Buffers = IsTexture ? OtherMeta2.UsedResources : OtherMeta2.UsedConstantBuffers;
-		if (Meta2Buffers.find(BufferRegister) != Meta2Buffers.cend())
+		if (Meta2Buffers.contains(BufferRegister))
 		{
 			Ctx.Log->LogError(TargetMeta.PrintableName + " buffer containing '" + Param.Name + "' uses a register used by " + OtherMeta2.PrintableName + " params");
 			return false;
@@ -196,7 +196,7 @@ bool WriteParameterTablesForDXBC(std::ostream& Stream, std::vector<CTechnique>& 
 					Ctx.Log->LogDebug("Shader '" + ShaderID.ToString() + "' constant " + Const.Name);
 
 					CStrID ID(Const.Name.c_str());
-					if (Ctx.GlobalParams.find(ID) != Ctx.GlobalParams.cend())
+					if (Ctx.GlobalParams.contains(ID))
 					{
 						if (!ProcessConstant(ShaderTypeMask, Const, ShaderMeta, GlobalMeta, MaterialMeta, TechMeta, Ctx)) return false;
 					}
@@ -215,7 +215,7 @@ bool WriteParameterTablesForDXBC(std::ostream& Stream, std::vector<CTechnique>& 
 					Ctx.Log->LogDebug("Shader '" + ShaderID.ToString() + "' resource " + Rsrc.Name);
 
 					CStrID ID(Rsrc.Name.c_str());
-					if (Ctx.GlobalParams.find(ID) != Ctx.GlobalParams.cend())
+					if (Ctx.GlobalParams.contains(ID))
 					{
 						if (!ProcessResource(ShaderTypeMask, Rsrc, GlobalMeta, MaterialMeta, TechMeta, Ctx)) return false;
 					}
@@ -234,7 +234,7 @@ bool WriteParameterTablesForDXBC(std::ostream& Stream, std::vector<CTechnique>& 
 					Ctx.Log->LogDebug("Shader '" + ShaderID.ToString() + "' sampler " + Sampler.Name);
 
 					CStrID ID(Sampler.Name.c_str());
-					if (Ctx.GlobalParams.find(ID) != Ctx.GlobalParams.cend())
+					if (Ctx.GlobalParams.contains(ID))
 					{
 						if (!ProcessSampler(ShaderTypeMask, Sampler, GlobalMeta, MaterialMeta, TechMeta, Ctx)) return false;
 					}

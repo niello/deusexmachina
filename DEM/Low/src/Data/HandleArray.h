@@ -21,6 +21,30 @@
 namespace Data
 {
 
+// A new type is required for type safety. Defined outside CHandleArray, so that ADL searches T's namespace.
+template<typename T, typename H, H InvalidRaw>
+struct CHandleArrayHandle
+{
+	using TRawValue = H;
+
+	H Raw = InvalidRaw;
+
+	constexpr CHandleArrayHandle() = default;
+
+	explicit constexpr CHandleArrayHandle(std::integral auto Raw_) : Raw(Raw_) {}
+
+	CHandleArrayHandle& operator =(std::integral auto Raw_) noexcept
+	{
+		Raw = Raw_;
+		return *this;
+	}
+
+	auto operator <=>(const CHandleArrayHandle&) const = default;
+	bool operator ==(const CHandleArrayHandle&) const = default;
+	operator bool() const { return Raw != InvalidRaw; }
+	operator H() const { return Raw; }
+};
+
 template<typename T, typename H = uint32_t, size_t IndexBits = 20, bool ResetOnOverflow = false>
 class CHandleArray
 {
@@ -40,30 +64,7 @@ public:
 	static constexpr size_t INDEX_BITS = IndexBits;
 	static constexpr H INVALID_RAW_HANDLE = MAX_CAPACITY;
 
-	// A new type is required for type safety
-	struct CHandle
-	{
-		using TRawValue = H;
-
-		H Raw = INVALID_RAW_HANDLE;
-
-		constexpr CHandle() = default;
-
-		template<typename H_, typename = std::enable_if_t<std::is_integral_v<H_>>>
-		explicit constexpr CHandle(H_ Raw_) : Raw(Raw_) {}
-
-		template<typename H_, typename = std::enable_if_t<std::is_integral_v<H_>>>
-		CHandle& operator =(H_ Raw_) noexcept
-		{
-			Raw = Raw_;
-			return *this;
-		}
-
-		bool operator <(CHandle Other) const { return Raw < Other.Raw; }
-		bool operator ==(CHandle Other) const { return Raw == Other.Raw; }
-		operator bool() const { return Raw != INVALID_RAW_HANDLE; }
-		operator H() const { return Raw; }
-	};
+	using CHandle = CHandleArrayHandle<T, H, INVALID_RAW_HANDLE>;
 
 	static constexpr CHandle INVALID_HANDLE { INVALID_RAW_HANDLE };
 
