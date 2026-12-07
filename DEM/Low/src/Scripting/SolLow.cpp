@@ -10,7 +10,6 @@
 #include <Events/Signal.h>
 #include <Math/Vector3.h>
 #include <Data/DataArray.h>
-#include <Data/ParamsUtils.h> // CParams::ToString
 
 namespace DEM::Scripting
 {
@@ -96,9 +95,10 @@ void RegisterBasicTypes(sol::state& State)
 		UT.set_function(sol::meta_function::length, [](const Data::CParams& Self) { return Self.GetCount(); });
 		UT.set_function(sol::meta_function::index, [](const Data::CParams& Self, const char* pKey, sol::this_state s)
 		{
-			if (auto pParam = Self.Find(CStrID(pKey)))
-				return MakeObjectFromData(sol::state_view(s), pParam->GetRawValue());
-			return sol::object();
+			auto* pParam = Self.Find(CStrID(pKey));
+			if (!pParam) return sol::object();
+			sol::state_view State(s);
+			return MakeObjectFromData(State, pParam->GetRawValue());
 		});
 		UT.set_function(sol::meta_function::new_index, [](Data::CParams& Self, const char* pKey, sol::stack_object Value) { NOT_IMPLEMENTED; });
 		RegisterStringOperations(UT);
@@ -109,7 +109,9 @@ void RegisterBasicTypes(sol::state& State)
 		UT.set_function(sol::meta_function::length, [](const Data::CDataArray& Self) { return Self.size(); });
 		UT.set_function(sol::meta_function::index, [](const Data::CDataArray& Self, size_t i, sol::this_state s)
 		{
-			return (Self.size() > i) ? MakeObjectFromData(sol::state_view(s), Self[i]) : sol::object();
+			if (Self.size() <= i) return sol::object();
+			sol::state_view State(s);
+			return MakeObjectFromData(State, Self[i]);
 		});
 		UT.set_function(sol::meta_function::new_index, [](Data::CDataArray& Self, size_t i, sol::stack_object Value) { NOT_IMPLEMENTED; });
 	}

@@ -368,7 +368,7 @@ bool CGameWorld::SaveDiff(IO::CBinaryWriter& Out)
 			Out << BaseEntityID.Raw;
 
 	// End the list of deleted entities with an invalid handle (much like a trailing \0)
-	Out << CEntityStorage::INVALID_HANDLE_VALUE;
+	Out << CEntityStorage::INVALID_RAW_HANDLE;
 
 	// Save diffs for all changed and added entities in actual list
 	for (const auto& [Entity, EntityID] : _Entities)
@@ -398,7 +398,7 @@ bool CGameWorld::SaveDiff(IO::CBinaryWriter& Out)
 	}
 
 	// End the list of new and modified entities
-	Out << CEntityStorage::INVALID_HANDLE_VALUE;
+	Out << CEntityStorage::INVALID_RAW_HANDLE;
 
 	// Save component diffs per storage
 	Out.Write(static_cast<uint32_t>(_Storages.size()));

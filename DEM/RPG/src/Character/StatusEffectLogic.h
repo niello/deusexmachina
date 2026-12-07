@@ -1,11 +1,11 @@
 #pragma once
 #include <Character/StatusEffect.h>
+#include <Game/ECS/GameWorld.h>
 
 // ECS systems and utils for character status effect application and management
 
 namespace DEM::Game
 {
-	class CGameWorld;
 	class CGameSession;
 }
 

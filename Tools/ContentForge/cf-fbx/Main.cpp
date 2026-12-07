@@ -733,7 +733,7 @@ public:
 		auto DEM_collision = pMesh->FindProperty("DEM_collision");
 		if (DEM_collision.IsValid())
 		{
-			std::string ShapeType = DEM_collision.Get<FbxString>();
+			std::string ShapeType = DEM_collision.Get<FbxString>().Buffer();
 			const std::string MeshName = pMesh->GetName();
 			const auto MeshRsrcName = GetValidResourceName(MeshName.empty() ? Ctx.TaskName + '_' + MeshName : MeshName);
 
@@ -1108,7 +1108,7 @@ public:
 		for (const auto& BoneInfo : FbxBones)
 			assert(BoneInfo.WeightByControlPoint.empty() || BoneInfo.AffectedVertexCount > 0);
 
-		std::swap(FbxBones, std::vector<CFbxBoneInfo>{});
+		std::vector<CFbxBoneInfo>{}.swap(FbxBones);
 
 		// Index and optimize vertices
 

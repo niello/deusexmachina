@@ -91,8 +91,6 @@ public:
 
 	bool						operator ==(const CData& Other) const;
 	template<class T> bool		operator ==(const T& Other) const;
-	bool						operator !=(const CData& Other) const { return !(*this == Other); }
-	template<class T> bool		operator !=(const T& Other) const { return !(*this == Other); }
 
 	template<class T>			operator T&() { return GetValue<T>(); }
 	template<class T>			operator const T&() { return GetValue<T>(); }

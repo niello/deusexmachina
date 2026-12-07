@@ -15,6 +15,9 @@ namespace Data
 {
 //if const void* Value <=> const void** pSrcObj ambiguity, use forex size_t** instead of void**
 
+template<class T> class CTypeID;
+template<class T> class CTypeImpl;
+
 class CType
 {
 protected:

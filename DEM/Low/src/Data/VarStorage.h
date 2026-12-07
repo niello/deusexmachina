@@ -1,6 +1,7 @@
 #pragma once
 #include <Data/Params.h>
 #include <Data/DataArray.h>
+#include <Data/DataVisit.h>
 #include <Data/TypeTraits.h>
 #include <Data/SerializeToParams.h>
 #include <map>
@@ -312,7 +313,7 @@ public:
 		{
 			Saved += DEM::Meta::compile_switch(static_cast<size_t>(Handle.TypeIdx), std::index_sequence_for<TVarTypes...>{}, [this, &Params, ID = ID, Handle = Handle](auto i)
 			{
-				using TVarType = TEffective<T>;
+				using TVarType = std::tuple_element_t<i, std::tuple<TVarTypes...>>;
 				using THRDType = Data::THRDType<TVarType>;
 
 				if constexpr (Data::CTypeID<THRDType>::IsDeclared)
@@ -366,19 +367,20 @@ struct ParamsFormat<CVarStorage<TVarTypes...>>
 
 }
 
-namespace StringUtils
-{
-
 template<typename... TVarTypes>
 std::string ToString(const CVarStorage<TVarTypes...>& Value)
 {
 	std::string Result;
 	Value.Visit([&Result](CStrID RecordID, const auto& RecordValue)
 	{
+		using StringUtils::ToString;
 		Result.append("{} = {}\n"_format(RecordID, ToString(RecordValue)));
 	});
 	return Result;
 }
 //---------------------------------------------------------------------
 
+namespace StringUtils
+{
+using ::ToString;
 }

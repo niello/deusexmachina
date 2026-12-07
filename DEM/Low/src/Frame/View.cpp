@@ -454,7 +454,10 @@ bool CView::UpdateCameraFrustum()
 
 	// NB: must be normalized for correct sphere culling
 	if (ViewProjChanged)
-		_LastViewFrustum = Math::NormalizeFrustum(Math::CalcFrustumParams(_pCamera->GetViewProjMatrix()));
+	{
+		_LastViewFrustum = Math::CalcFrustumParams(_pCamera->GetViewProjMatrix());
+		Math::NormalizeFrustum(_LastViewFrustum);
+	}
 
 	return ViewProjChanged;
 }

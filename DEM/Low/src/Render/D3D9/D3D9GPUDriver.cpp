@@ -1304,7 +1304,7 @@ bool CD3D9GPUDriver::SwitchToFullscreen(UPTR SwapChainID, CDisplayDriver* pDispl
 	}
 
 	// Only one output per adapter in a current implementation, use output ID 0 for default display
-	SC.TargetDisplay = pDisplay ? pDisplay : _DriverFactory->CreateDisplayDriver(AdapterID, 0);
+	SC.TargetDisplay = pDisplay ? PDisplayDriver(pDisplay) : _DriverFactory->CreateDisplayDriver(AdapterID, 0);
 	if (!SC.TargetDisplay) FAIL;
 
 	CDisplayMode CurrentMode;
@@ -2638,7 +2638,7 @@ PDepthStencilBuffer CD3D9GPUDriver::CreateDepthStencilBuffer(const CRenderTarget
 	D3DFORMAT DSFmt = CD3D9DriverFactory::PixelFormatToD3DFormat(Desc.Format);
 	D3DMULTISAMPLE_TYPE MSAAType;
 	DWORD MSAAQuality;
-	if (!GetD3DMSAAParams(Desc.MSAAQuality, DSFmt, MSAAType, MSAAQuality)) FAIL;
+	if (!GetD3DMSAAParams(Desc.MSAAQuality, DSFmt, MSAAType, MSAAQuality)) return nullptr;
 
 	D3DFORMAT BBFmt = CD3D9DriverFactory::PixelFormatToD3DFormat(PixelFmt_DefaultBackBuffer);
 

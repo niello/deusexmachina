@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.8.2) # source_group TREE
+cmake_minimum_required(VERSION 3.12) # cxx_std_20
 project(DEM-Tools-ContentForge)
 
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)

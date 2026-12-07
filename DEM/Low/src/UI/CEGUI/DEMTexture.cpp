@@ -195,7 +195,7 @@ void CDEMTexture::loadFromMemory(const void* buffer, const Sizef& buffer_size, P
 
 	//???is there any way to know will CEGUI write to texture or not?
 	//can create immutable textures!
-	const UPTR AccessFlags = _DEMTexture ? _DEMTexture->GetAccess() : (Render::Access_GPU_Read | Render::Access_GPU_Write);
+	const UPTR AccessFlags = _DEMTexture ? _DEMTexture->GetAccess().GetMask() : (Render::Access_GPU_Read | Render::Access_GPU_Write);
 
 	_DEMTexture = _Owner.getGPUDriver()->CreateTexture(Data, AccessFlags);
 

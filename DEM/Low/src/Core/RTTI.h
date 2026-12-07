@@ -70,7 +70,6 @@ public:
 	}
 
 	bool operator ==(const CRTTI& Other) const { return this == &Other; }
-	bool operator !=(const CRTTI& Other) const { return this != &Other; }
 };
 
 inline bool CRTTI::IsDerivedFrom(const CRTTI& Other) const

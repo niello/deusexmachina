@@ -127,7 +127,7 @@ protected:
 	{
 		if (Record.Index == INVALID_INDEX) return;
 
-		if constexpr (Signals) OnDestroy(_Data[Record.Index].second, _Data[Record.Index].first);
+		if constexpr (Signals) CStorageSignals<T>::OnDestroy(_Data[Record.Index].second, _Data[Record.Index].first);
 
 		_Data.erase(Record.Index);
 		Record.Index = INVALID_INDEX;
@@ -141,7 +141,7 @@ protected:
 		{
 			if (Record.DiffData)
 			{
-				_DiffPool.Free(Record.DiffData);
+				CStoragePool<T>::_DiffPool.Free(Record.DiffData);
 				Record.DiffData = nullptr;
 			}
 		}
@@ -163,25 +163,29 @@ protected:
 			// If base data is available for this component, load it (overrides a template)
 			if (auto pBaseStream = _World.GetBaseStream(Record.BaseDataOffset))
 			{
-				DEM::BinaryFormat::Deserialize(IO::CBinaryReader(*pBaseStream), Component);
+				IO::CBinaryReader Reader(*pBaseStream);
+				DEM::BinaryFormat::Deserialize(Reader, Component);
 				return true;
 			}
 		}
 		else if (Record.BaseState == EComponentState::Templated)
 		{
 			// Get the template and apply an optional diff on top of it
-			if (auto pTplData = _World.GetTemplateComponentData<T>(EntityID))
+			if (auto* pTplData = _World.template GetTemplateComponentData<T>(EntityID))
 			{
 				DEM::ParamsFormat::Deserialize(*pTplData, Component);
 				if (auto pBaseStream = _World.GetBaseStream(Record.BaseDataOffset))
-					DEM::BinaryFormat::DeserializeDiff(IO::CBinaryReader(*pBaseStream), Component);
+				{
+					IO::CBinaryReader Reader(*pBaseStream);
+					DEM::BinaryFormat::DeserializeDiff(Reader, Component);
+				}
 				return true;
 			}
 		}
 		else if (Record.State == EComponentState::Templated)
 		{
 			// Runtime-created template components base on templates
-			if (auto pTplData = _World.GetTemplateComponentData<T>(EntityID))
+			if (auto* pTplData = _World.template GetTemplateComponentData<T>(EntityID))
 			{
 				DEM::ParamsFormat::Deserialize(*pTplData, Component);
 				return true;
@@ -202,14 +206,23 @@ protected:
 
 			// If diff data is available, apply it on top of base data
 			if (Record.DiffDataSize)
-			{
-				if constexpr (STORAGE_USE_DIFF_POOL<T>)
-					DEM::BinaryFormat::DeserializeDiff(IO::CBinaryReader(IO::CMemStream(Record.DiffData, Record.DiffDataSize)), Component);
-				else
-					DEM::BinaryFormat::DeserializeDiff(IO::CBinaryReader(IO::CMemStream(Record.DiffData.GetConstPtr(), Record.DiffDataSize)), Component);
-			}
+				ApplyDiff(Record, Component);
 		}
 		return Component;
+	}
+	//---------------------------------------------------------------------
+
+	static void ApplyDiff(const CIndexRecord& Record, T& Component)
+	{
+		const void* pDiffData;
+		if constexpr (STORAGE_USE_DIFF_POOL<T>)
+			pDiffData = Record.DiffData;
+		else
+			pDiffData = Record.DiffData.GetConstPtr();
+
+		IO::CMemStream DiffStream(pDiffData, Record.DiffDataSize);
+		IO::CBinaryReader Reader(DiffStream);
+		DEM::BinaryFormat::DeserializeDiff(Reader, Component);
 	}
 	//---------------------------------------------------------------------
 
@@ -231,9 +244,10 @@ protected:
 			bool HasDiff;
 			if constexpr (STORAGE_USE_DIFF_POOL<T>)
 			{
-				if (!Record.DiffData) Record.DiffData = _DiffPool.Allocate();
+				if (!Record.DiffData) Record.DiffData = CStoragePool<T>::_DiffPool.Allocate();
 				IO::CMemStream DiffStream(Record.DiffData, MAX_DIFF_SIZE);
-				HasDiff = DEM::BinaryFormat::SerializeDiff(IO::CBinaryWriter(DiffStream), Component, BaseComponent);
+				IO::CBinaryWriter Writer(DiffStream);
+				HasDiff = DEM::BinaryFormat::SerializeDiff(Writer, Component, BaseComponent);
 				Record.DiffDataSize = static_cast<U32>(DiffStream.Tell());
 			}
 			else
@@ -242,7 +256,8 @@ protected:
 				// FIXME: need more clever logic? vector-like allocation strategy inside a CBufferMalloc, or std::vector-based buffer?
 				if (!Record.DiffData.GetSize()) Record.DiffData.Resize(512);
 				IO::CMemStream DiffStream(Record.DiffData);
-				HasDiff = DEM::BinaryFormat::SerializeDiff(IO::CBinaryWriter(DiffStream), Component, BaseComponent);
+				IO::CBinaryWriter Writer(DiffStream);
+				HasDiff = DEM::BinaryFormat::SerializeDiff(Writer, Component, BaseComponent);
 				Record.DiffDataSize = static_cast<U32>(DiffStream.Tell());
 			}
 
@@ -302,7 +317,7 @@ protected:
 		{
 			// Templated and Deleted records have meaning only when template exists.
 			// If no template, write nothing (nor diff neither explicit deletion).
-			auto pTplData = _World.GetTemplateComponentData<T>(EntityID);
+			auto* pTplData = _World.template GetTemplateComponentData<T>(EntityID);
 			if (!pTplData) return false;
 
 			if (Record.State == EComponentState::Templated)
@@ -374,7 +389,7 @@ public:
 
 		if (Index == INVALID_INDEX) return nullptr;
 
-		if constexpr (Signals) OnAdd(EntityID, _Data[Index].first);
+		if constexpr (Signals) CStorageSignals<T>::OnAdd(EntityID, _Data[Index].first);
 
 		return &_Data[Index].first;
 	}
@@ -402,9 +417,11 @@ public:
 				// Choose some reasonable initial size for the buffer to minimize reallocations.
 				// Max diff size is always more than max whole data size due to field IDs, so it is safe to choose it.
 				IO::CMemStream Stream(std::min<decltype(MAX_DIFF_SIZE)>(MAX_DIFF_SIZE, 512));
-				if (WriteComponent<DEM::BinaryFormat>(IO::CBinaryWriter(Stream), SrcEntityID, It->Value))
+				IO::CBinaryWriter Writer(Stream);
+				if (WriteComponent<DEM::BinaryFormat>(Writer, SrcEntityID, It->Value))
 				{
-					DEM::BinaryFormat::Deserialize(IO::CBinaryReader(Stream), *pDst);
+					IO::CBinaryReader Reader(Stream);
+					DEM::BinaryFormat::Deserialize(Reader, *pDst);
 					return true;
 				}
 
@@ -425,14 +442,14 @@ public:
 
 		auto& IndexRecord = It->Value;
 
-		if constexpr (Signals) OnRemove(EntityID, _Data[IndexRecord.Index].first);
+		if constexpr (Signals) CStorageSignals<T>::OnRemove(EntityID, _Data[IndexRecord.Index].first);
 
 		ClearComponent(IndexRecord);
 		ClearDiffBuffer(IndexRecord);
 
 		// If record has no template, it can be erased entirely. If component is later added to the template,
 		// it will be instantiated. Can't explicitly delete templated component that is not present.
-		if (IndexRecord.BaseState == EComponentState::NoBase && !_World.GetTemplateComponentData<T>(EntityID))
+		if (IndexRecord.BaseState == EComponentState::NoBase && !_World.template GetTemplateComponentData<T>(EntityID))
 			_IndexByEntity.erase(It);
 		else
 			IndexRecord.State = EComponentState::Deleted;
@@ -449,7 +466,7 @@ public:
 
 		//???if has tpl diff, allow erasing or always keep?
 
-		if (_World.GetTemplateComponentData<T>(EntityID))
+		if (_World.template GetTemplateComponentData<T>(EntityID))
 		{
 			// Has templated component, setup a record for it
 			if (It)
@@ -543,7 +560,7 @@ public:
 
 		It->Value.DiffDirty = true;
 
-		if constexpr (Signals) OnAdd(EntityID, _Data[It->Value.Index].first);
+		if constexpr (Signals) CStorageSignals<T>::OnAdd(EntityID, _Data[It->Value.Index].first);
 
 		return true;
 	}
@@ -612,12 +629,7 @@ public:
 					DEM::Meta::CMetadata<T>::Copy(BaseComponent, Component);
 
 					if (Record.DiffDataSize)
-					{
-						if constexpr (STORAGE_USE_DIFF_POOL<T>)
-							DEM::BinaryFormat::DeserializeDiff(IO::CBinaryReader(IO::CMemStream(Record.DiffData, Record.DiffDataSize)), Component);
-						else
-							DEM::BinaryFormat::DeserializeDiff(IO::CBinaryReader(IO::CMemStream(Record.DiffData.GetConstPtr(), Record.DiffDataSize)), Component);
-					}
+						ApplyDiff(Record, Component);
 
 					HasDiff = DEM::ParamsFormat::SerializeDiff(Out, Component, BaseComponent);
 				}
@@ -711,7 +723,7 @@ public:
 
 				if constexpr (STORAGE_USE_DIFF_POOL<T>)
 				{
-					if (!IndexRecord.DiffData) IndexRecord.DiffData = _DiffPool.Allocate();
+					if (!IndexRecord.DiffData) IndexRecord.DiffData = CStoragePool<T>::_DiffPool.Allocate();
 					In.GetStream().Read(IndexRecord.DiffData, IndexRecord.DiffDataSize);
 				}
 				else
@@ -844,7 +856,7 @@ public:
 					Out.Write(EntityID.Raw);
 			});
 
-			Out << CEntityStorage::INVALID_HANDLE_VALUE;
+			Out << CEntityStorage::INVALID_RAW_HANDLE;
 
 			// Save diff data of added and modified components
 
@@ -861,7 +873,7 @@ public:
 				}
 			});
 
-			Out << CEntityStorage::INVALID_HANDLE_VALUE;
+			Out << CEntityStorage::INVALID_RAW_HANDLE;
 
 			return true;
 		}
@@ -876,7 +888,7 @@ public:
 		{
 			if constexpr (Signals)
 				if (IndexRecord.Index != INVALID_INDEX)
-					OnDestroy(_Data[IndexRecord.Index].second, _Data[IndexRecord.Index].first);
+					CStorageSignals<T>::OnDestroy(_Data[IndexRecord.Index].second, _Data[IndexRecord.Index].first);
 
 			ClearDiffBuffer(IndexRecord);
 		}
@@ -940,7 +952,7 @@ public:
 			if (!pEntity || pEntity->LevelID != LevelID) return;
 
 			// Templated component without a template, no component required, even if the diff is present
-			if (Record.State == EComponentState::Templated && !_World.GetTemplateComponentData<T>(pEntity->TemplateID)) return;
+			if (Record.State == EComponentState::Templated && !_World.template GetTemplateComponentData<T>(pEntity->TemplateID)) return;
 
 			ValidateComponent(EntityID, Record);
 		});
@@ -1010,7 +1022,7 @@ public:
 		else
 			_IndexByEntity.emplace(EntityID, CIndexRecord{ EComponentState::Explicit, EComponentState::NoBase });
 
-		if constexpr (Signals) OnAdd(EntityID, _SharedInstance);
+		if constexpr (Signals) CStorageSignals<T>::OnAdd(EntityID, _SharedInstance);
 
 		return &_SharedInstance;
 	}
@@ -1028,11 +1040,11 @@ public:
 		auto It = _IndexByEntity.find(EntityID);
 		if (!It) return false;
 
-		if constexpr (Signals) OnRemove(EntityID, _SharedInstance);
+		if constexpr (Signals) CStorageSignals<T>::OnRemove(EntityID, _SharedInstance);
 
 		// If record has no template, it can be erased entirely. If component is later added to the template,
 		// it will be instantiated. Can't explicitly delete templated component that is not present.
-		if (It->Value.BaseState == EComponentState::NoBase && !_World.GetTemplateComponentData<T>(EntityID))
+		if (It->Value.BaseState == EComponentState::NoBase && !_World.template GetTemplateComponentData<T>(EntityID))
 			_IndexByEntity.erase(It);
 		else
 			It->Value.State = EComponentState::Deleted;
@@ -1046,7 +1058,7 @@ public:
 	DEM_FORCE_INLINE bool RevertToTemplate(HEntity EntityID)
 	{
 		auto It = _IndexByEntity.find(EntityID);
-		if (_World.GetTemplateComponentData<T>(EntityID))
+		if (_World.template GetTemplateComponentData<T>(EntityID))
 		{
 			// Has templated component, setup a record for it
 			if (It)
@@ -1098,7 +1110,7 @@ public:
 		else
 			_IndexByEntity.emplace(EntityID, CIndexRecord{ State, EComponentState::NoBase });
 
-		if constexpr (Signals) OnAdd(EntityID, _SharedInstance);
+		if constexpr (Signals) CStorageSignals<T>::OnAdd(EntityID, _SharedInstance);
 
 		return true;
 	}
@@ -1202,7 +1214,7 @@ public:
 				Out << EntityID.Raw;
 		});
 
-		Out << CEntityStorage::INVALID_HANDLE_VALUE;
+		Out << CEntityStorage::INVALID_RAW_HANDLE;
 
 		// Explicitly added
 		_IndexByEntity.ForEach([&Out](HEntity EntityID, const CIndexRecord& Record)
@@ -1211,7 +1223,7 @@ public:
 				Out << EntityID.Raw;
 		});
 
-		Out << CEntityStorage::INVALID_HANDLE_VALUE;
+		Out << CEntityStorage::INVALID_RAW_HANDLE;
 
 		return true;
 	}
@@ -1228,7 +1240,7 @@ public:
 				Out.Write(EntityID.Raw);
 		});
 
-		Out << CEntityStorage::INVALID_HANDLE_VALUE;
+		Out << CEntityStorage::INVALID_RAW_HANDLE;
 
 		_IndexByEntity.ForEach([&Out](HEntity EntityID, const CIndexRecord& Record)
 		{
@@ -1236,7 +1248,7 @@ public:
 				Out.Write(EntityID.Raw);
 		});
 
-		Out << CEntityStorage::INVALID_HANDLE_VALUE;
+		Out << CEntityStorage::INVALID_RAW_HANDLE;
 
 		return true;
 	}

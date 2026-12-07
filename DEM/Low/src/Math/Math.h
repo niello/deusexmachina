@@ -1,19 +1,9 @@
 #pragma once
-#include <StdDEM.h>
+#include <System/System.h>
 #include <math.h>
 #include <type_traits>
 
-#if defined(_MSC_VER)
-#include <intrin.h>
-#pragma intrinsic(_BitScanReverse)
-#if DEM_CPU_64
-#pragma intrinsic(_BitScanReverse64)
-#endif
-#endif
-
-#if __cplusplus >= 202002L
 #include <bit>
-#endif
 #if DEM_BMI2 || DEM_F16C
 #include <immintrin.h>
 #endif
@@ -345,56 +335,14 @@ DEM_FORCE_INLINE constexpr bool IsPow2(T x) noexcept
 template <typename T>
 DEM_FORCE_INLINE constexpr T NextPow2(T x) noexcept
 {
-#if __cplusplus >= 202002L
 	return std::bit_ceil(x);
-#else
-	if constexpr (std::is_signed_v<T>)
-	{
-		if (x < 0) return 0;
-	}
-
-	--x;
-	x |= (x >> 1);
-	x |= (x >> 2);
-	x |= (x >> 4);
-	x |= (x >> 8);
-	x |= (x >> 16);
-
-	if constexpr (sizeof(T) > 4)
-		x |= (x >> 32);
-
-	return x + 1;
-#endif
 }
 //---------------------------------------------------------------------
 
 template <typename T>
 DEM_FORCE_INLINE constexpr T PrevPow2(T x) noexcept
 {
-#if __cplusplus >= 202002L
 	return std::bit_floor(x);
-#else
-	if constexpr (std::is_signed_v<T>)
-	{
-		if (x <= 0) return 0;
-	}
-	else
-	{
-		if (!x) return 0;
-	}
-
-	//--x; // Uncomment this to have a strictly less result
-	x |= (x >> 1);
-	x |= (x >> 2);
-	x |= (x >> 4);
-	x |= (x >> 8);
-	x |= (x >> 16);
-
-	if constexpr (sizeof(T) > 4)
-		x |= (x >> 32);
-
-	return x - (x >> 1);
-#endif
 }
 //---------------------------------------------------------------------
 
@@ -417,72 +365,14 @@ DEM_FORCE_INLINE constexpr T* NextAligned(T* Pointer, size_t Alignment)
 template <typename T>
 DEM_FORCE_INLINE constexpr int CountLeadingZeros(T x) noexcept
 {
-	static_assert(sizeof(T) <= 8 && std::is_unsigned_v<T> && std::is_integral_v<T> && !std::is_same_v<T, bool>);
-
-#if __cplusplus >= 202002L
 	return std::countl_zero(x);
-#elif defined(__GNUC__)
-	if constexpr (sizeof(T) == sizeof(unsigned long long))
-		return __builtin_clzll(x);
-	else if constexpr (sizeof(T) == sizeof(unsigned long))
-		return __builtin_clzl(x);
-	else
-		return __builtin_clz(x);
-#elif defined(_MSC_VER)
-	unsigned long Bit;
-#if DEM_CPU_64
-	if constexpr (sizeof(T) == 8)
-	{
-		if (!_BitScanReverse64(&Bit, x)) Bit = -1;
-		return 63 - Bit;
-	}
-	if constexpr (sizeof(T) == 4)
-	{
-		_BitScanReverse64(&Bit, static_cast<uint64_t>(x) * 2 + 1);
-		return 32 - Bit;
-	}
-#else
-	if constexpr (sizeof(T) == 8)
-	{
-		int Bits = 64;
-		while (x)
-		{
-			--Bits;
-			x >>= 1;
-		}
-		return Bits;
-	}
-	if constexpr (sizeof(T) == 4)
-	{
-		if (!_BitScanReverse(&Bit, x)) Bit = -1;
-		return 31 - Bit;
-	}
-#endif
-	if constexpr (sizeof(T) < 4)
-	{
-		_BitScanReverse(&Bit, static_cast<uint32_t>(x) * 2 + 1);
-		return static_cast<T>(sizeof(T) * 8 - Bit);
-	}
-#else
-	int Bits = sizeof(T) * 8;
-	while (x)
-	{
-		--Bits;
-		x >>= 1;
-	}
-	return Bits;
-#endif
 }
 //---------------------------------------------------------------------
 
 template <typename T>
 DEM_FORCE_INLINE constexpr int BitWidth(T x) noexcept
 {
-#if __cplusplus >= 202002L
 	return std::bit_width(x);
-#else
-	return std::numeric_limits<T>::digits - CountLeadingZeros(x);
-#endif
 }
 //---------------------------------------------------------------------
 

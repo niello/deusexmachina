@@ -40,7 +40,7 @@ template<class T>
 const T& GetParam(const Data::CParams& Params, const char* pKey, const T& Default)
 {
 	auto It = std::find_if(Params.cbegin(), Params.cend(), [Key = CStrID(pKey)](const auto& Param) { return Param.first == Key; });
-	return (It == Params.cend()) ? Default : It->second;
+	return (It == Params.cend()) ? Default : It->second.GetValue<T>();
 }
 //---------------------------------------------------------------------
 
@@ -68,7 +68,7 @@ template<class T>
 const T& GetParam(const Data::CParamsSorted& Params, const char* pKey, const T& Default)
 {
 	auto It = Params.find(CStrID(pKey));
-	return (It == Params.cend()) ? Default : It->second;
+	return (It == Params.cend()) ? Default : It->second.GetValue<T>();
 }
 //---------------------------------------------------------------------
 

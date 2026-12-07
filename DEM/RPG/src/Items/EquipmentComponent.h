@@ -62,7 +62,7 @@ struct ParamsFormat<DEM::RPG::CEquipmentComponent>
 
 	static inline bool SerializeDiff(Data::CData& Output, const DEM::RPG::CEquipmentComponent& Value, const DEM::RPG::CEquipmentComponent& BaseValue)
 	{
-		if (Value != BaseValue)
+		if (!DEM::Meta::CMetadata<DEM::RPG::CEquipmentComponent>::IsEqual(Value, BaseValue))
 		{
 			// Output = ...;
 			return true;

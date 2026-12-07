@@ -80,7 +80,8 @@ bool CGPURenderablePicker::PickAsync(CPickRequest& AsyncRequest)
 	// Bind render targets and a depth-stencil buffer
 	pGPU->SetRenderTarget(0, _RT);
 	pGPU->SetDepthStencilBuffer(_DS);
-	pGPU->SetViewport(0, &Render::GetRenderTargetViewport(_RT->GetDesc()));
+	const auto Viewport = Render::GetRenderTargetViewport(_RT->GetDesc());
+	pGPU->SetViewport(0, &Viewport);
 	pGPU->ClearRenderTarget(*_RT, PickerTargetEmptyValue);
 	pGPU->ClearDepthStencilBuffer(*_DS, Render::Clear_Depth, 1.f, 0);
 
@@ -129,7 +130,11 @@ bool CGPURenderablePicker::PickAsync(CPickRequest& AsyncRequest)
 					pCurrRenderer = nullptr;
 		}
 
-		if (pCurrRenderer) pCurrRenderer->Render(Ctx, *pRenderable, &CGPUPickRenderModifier(ViewProj, i));
+		if (pCurrRenderer)
+		{
+			CGPUPickRenderModifier Modifier(ViewProj, i);
+			pCurrRenderer->Render(Ctx, *pRenderable, &Modifier);
+		}
 	}
 	if (pCurrRenderer) pCurrRenderer->EndRange(Ctx);
 

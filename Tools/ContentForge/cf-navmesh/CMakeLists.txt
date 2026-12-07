@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.8.2) # source_group TREE
+cmake_minimum_required(VERSION 3.12) # cxx_std_20
 project(cf-navmesh)
 
 # Dependency: Recast+Detour navigation mesh building library
@@ -16,4 +16,3 @@ source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}" FILES ${DEM_CF_NAV_HEADERS} ${DE
 add_executable(cf-navmesh ${DEM_CF_NAV_HEADERS} ${DEM_CF_NAV_SOURCES})
 target_include_directories(cf-navmesh PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/../../../Deps/rtm/includes")
 target_link_libraries(cf-navmesh PRIVATE ToolsCommon Recast Detour)
-set_target_properties(cf-navmesh PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)

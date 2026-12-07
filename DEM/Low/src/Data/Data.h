@@ -7,6 +7,21 @@
 namespace Data
 {
 class CStringID;
+}
+
+using CStrID = Data::CStringID;
+
+// Std types
+//DECLARE_TYPE(void) //!!!can use struct CVoid {};
+DECLARE_TYPE(bool, 1)
+DECLARE_TYPE(int, 2)
+DECLARE_TYPE(float, 3)
+DECLARE_TYPE(std::string, 4)
+DECLARE_TYPE(CStrID, 5)
+DECLARE_TYPE(PVOID, 6)
+
+namespace Data
+{
 
 #ifdef _DEBUG
 	class CDataArray;
@@ -79,23 +94,7 @@ public:
 	void* const*				GetValueObjectPtr() const { return &Value; }
 
 	template<typename F>
-	decltype(auto) Visit(F Visitor) const
-	{
-		switch (GetTypeID())
-		{
-			case Data::CTypeID<bool>::TypeID: return Visitor(GetValue<bool>());
-			case Data::CTypeID<int>::TypeID: return Visitor(GetValue<int>());
-			case Data::CTypeID<float>::TypeID: return Visitor(GetValue<float>());
-			case Data::CTypeID<std::string>::TypeID: return Visitor(GetValue<std::string>());
-			case Data::CTypeID<CStrID>::TypeID: return Visitor(GetValue<CStrID>());
-			case Data::CTypeID<vector3>::TypeID: return Visitor(GetValue<vector3>());
-			case Data::CTypeID<vector4>::TypeID: return Visitor(GetValue<vector4>());
-			case Data::CTypeID<matrix44>::TypeID: return Visitor(GetValue<matrix44>());
-			case Data::CTypeID<Data::PParams>::TypeID: return Visitor(GetValue<Data::PParams>());
-			case Data::CTypeID<Data::PDataArray>::TypeID: return Visitor(GetValue<Data::PDataArray>());
-			default: return Visitor(std::monostate{});
-		}
-	}
+	decltype(auto) Visit(F Visitor) const;
 
 	std::string					ToString() const { return Type ? Type->ToString(Value) : std::string{}; }
 
@@ -107,15 +106,13 @@ public:
 
 	bool						operator ==(const CData& Other) const;
 	template<class T> bool		operator ==(const T& Other) const;
-	bool						operator !=(const CData& Other) const { return !(*this == Other); }
-	template<class T> bool		operator !=(const T& Other) const { return !(*this == Other); }
 
-	template<class T>			operator T&() { return GetValue<T>(); }
-	template<class T>			operator const T&() { return GetValue<T>(); }
-	template<class T>			operator const T&() const { return GetValue<T>(); }
-	template<class T>			operator T*() { return GetValuePtr<T>(); }
-	template<class T>			operator const T*() { return GetValuePtr<T>(); }
-	template<class T>			operator const T*() const { return GetValuePtr<T>(); }
+	template<class T> requires CTypeID<T>::IsDeclared operator T&() { return GetValue<T>(); }
+	template<class T> requires CTypeID<T>::IsDeclared operator const T&() { return GetValue<T>(); }
+	template<class T> requires CTypeID<T>::IsDeclared operator const T&() const { return GetValue<T>(); }
+	template<class T> requires CTypeID<T>::IsDeclared operator T*() { return GetValuePtr<T>(); }
+	template<class T> requires CTypeID<T>::IsDeclared operator const T*() { return GetValuePtr<T>(); }
+	template<class T> requires CTypeID<T>::IsDeclared operator const T*() const { return GetValuePtr<T>(); }
 
 	//!!!save, load!
 };
@@ -279,10 +276,10 @@ inline CData& CData::operator =(CData&& Src) noexcept
 
 };
 
-namespace StringUtils
+namespace Data
 {
 
-inline std::string ToString(const Data::CData& Value)
+inline std::string ToString(const CData& Value)
 {
 	return Value.ToString();
 }
@@ -290,13 +287,7 @@ inline std::string ToString(const Data::CData& Value)
 
 }
 
-using CStrID = Data::CStringID;
-
-// Std types
-//DECLARE_TYPE(void) //!!!can use struct CVoid {};
-DECLARE_TYPE(bool, 1)
-DECLARE_TYPE(int, 2)
-DECLARE_TYPE(float, 3)
-DECLARE_TYPE(std::string, 4)
-DECLARE_TYPE(CStrID, 5)
-DECLARE_TYPE(PVOID, 6)
+namespace StringUtils
+{
+using Data::ToString;
+}

@@ -23,9 +23,14 @@ bool SaveParamsToPRM(const char* pFileName, const Data::CParams& Params);
 
 }
 
-namespace StringUtils
+namespace Data
 {
 
-std::string ToString(const Data::CParams& Value);
+std::string ToString(const CParams& Value);
 
+}
+
+namespace StringUtils
+{
+using Data::ToString;
 }

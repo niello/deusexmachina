@@ -27,7 +27,6 @@ struct float2
 	constexpr float2(float x_, float y_) : x(x_), y(y_) {}
 
 	bool operator ==(const float2& Other) const { return CompareFloat(x, Other.x) && CompareFloat(y, Other.y); }
-	bool operator !=(const float2& Other) const { return !(*this == Other); }
 };
 
 //???use 32-bit ACL/RTM vectors?
@@ -54,7 +53,6 @@ struct float3
 	float3 operator *(float Factor) const { return { x* Factor, y * Factor, z * Factor }; }
 
 	bool operator ==(const float3& Other) const { return CompareFloat(x, Other.x) && CompareFloat(y, Other.y) && CompareFloat(z, Other.z); }
-	bool operator !=(const float3& Other) const { return !(*this == Other); }
 };
 
 //???use 32-bit ACL/RTM vectors?
@@ -90,7 +88,5 @@ struct float4
 	float4& operator =(float4&& Other) = default;
 
 	bool operator ==(const float4& Other) const { return CompareFloat(x, Other.x) && CompareFloat(y, Other.y) && CompareFloat(z, Other.z) && CompareFloat(w, Other.w); }
-	bool operator !=(const float4& Other) const { return !(*this == Other); }
 	bool operator ==(const float3& Other) const { return CompareFloat(x, Other.x) && CompareFloat(y, Other.y) && CompareFloat(z, Other.z); }
-	bool operator !=(const float3& Other) const { return !(*this == Other); }
 };

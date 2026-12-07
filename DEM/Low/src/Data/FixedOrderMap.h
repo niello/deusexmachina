@@ -11,7 +11,13 @@ class CFixedOrderMap : public std::vector<std::pair<TKey, TValue>, TAlloc>
 {
 public:
 
-	using Base = std::vector<std::pair<TKey, TValue>>;
+	using Base = std::vector<std::pair<TKey, TValue>, TAlloc>;
+	using Base::begin;
+	using Base::cbegin;
+	using Base::end;
+	using Base::cend;
+	using Base::size;
+	using Base::emplace_back;
 	using key_type = TKey;
 	using mapped_type = TValue;
 	using value_type = std::pair<TKey, TValue>;

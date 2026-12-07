@@ -352,7 +352,7 @@ bool CInteractionManager::ExecuteInteraction(CInteractionContext& Context) const
 	if (!pInteraction || Context.Targets.size() < pInteraction->GetMandatoryTargetCount()) return false;
 
 	//!!!DBG TMP!
-	const std::string Actor = Context.Actors.empty() ? "none" : std::to_string(*Context.Actors.begin());
+	const std::string Actor = Context.Actors.empty() ? "none" : std::to_string(Context.Actors.begin()->Raw);
 	const std::string SmartObjectID = Context.SmartObjectID ? Context.SmartObjectID.ToString() : "none";
 	::Sys::Log("Tool: " + Context.Tool.ToString() +
 		", Interaction: " + Context.Interaction.ToString() +

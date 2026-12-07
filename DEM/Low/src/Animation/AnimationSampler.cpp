@@ -59,7 +59,8 @@ void CAnimationSampler::EvaluatePose(float Time, IPoseOutput& Output)
 {
 	if (!_Clip) return;
 	_Context.seek(Time, acl::sample_rounding_policy::none);
-	_Context.decompress_tracks(COutputPoseWriter(Output));
+	COutputPoseWriter Writer(Output);
+	_Context.decompress_tracks(Writer);
 }
 //---------------------------------------------------------------------
 
@@ -68,9 +69,15 @@ void CAnimationSampler::EvaluatePose(float Time, CPoseBuffer& Output, U16* pMapp
 	if (!_Clip) return;
 	_Context.seek(Time, acl::sample_rounding_policy::none);
 	if (pMapping)
-		_Context.decompress_tracks(CMappedPoseBufferWriter(Output, pMapping));
+	{
+		CMappedPoseBufferWriter Writer(Output, pMapping);
+		_Context.decompress_tracks(Writer);
+	}
 	else
-		_Context.decompress_tracks(CPoseBufferWriter(Output));
+	{
+		CPoseBufferWriter Writer(Output);
+		_Context.decompress_tracks(Writer);
+	}
 }
 //---------------------------------------------------------------------
 

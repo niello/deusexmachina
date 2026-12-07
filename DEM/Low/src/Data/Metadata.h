@@ -1,6 +1,8 @@
 #pragma once
 #include <Data/MemberAccess.h>
 #include <Data/Hash.h> // for auto-generated field codes
+#include <algorithm>
+#include <ranges>
 #include <cstdint>
 #include <string>
 
@@ -28,11 +30,17 @@ template<typename T> constexpr auto RegisterClassName() { return "<no class name
 template<typename T> struct CTypeMetadata {};
 
 // TODO: move to more appropriate header?
+template<typename T> class CMetadata;
+
 template<typename T, typename U> inline bool IsEqualByValue(const T& a, const U& b)
 {
 	// FIXME: probably not every type can be compared this way!
 	if constexpr (std::is_same_v<T, U> && std::is_array_v<T>)
 		return !std::memcmp(a, b, sizeof(T));
+	else if constexpr (std::is_same_v<T, U> && CMetadata<T>::IsRegistered)
+		return CMetadata<T>::IsEqual(a, b);
+	else if constexpr (std::is_same_v<T, U> && requires { requires CMetadata<std::ranges::range_value_t<T>>::IsRegistered; })
+		return std::ranges::equal(a, b, IsEqualByValue<std::ranges::range_value_t<T>, std::ranges::range_value_t<T>>);
 	else
 		return a == b;
 }
@@ -322,17 +330,3 @@ constexpr auto Member(std::uint32_t Code, const char* pName, T TClass::* pGetter
 #define DEM_META_MEMBER_FIELD_CODE(Class, Code, Name) Member(Code, #Name, &Class::Name, &Class::Name)
 #define DEM_META_MEMBER_FIELD(Class, Name) Member(DEM::Utils::Hash(#Name), #Name, &Class::Name, &Class::Name)
 #define DEM_META_MEMBER_FIELD_NOSAVE(Class, Name) Member(#Name, &Class::Name, &Class::Name)
-
-// Default equality comparison for objects with registered metadata.
-// Must be in the global namespace in order to be available everywhere on operator resolution.
-template<typename T>
-constexpr typename std::enable_if_t<DEM::Meta::CMetadata<T>::IsRegistered, bool> operator ==(const T& a, const T& b)
-{
-	return DEM::Meta::CMetadata<T>::IsEqual(a, b);
-}
-
-template<typename T>
-constexpr typename std::enable_if_t<DEM::Meta::CMetadata<T>::IsRegistered, bool> operator !=(const T& a, const T& b)
-{
-	return !DEM::Meta::CMetadata<T>::IsEqual(a, b);
-}

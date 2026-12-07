@@ -156,7 +156,6 @@ protected:
 		iterator_tpl operator --(int) { auto Tmp = *this; --(*this); return Tmp; }
 
 		bool operator ==(const iterator_tpl& Right) const { return _It == Right._It; }
-		bool operator !=(const iterator_tpl& Right) const { return _It != Right._It; }
 
 		bool IsFree() const { return _It->Free; }
 	};

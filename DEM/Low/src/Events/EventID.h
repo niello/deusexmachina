@@ -25,7 +25,6 @@ struct CEventID
 	constexpr operator bool() const noexcept { return !!ID; }
 
 	bool operator ==(const CEventID& Other) const { return ID == Other.ID; }
-	bool operator !=(const CEventID& Other) const { return ID != Other.ID; }
 	bool operator <(const CEventID& Other) const { return ID < Other.ID; }
 	bool operator >(const CEventID& Other) const { return ID > Other.ID; }
 	bool operator <=(const CEventID& Other) const { return ID <= Other.ID; }

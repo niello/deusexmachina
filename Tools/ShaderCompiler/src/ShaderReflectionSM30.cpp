@@ -131,7 +131,7 @@ bool ExtractSM30MetaFromBinaryAndSource(CSM30ShaderMeta& OutMeta, const void* pD
 			else
 			{
 				const std::vector<std::string>& TexNames = STIt->second;
-				TexCount = std::min(D3D9ConstDesc.RegisterCount, TexNames.size());
+				TexCount = std::min<size_t>(D3D9ConstDesc.RegisterCount, TexNames.size());
 				for (size_t TexIdx = 0; TexIdx < TexCount; ++TexIdx)
 				{
 					const std::string& TexName = TexNames[TexIdx];

@@ -38,14 +38,14 @@ public:
 	static constexpr H REUSE_BITS_MASK = (static_cast<H>(-1) << IndexBits);
 	static constexpr H INDEX_BITS_MASK = ~REUSE_BITS_MASK;
 	static constexpr size_t INDEX_BITS = IndexBits;
-	static constexpr H INVALID_HANDLE_VALUE = MAX_CAPACITY;
+	static constexpr H INVALID_RAW_HANDLE = MAX_CAPACITY;
 
 	// A new type is required for type safety
 	struct CHandle
 	{
 		using TRawValue = H;
 
-		H Raw = INVALID_HANDLE_VALUE;
+		H Raw = INVALID_RAW_HANDLE;
 
 		constexpr CHandle() = default;
 
@@ -61,12 +61,11 @@ public:
 
 		bool operator <(CHandle Other) const { return Raw < Other.Raw; }
 		bool operator ==(CHandle Other) const { return Raw == Other.Raw; }
-		bool operator !=(CHandle Other) const { return Raw != Other.Raw; }
-		operator bool() const { return Raw != INVALID_HANDLE_VALUE; }
+		operator bool() const { return Raw != INVALID_RAW_HANDLE; }
 		operator H() const { return Raw; }
 	};
 
-	static constexpr CHandle INVALID_HANDLE { INVALID_HANDLE_VALUE };
+	static constexpr CHandle INVALID_HANDLE { INVALID_RAW_HANDLE };
 
 protected:
 
@@ -151,7 +150,7 @@ protected:
 		}
 
 		// Can't allocate a new record
-		return INVALID_HANDLE_VALUE;
+		return INVALID_RAW_HANDLE;
 	}
 	//---------------------------------------------------------------------
 
@@ -367,7 +366,7 @@ public:
 	// NB: advanced method, increased risk!
 	CHandle AllocateWithHandle(H Handle, const T& Value)
 	{
-		if (!AllocateEmptyAt(Handle)) return CHandle{ INVALID_HANDLE_VALUE };
+		if (!AllocateEmptyAt(Handle)) return CHandle{ INVALID_RAW_HANDLE };
 		_Records[Handle & INDEX_BITS_MASK].Value = Value;
 		return CHandle{ Handle };
 	}
@@ -377,7 +376,7 @@ public:
 	// NB: advanced method, increased risk!
 	CHandle AllocateWithHandle(H Handle, T&& Value)
 	{
-		if (!AllocateEmptyAt(Handle)) return CHandle{ INVALID_HANDLE_VALUE };
+		if (!AllocateEmptyAt(Handle)) return CHandle{ INVALID_RAW_HANDLE };
 		_Records[Handle & INDEX_BITS_MASK].Value = std::move(Value);
 		return CHandle{ Handle };
 	}
@@ -484,7 +483,6 @@ protected:
 		iterator_tpl operator --(int) { auto Tmp = *this; --(*this); return Tmp; }
 
 		bool operator ==(const iterator_tpl& Right) const { return _It == Right._It; }
-		bool operator !=(const iterator_tpl& Right) const { return _It != Right._It; }
 
 		bool IsAllocated() const { return (_It->HandleData & INDEX_BITS_MASK) == INDEX_ALLOCATED; }
 

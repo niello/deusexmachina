@@ -25,13 +25,13 @@ public:
 
 	CCommandStackHandle() = default;
 
-	CCommandPromise& CCommandStackHandle::operator *() const
+	CCommandPromise& operator *() const
 	{
 		n_assert_dbg(_pStack && _Index < _pStack->size());
 		return (*_pStack)[_Index];
 	}
 
-	CCommandPromise* CCommandStackHandle::operator ->() const
+	CCommandPromise* operator ->() const
 	{
 		return (_pStack && _Index < _pStack->size()) ? &(*_pStack)[_Index] : nullptr;
 	}

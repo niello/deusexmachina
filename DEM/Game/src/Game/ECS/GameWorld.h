@@ -167,7 +167,7 @@ public:
 template<class T>
 void CGameWorld::RegisterComponent(CStrID Name, UPTR InitialCapacity)
 {
-	static_assert(std::is_base_of_v<IComponentStorage, TComponentTraits<T>::TStorage>,
+	static_assert(std::is_base_of_v<IComponentStorage, typename TComponentTraits<T>::TStorage>,
 		"CGameWorld::RegisterComponent() > Storage must implement IComponentStorage");
 
 	// Static type is enough for distinguishing between different components, no dynamic RTTI needed
@@ -178,7 +178,7 @@ void CGameWorld::RegisterComponent(CStrID Name, UPTR InitialCapacity)
 		_StorageIDs.resize(TypeIndex + 1);
 	}
 
-	_Storages[TypeIndex] = std::make_unique<TComponentTraits<T>::TStorage>(*this, InitialCapacity);
+	_Storages[TypeIndex] = std::make_unique<typename TComponentTraits<T>::TStorage>(*this, InitialCapacity);
 	_StorageIDs[TypeIndex] = Name;
 	_StorageMap[Name] = _Storages[TypeIndex].get();
 
@@ -189,13 +189,13 @@ void CGameWorld::RegisterComponent(CStrID Name, UPTR InitialCapacity)
 		{
 			// TODO: make CEmptyComponentStorage work with bool instead of T*!
 			if constexpr (std::is_empty_v<T>)
-				return !!static_cast<TComponentTraits<T>::TStorage*>(pStorage)->Find(EntityID.value_or(HEntity{}));
+				return !!static_cast<typename TComponentTraits<T>::TStorage*>(pStorage)->Find(EntityID.value_or(HEntity{}));
 			else
-				return static_cast<TComponentTraits<T>::TStorage*>(pStorage)->Find(EntityID.value_or(HEntity{}));
+				return static_cast<typename TComponentTraits<T>::TStorage*>(pStorage)->Find(EntityID.value_or(HEntity{}));
 		};
 		_ScriptFields["Remove" + Name.ToString()] = [pStorage = _Storages[TypeIndex].get()](std::optional<HEntity> EntityID)
 		{
-			return static_cast<TComponentTraits<T>::TStorage*>(pStorage)->RemoveComponent(EntityID.value_or(HEntity{}));
+			return static_cast<typename TComponentTraits<T>::TStorage*>(pStorage)->RemoveComponent(EntityID.value_or(HEntity{}));
 		};
 	}
 }

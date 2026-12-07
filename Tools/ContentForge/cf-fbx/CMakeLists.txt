@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.8.2) # source_group TREE
+cmake_minimum_required(VERSION 3.12) # cxx_std_20
 project(cf-fbx)
 
 # Setup default FBX SDK path to make user's life easier. Another version of SDK can still be specified.
@@ -67,7 +67,6 @@ target_link_libraries(cf-fbx PRIVATE
 	debug ${FBX_SDK_LIB_PATH_DEBUG}libxml2-md.lib optimized ${FBX_SDK_LIB_PATH_RELEASE}libxml2-md.lib
 	debug ${FBX_SDK_LIB_PATH_DEBUG}zlib-md.lib optimized ${FBX_SDK_LIB_PATH_RELEASE}zlib-md.lib
 	${FBX_SDK_SYSTEM_LIBS})
-set_target_properties(cf-fbx PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
 # See https://forums.autodesk.com/t5/fbx-forum/pdb-linker-warnings/td-p/9827554
 if(MSVC)
 	set_target_properties(cf-fbx PROPERTIES LINK_FLAGS "/ignore:4099")

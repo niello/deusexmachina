@@ -13,35 +13,35 @@
 
 namespace DEM::Scripting
 {
-template<typename T> struct api_name { static constexpr char* value = nullptr; };
+template<typename T> struct api_name { static constexpr const char* value = nullptr; };
 template<typename T> constexpr auto api_name_v = api_name<T>::value;
-template<> struct api_name<bool> { static constexpr char* value = "Bool"; };
-template<> struct api_name<int> { static constexpr char* value = "Int"; };
-template<> struct api_name<float> { static constexpr char* value = "Float"; };
-template<> struct api_name<std::string> { static constexpr char* value = "String"; };
-template<> struct api_name<CStrID> { static constexpr char* value = "StrID"; };
-template<> struct api_name<Game::HEntity> { static constexpr char* value = "Entity"; };
-template<> struct api_name<rtm::vector4f> { static constexpr char* value = "Vector"; };
+template<> struct api_name<bool> { static constexpr const char* value = "Bool"; };
+template<> struct api_name<int> { static constexpr const char* value = "Int"; };
+template<> struct api_name<float> { static constexpr const char* value = "Float"; };
+template<> struct api_name<std::string> { static constexpr const char* value = "String"; };
+template<> struct api_name<CStrID> { static constexpr const char* value = "StrID"; };
+template<> struct api_name<Game::HEntity> { static constexpr const char* value = "Entity"; };
+template<> struct api_name<rtm::vector4f> { static constexpr const char* value = "Vector"; };
 
 template<typename TVar, typename T>
 static void RegisterVarStorageTemplateMethods(sol::usertype<T>& UserType)
 {
 	const std::string TypeAPIName = api_name_v<TVar> ? api_name_v<TVar> : typeid(TVar).name();
 
-	UserType.set(std::string("Is") + TypeAPIName, &T::IsA<TVar>);
+	UserType.set(std::string("Is") + TypeAPIName, &T::template IsA<TVar>);
 
 	// Only l-values can come from Lua to C++, can't use r-value references
 	using TPass = std::conditional_t<DEM::Meta::should_pass_by_value<TVar>, TVar, const TVar&>;
 
 	UserType.set(std::string("Set") + TypeAPIName, sol::overload(
-		sol::resolve<HVar(CStrID, TPass)>(&T::Set<TPass>),
-		[](T& Self, std::string_view ID, TPass Value) { return Self.Set<TPass>(CStrID(ID), Value); }));
+		sol::resolve<HVar(CStrID, TPass)>(&T::template Set<TPass>),
+		[](T& Self, std::string_view ID, TPass Value) { return Self.template Set<TPass>(CStrID(ID), Value); }));
 
 	UserType.set(std::string("Get") + TypeAPIName, sol::overload(
-		sol::resolve<TPass(HVar) const>(&T::Get<TVar>),
-		sol::resolve<TPass(HVar, TPass) const>(&T::Get<TVar>),
-		[](const T& Self, std::string_view ID) { return Self.Get<TVar>(Self.Find(CStrID(ID))); },
-		[](const T& Self, std::string_view ID, TPass Dflt) { return Self.Get<TVar>(Self.Find(CStrID(ID)), Dflt); }));
+		sol::resolve<TPass(HVar) const>(&T::template Get<TVar>),
+		sol::resolve<TPass(HVar, TPass) const>(&T::template Get<TVar>),
+		[](const T& Self, std::string_view ID) { return Self.template Get<TVar>(Self.Find(CStrID(ID))); },
+		[](const T& Self, std::string_view ID, TPass Dflt) { return Self.template Get<TVar>(Self.Find(CStrID(ID)), Dflt); }));
 }
 //---------------------------------------------------------------------
 
@@ -104,7 +104,7 @@ sol::usertype<T> RegisterVarStorage(sol::state& State, std::string_view Key)
 				}
 				else
 				{
-					if constexpr (T::Supports<double>())
+					if constexpr (T::template Supports<double>())
 					{
 						if (Self.TrySet(Key, Value.as<double>())) return;
 					}

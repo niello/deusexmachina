@@ -1,4 +1,5 @@
 #include <Logging.h>
+#include <Utils.h>
 #include <vector>
 
 template<class TEffectMeta>

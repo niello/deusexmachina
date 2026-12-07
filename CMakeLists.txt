@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.8.2) # source_group TREE
+cmake_minimum_required(VERSION 3.12) # cxx_std_20
 #cmake_policy(SET CMP0048 NEW)
 project(deusexmachina) # VERSION 0.1.0)
 
@@ -109,6 +109,7 @@ include(CMake/DEMLow.cmake)
 source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/DEM/Low/src" FILES ${DEM_L1_LOW_HEADERS} ${DEM_L1_LOW_SOURCES})
 add_library(DEMLow ${DEM_L1_LOW_HEADERS} ${DEM_L1_LOW_SOURCES})
 target_include_directories(DEMLow PUBLIC DEM/Low/src)
+target_compile_features(DEMLow PUBLIC cxx_std_20)
 target_link_libraries(DEMLow PUBLIC ${DEM_DEPS_TARGETS_TO_LINK})
 target_compile_definitions(DEMLow PUBLIC "$<IF:$<BOOL:${DEM_RENDER_DEBUG}>,DEM_RENDER_DEBUG=1,DEM_RENDER_DEBUG=0>")
 target_compile_options(DEMLow INTERFACE ${DEM_CPU_ARCH_FLAGS})
@@ -178,7 +179,6 @@ foreach(_TARGET_NAME IN LISTS DEM_TARGETS)
 		LIBRARY_OUTPUT_DIRECTORY ${DEM_LIB_DIR}
 		RUNTIME_OUTPUT_DIRECTORY ${DEM_BIN_DIR}
 		DEBUG_POSTFIX "_d"
-		CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON
 	)
 
 	foreach(_CONFIG IN LISTS CMAKE_CONFIGURATION_TYPES)

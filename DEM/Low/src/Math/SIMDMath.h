@@ -292,9 +292,3 @@ RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL operator =
 	return rtm::mask_all_true(rtm::vector_equal(v0, v1));
 }
 //---------------------------------------------------------------------
-
-RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL operator !=(rtm::vector4f_arg0 v0, rtm::vector4f_arg1 v1) noexcept
-{
-	return !rtm::mask_all_true(rtm::vector_equal(v0, v1));
-}
-//---------------------------------------------------------------------

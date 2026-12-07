@@ -55,9 +55,8 @@ ENGINE_OPTIONS = {
 		"values": ON_OFF,
 		"default": "OFF",
 		"column": 1,
-		"min_vs": (16, 9),
 		"tip": "Catches memory errors at runtime by building everything with /fsanitize=address.\n"
-		       "Makes the game much slower. Needs Visual Studio 2019 16.9 or newer.",
+		       "Makes the game much slower.",
 	},
 }
 TOOLS_OPTIONS = {
@@ -106,7 +105,8 @@ def run_json(cmd):
 # Another IDE or build tool needs a class with the same members as VisualStudio, added to Environment.
 class VisualStudio:
 	ide = "Visual Studio"
-	YEARS = {18: "2026", 17: "2022", 16: "2019", 15: "2017"}
+	YEARS = {18: "2026", 17: "2022", 16: "2019"}
+	CXX20_MIN_VERSIONS = {16: (16, 11)}
 	PLATFORMS = {"x64": "x64", "x86": "Win32"}
 
 	def __init__(self, major, version=None, name=None, bundled_cmake=None):
@@ -115,7 +115,9 @@ class VisualStudio:
 		self.cmake_generator = "Visual Studio {} {}".format(major, year)
 		self.installed = version is not None
 		self.version = version or (major,)
-		self.label = name or "Visual Studio {}{}".format(year, "" if version else " (not detected)")
+		min_version = self.CXX20_MIN_VERSIONS.get(major)
+		missing = " ({} or newer not detected)".format(".".join(map(str, min_version))) if min_version else " (not detected)"
+		self.label = name or "Visual Studio {}{}".format(year, "" if version else missing)
 		self.bundled_cmake = bundled_cmake
 
 	@classmethod
@@ -127,7 +129,8 @@ class VisualStudio:
 		for inst in run_json([vswhere, "-all", "-prerelease", "-products", "*", "-format", "json", "-utf8",
 		                      "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64"]) or []:
 			version = tuple(int(p) for p in inst.get("installationVersion", "").split(".") if p.isdigit())
-			if version and version[0] in cls.YEARS and (version[0] not in found or version > found[version[0]].version):
+			if (version and version[0] in cls.YEARS and version >= cls.CXX20_MIN_VERSIONS.get(version[0], ())
+			    and (version[0] not in found or version > found[version[0]].version)):
 				cmake = os.path.join(inst.get("installationPath", ""), "Common7", "IDE", "CommonExtensions", "Microsoft",
 				                     "CMake", "CMake", "bin", "cmake.exe")
 				found[version[0]] = cls(version[0], version, inst.get("displayName"), cmake)

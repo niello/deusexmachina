@@ -26,7 +26,7 @@ public:
 		if (auto Handle = _Vars.Find(std::string(In.substr(1, In.size() - 2))))
 		{
 			//!!!TODO: need to implement CVarStorage::Visit with return value, like std::visit!
-			_Vars.Visit(Handle, [&Out](auto&& SubValue) { Out.Append(StringUtils::ToString(SubValue)); });
+			_Vars.Visit(Handle, [&Out](auto&& SubValue) { using StringUtils::ToString; Out.Append(ToString(SubValue)); });
 			return true;
 		}
 

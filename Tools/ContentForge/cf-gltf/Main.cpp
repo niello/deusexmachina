@@ -320,7 +320,7 @@ public:
 
 	std::shared_ptr<std::istream> GetInputStream(const std::string& FileName) const override
 	{
-		auto StreamPath = _BasePath / fs::u8path(FileName);
+		auto StreamPath = _BasePath / std::u8string(FileName.cbegin(), FileName.cend());
 		auto Stream = std::make_shared<std::ifstream>(StreamPath, std::ios_base::binary);
 		return (Stream && *Stream) ? Stream : nullptr;
 	}
@@ -456,7 +456,8 @@ public:
 
 		auto StreamReader = std::make_unique<CStreamReader>(Ctx.SrcFolder);
 
-		const auto SrcFileName = Task.SrcFilePath.filename().u8string();
+		const auto SrcFileNameU8 = Task.SrcFilePath.filename().u8string();
+		const std::string SrcFileName(SrcFileNameU8.cbegin(), SrcFileNameU8.cend());
 		auto gltfStream = StreamReader->GetInputStream(SrcFileName);
 
 		std::string Manifest;

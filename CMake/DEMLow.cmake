@@ -52,6 +52,7 @@ set(DEM_L1_LOW_HEADERS
 	DEM/Low/src/Data/Data.h
 	DEM/Low/src/Data/DataArray.h
 	DEM/Low/src/Data/DataScheme.h
+	DEM/Low/src/Data/DataVisit.h
 	DEM/Low/src/Data/DynamicEnum.h
 	DEM/Low/src/Data/Enum.h
 	DEM/Low/src/Data/FixedArray.h

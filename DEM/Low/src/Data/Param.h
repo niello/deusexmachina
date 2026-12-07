@@ -41,7 +41,6 @@ public:
 
 	inline CParam&				operator =(const CParam& Src) { Clone(Src); return *this; }
 	//inline bool				operator ==(const CParam& Other) const { return Name == Other.Name && Value == Other.Value; }
-	//inline bool				operator !=(const CParam& Other) const { return !(*this == Other); }
 };
 
 };

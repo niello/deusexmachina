@@ -166,14 +166,9 @@ public:
     }
 
     //-- operators --------------------------------------------------
-    bool operator== (const nEulerAngles& e)
+    bool operator== (const nEulerAngles& e) const
     {
         return ((x == e.x) && (y == e.y) && (z == e.z)) ? true : false;
-    }
-
-    bool operator!= (const nEulerAngles& e)
-    {
-        return ((x != e.x) || (y != e.y) || (z != e.z)) ? true : false;
     }
 };
 //------------------------------------------------------------------------------

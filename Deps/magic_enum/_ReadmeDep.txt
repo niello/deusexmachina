@@ -8,8 +8,12 @@ License:
 MIT
 
 Current version used:
-0.9.7+
-https://github.com/Neargye/magic_enum/commit/83ab7f4f578bd00e1026a7cd9f7baa4f1a62cbeb
+0.10.0
+https://github.com/Neargye/magic_enum/releases/tag/v0.10.0
+
+Modifications:
+None
+Only include/magic_enum and LICENSE are taken from the distribution
 
 Purpose in DEM:
 Enum reflection

@@ -3,6 +3,9 @@
 #include <Data/Ptr.h>
 #include <Data/StringUtils.h>
 #include <Data/Metadata.h>
+#include <Data/Enum.h>
+#include <Events/Signal.h>
+#include <Data/ParamsUtils.h> // CParams::ToString
 
 // Wrapper for Sol header with template overrides required for DEM Low layer
 
@@ -57,11 +60,11 @@ void RegisterSignalType(sol::state& State)
 	State.new_usertype<TSignal>(sol::detail::demangle<TSignal>()
 		, "Subscribe", sol::overload(
 			// NB: use lambda overloads to mitigate indefinitely long holding of temporary connection variable in Lua
-			&TSignal::Subscribe<sol::function>
+			&TSignal::template Subscribe<sol::function>
 			, [](TSignal& Self, Events::CConnection& Conn, const sol::function& Fn) { Conn = Self.Subscribe(Fn); }
 			, [](TSignal& Self, std::vector<Events::CConnection>& Conn, const sol::function& Fn) { Conn.push_back(Self.Subscribe(Fn)); }
 		)
-		, "SubscribeAndForget", &TSignal::SubscribeAndForget<sol::function>
+		, "SubscribeAndForget", &TSignal::template SubscribeAndForget<sol::function>
 		, "UnsubscribeAll", &TSignal::UnsubscribeAll
 		, "Empty", &TSignal::Empty
 	);
@@ -73,18 +76,19 @@ void RegisterStringOperations(sol::usertype<T>& UserType)
 {
 	// TODO: need a trait for the matching overload type or address to bind ToString directly!
 	// Now casting fails because some overloads accept T and others accept const T&.
-	UserType.set(sol::meta_function::to_string, [](const T& Value) { return StringUtils::ToString(Value); });
+	UserType.set(sol::meta_function::to_string, [](const T& Value) { using StringUtils::ToString; return ToString(Value); });
 
 	UserType.set(sol::meta_function::concatenation, sol::overload(
 		[](std::string_view a, const T& b)
 		{
+			using StringUtils::ToString;
 			// TODO: ToString version with the Out param would help here!
-			std::string bStr = StringUtils::ToString(b);
+			std::string bStr = ToString(b);
 			std::string Result;
 			Result.reserve(a.size() + bStr.size());
 			return Result.append(a).append(bStr);
 		},
-		[](const T& a, std::string_view b) { return StringUtils::ToString(a).append(b); }));
+		[](const T& a, std::string_view b) { using StringUtils::ToString; return ToString(a).append(b); }));
 }
 //---------------------------------------------------------------------
 

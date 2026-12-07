@@ -6,7 +6,7 @@
 
 #define INVALID_TYPE_ID (-1)
 
-#define DECLARE_TYPE(T, ID)					namespace Data { template<> class CTypeID<T> { public: enum { TypeID = ID }; enum { IsDeclared = true }; }; }
+#define DECLARE_TYPE(T, ID)					namespace Data { template<> class CTypeID<T> { public: enum { TypeID = ID }; static constexpr bool IsDeclared = true; }; }
 #define DEFINE_TYPE(T, DEFAULT)				static CTypeImpl<T> DataType_##T; const CType* CTypeImpl<T>::Type = &DataType_##T; const T CTypeImpl<T>::DefaultValue = DEFAULT;
 #define DEFINE_TYPE_EX(T, Name, DEFAULT)	static CTypeImpl<T> DataType_##Name; const CType* CTypeImpl<T>::Type = &DataType_##Name; const T CTypeImpl<T>::DefaultValue = DEFAULT;
 #define DATA_TYPE(T)						(Data::CType::GetType<T>())
@@ -16,6 +16,9 @@
 namespace Data
 {
 //if const void* Value <=> const void** pSrcObj ambiguity, use forex UPTR** instead of void**
+
+template<class T> class CTypeID;
+template<class T> class CTypeImpl;
 
 class CType
 {
@@ -50,7 +53,7 @@ class CTypeID
 public:
 
 	enum { TypeID = INVALID_TYPE_ID }; //???use fourcc?
-	enum { IsDeclared = false };
+	static constexpr bool IsDeclared = false;
 	//can store debug type name here
 };
 

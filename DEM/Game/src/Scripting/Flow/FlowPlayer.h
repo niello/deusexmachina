@@ -1,5 +1,5 @@
 #pragma once
-#include <Scripting/Flow/FlowCommon.h>
+#include <Scripting/Flow/FlowAsset.h>
 #include <Core/RTTIBaseClass.h>
 #include <Events/Signal.h>
 #include <Math/WELL512.h>

@@ -270,7 +270,7 @@ bool OpenConnection(const char* pURI)
 	// PRAGMA threads = N; - for worker threads
 	// The same as sqlite3_limit, see https://www.sqlite.org/c3ref/limit.html
 
-	constexpr char* pSQLPragmas = "\
+	constexpr const char* pSQLPragmas = "\
 PRAGMA encoding = \"UTF-8\";\
 PRAGMA journal_mode=MEMORY;\
 PRAGMA cache_size=2048;\
@@ -378,7 +378,7 @@ bool FindShaderRecord(CShaderRecord& InOut)
 	Params.emplace_back(CStrID("Entry"), InOut.EntryPoint);
 
 	// Find all shaders for the given set of known params
-	constexpr char* pSQLSelect =
+	constexpr const char* pSQLSelect =
 		"SELECT ID, CompilerVersion, CompilerFlags, SrcModifyTimestamp, SrcSize, SrcCRC, BinaryFileID, InputSigFileID "
 		"FROM Shaders "
 		"WHERE SrcPath=:Path AND ShaderType=:Type AND Target=:Target AND ConfigName=:Config AND EntryPoint=:Entry";
@@ -475,7 +475,7 @@ bool WriteShaderRecord(CShaderRecord& InOut)
 	if (!ID)
 	{
 		// We have no ID, insert a new line
-		constexpr char* pSQLInsert =
+		constexpr const char* pSQLInsert =
 			"INSERT INTO Shaders "
 			"   (ShaderType, Target, ConfigName, EntryPoint, CompilerVersion, CompilerFlags, SrcPath, SrcModifyTimestamp, SrcSize, SrcCRC, BinaryFileID, InputSigFileID) "
 			"VALUES "
@@ -490,7 +490,7 @@ bool WriteShaderRecord(CShaderRecord& InOut)
 		// We have ID, update existing row
 		Params.emplace_back(CStrID("ID"), static_cast<int>(ID));
 
-		constexpr char* pSQLUpdate =
+		constexpr const char* pSQLUpdate =
 			"UPDATE Shaders SET "
 			"	ShaderType=:ShaderType, "
 			"	Target=:Target, "

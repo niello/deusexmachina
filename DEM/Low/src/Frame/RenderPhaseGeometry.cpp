@@ -31,7 +31,8 @@ bool CRenderPhaseGeometry::Render(CView& View)
 	{
 		auto pTarget = View.GetRenderTarget(_RenderTargetIDs[i]);
 		pGPU->SetRenderTarget(i, pTarget);
-		pGPU->SetViewport(i, &Render::GetRenderTargetViewport(pTarget->GetDesc()));
+		const auto Viewport = Render::GetRenderTargetViewport(pTarget->GetDesc());
+		pGPU->SetViewport(i, &Viewport);
 	}
 
 	const UPTR MaxRTCount = pGPU->GetMaxMultipleRenderTargetCount();
@@ -40,7 +41,10 @@ bool CRenderPhaseGeometry::Render(CView& View)
 
 	auto pDepthStencliBuffer = View.GetDepthStencilBuffer(_DepthStencilID);
 	if (pDepthStencliBuffer && !RenderTargetCount)
-		pGPU->SetViewport(0, &Render::GetRenderTargetViewport(pDepthStencliBuffer->GetDesc()));
+	{
+		const auto Viewport = Render::GetRenderTargetViewport(pDepthStencliBuffer->GetDesc());
+		pGPU->SetViewport(0, &Viewport);
+	}
 	pGPU->SetDepthStencilBuffer(pDepthStencliBuffer);
 
 	// Render objects from queues

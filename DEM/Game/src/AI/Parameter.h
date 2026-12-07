@@ -1,5 +1,6 @@
 #pragma once
 #include <AI/Blackboard.h>
+#include <Data/DataVisit.h>
 
 // An AI agent's parameter that can be set directly or read from a blackboard key
 // CParameter   - a simple mandatory (non-optional) strictly typed parameter. Has better memory footprint for sizeof(BBKey) == sizeof(T) cases.

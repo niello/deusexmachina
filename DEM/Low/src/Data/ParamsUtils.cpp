@@ -103,11 +103,11 @@ bool SaveParamsToPRM(const char* pFileName, const Data::CParams& Params)
 
 }
 
-namespace StringUtils
+namespace Data
 {
 
 // TODO: need to improve API for writing into memory (string)! Use std::string as a dest buffer directly?!
-std::string ToString(const Data::CParams& Value)
+std::string ToString(const CParams& Value)
 {
 	std::string Result;
 	IO::CMemStream Stream;

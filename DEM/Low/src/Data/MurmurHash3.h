@@ -20,9 +20,7 @@
 #else
 	#include <stdint.h>
 #endif
-#if __cplusplus >= 202002L
 #include <bit>
-#endif
 
 #if defined(_MSC_VER)
 	#define FORCE_INLINE    __forceinline
@@ -35,17 +33,6 @@
 
 	#define BIG_CONSTANT(x) (x##LLU)
 #endif // !defined(_MSC_VER)
-
-// rotl
-#if __cplusplus >= 202002L
-	#define ROTL32(x,y) std::rotl(x,y)
-	#define ROTL64(x,y) std::rotl(x,y)
-#else
-	constexpr uint32_t rotl32(uint32_t x, int8_t r) { return (x << r) | (x >> (32 - r)); }
-	constexpr uint64_t rotl64(uint64_t x, int8_t r) { return (x << r) | (x >> (64 - r)); }
-	#define ROTL32(x,y) rotl32(x,y)
-	#define ROTL64(x,y) rotl64(x,y)
-#endif
 
 //-----------------------------------------------------------------------------
 // Block read - if your platform needs to do endian-swapping or can only
@@ -114,11 +101,11 @@ constexpr void MurmurHash3_x86_32(const char* key, int len, uint32_t seed, uint3
 		uint32_t k1 = getblock32(blocks, 4 * i);
 
 		k1 *= c1;
-		k1 = ROTL32(k1, 15);
+		k1 = std::rotl(k1, 15);
 		k1 *= c2;
 
 		h1 ^= k1;
-		h1 = ROTL32(h1, 13);
+		h1 = std::rotl(h1, 13);
 		h1 = h1 * 5 + 0xe6546b64;
 	}
 
@@ -134,7 +121,7 @@ constexpr void MurmurHash3_x86_32(const char* key, int len, uint32_t seed, uint3
 		case 3: k1 ^= static_cast<uint8_t>(tail[2]) << 16;
 		case 2: k1 ^= static_cast<uint8_t>(tail[1]) << 8;
 		case 1: k1 ^= static_cast<uint8_t>(tail[0]);
-			k1 *= c1; k1 = ROTL32(k1, 15); k1 *= c2; h1 ^= k1;
+			k1 *= c1; k1 = std::rotl(k1, 15); k1 *= c2; h1 ^= k1;
 	};
 
 	//----------
@@ -176,21 +163,21 @@ constexpr void MurmurHash3_x86_128(const char* key, const int len, uint32_t seed
 		uint32_t k3 = getblock32(blocks, i * 4 + 2);
 		uint32_t k4 = getblock32(blocks, i * 4 + 3);
 
-		k1 *= c1; k1 = ROTL32(k1, 15); k1 *= c2; h1 ^= k1;
+		k1 *= c1; k1 = std::rotl(k1, 15); k1 *= c2; h1 ^= k1;
 
-		h1 = ROTL32(h1, 19); h1 += h2; h1 = h1 * 5 + 0x561ccd1b;
+		h1 = std::rotl(h1, 19); h1 += h2; h1 = h1 * 5 + 0x561ccd1b;
 
-		k2 *= c2; k2 = ROTL32(k2, 16); k2 *= c3; h2 ^= k2;
+		k2 *= c2; k2 = std::rotl(k2, 16); k2 *= c3; h2 ^= k2;
 
-		h2 = ROTL32(h2, 17); h2 += h3; h2 = h2 * 5 + 0x0bcaa747;
+		h2 = std::rotl(h2, 17); h2 += h3; h2 = h2 * 5 + 0x0bcaa747;
 
-		k3 *= c3; k3 = ROTL32(k3, 17); k3 *= c4; h3 ^= k3;
+		k3 *= c3; k3 = std::rotl(k3, 17); k3 *= c4; h3 ^= k3;
 
-		h3 = ROTL32(h3, 15); h3 += h4; h3 = h3 * 5 + 0x96cd1c35;
+		h3 = std::rotl(h3, 15); h3 += h4; h3 = h3 * 5 + 0x96cd1c35;
 
-		k4 *= c4; k4 = ROTL32(k4, 18); k4 *= c1; h4 ^= k4;
+		k4 *= c4; k4 = std::rotl(k4, 18); k4 *= c1; h4 ^= k4;
 
-		h4 = ROTL32(h4, 13); h4 += h1; h4 = h4 * 5 + 0x32ac3b17;
+		h4 = std::rotl(h4, 13); h4 += h1; h4 = h4 * 5 + 0x32ac3b17;
 	}
 
 	//----------
@@ -208,25 +195,25 @@ constexpr void MurmurHash3_x86_128(const char* key, const int len, uint32_t seed
 		case 15: k4 ^= tail[14] << 16;
 		case 14: k4 ^= tail[13] << 8;
 		case 13: k4 ^= tail[12] << 0;
-			k4 *= c4; k4 = ROTL32(k4, 18); k4 *= c1; h4 ^= k4;
+			k4 *= c4; k4 = std::rotl(k4, 18); k4 *= c1; h4 ^= k4;
 
 		case 12: k3 ^= tail[11] << 24;
 		case 11: k3 ^= tail[10] << 16;
 		case 10: k3 ^= tail[9] << 8;
 		case  9: k3 ^= tail[8] << 0;
-			k3 *= c3; k3 = ROTL32(k3, 17); k3 *= c4; h3 ^= k3;
+			k3 *= c3; k3 = std::rotl(k3, 17); k3 *= c4; h3 ^= k3;
 
 		case  8: k2 ^= tail[7] << 24;
 		case  7: k2 ^= tail[6] << 16;
 		case  6: k2 ^= tail[5] << 8;
 		case  5: k2 ^= tail[4] << 0;
-			k2 *= c2; k2 = ROTL32(k2, 16); k2 *= c3; h2 ^= k2;
+			k2 *= c2; k2 = std::rotl(k2, 16); k2 *= c3; h2 ^= k2;
 
 		case  4: k1 ^= tail[3] << 24;
 		case  3: k1 ^= tail[2] << 16;
 		case  2: k1 ^= tail[1] << 8;
 		case  1: k1 ^= tail[0] << 0;
-			k1 *= c1; k1 = ROTL32(k1, 15); k1 *= c2; h1 ^= k1;
+			k1 *= c1; k1 = std::rotl(k1, 15); k1 *= c2; h1 ^= k1;
 	};
 
 	//----------
@@ -274,13 +261,13 @@ constexpr void MurmurHash3_x64_128(const char* key, const int len, const uint32_
 		uint64_t k1 = getblock64(blocks, i * 2 + 0);
 		uint64_t k2 = getblock64(blocks, i * 2 + 1);
 
-		k1 *= c1; k1 = ROTL64(k1, 31); k1 *= c2; h1 ^= k1;
+		k1 *= c1; k1 = std::rotl(k1, 31); k1 *= c2; h1 ^= k1;
 
-		h1 = ROTL64(h1, 27); h1 += h2; h1 = h1 * 5 + 0x52dce729;
+		h1 = std::rotl(h1, 27); h1 += h2; h1 = h1 * 5 + 0x52dce729;
 
-		k2 *= c2; k2 = ROTL64(k2, 33); k2 *= c1; h2 ^= k2;
+		k2 *= c2; k2 = std::rotl(k2, 33); k2 *= c1; h2 ^= k2;
 
-		h2 = ROTL64(h2, 31); h2 += h1; h2 = h2 * 5 + 0x38495ab5;
+		h2 = std::rotl(h2, 31); h2 += h1; h2 = h2 * 5 + 0x38495ab5;
 	}
 
 	//----------
@@ -300,7 +287,7 @@ constexpr void MurmurHash3_x64_128(const char* key, const int len, const uint32_
 		case 11: k2 ^= ((uint64_t)tail[10]) << 16;
 		case 10: k2 ^= ((uint64_t)tail[9]) << 8;
 		case  9: k2 ^= ((uint64_t)tail[8]) << 0;
-			k2 *= c2; k2 = ROTL64(k2, 33); k2 *= c1; h2 ^= k2;
+			k2 *= c2; k2 = std::rotl(k2, 33); k2 *= c1; h2 ^= k2;
 
 		case  8: k1 ^= ((uint64_t)tail[7]) << 56;
 		case  7: k1 ^= ((uint64_t)tail[6]) << 48;
@@ -310,7 +297,7 @@ constexpr void MurmurHash3_x64_128(const char* key, const int len, const uint32_
 		case  3: k1 ^= ((uint64_t)tail[2]) << 16;
 		case  2: k1 ^= ((uint64_t)tail[1]) << 8;
 		case  1: k1 ^= ((uint64_t)tail[0]) << 0;
-			k1 *= c1; k1 = ROTL64(k1, 31); k1 *= c2; h1 ^= k1;
+			k1 *= c1; k1 = std::rotl(k1, 31); k1 *= c2; h1 ^= k1;
 	};
 
 	//----------

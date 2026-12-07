@@ -1,6 +1,7 @@
 #pragma once
 #include <Data/StringUtils.h>
 #include <magic_enum/magic_enum_format.hpp>
+#include <magic_enum/magic_enum_bitwise.hpp>
 
 // Enum manipulation utilities
 
@@ -59,7 +60,6 @@ public:
 	explicit constexpr operator TMask() const noexcept { return _Mask; }
 
 	constexpr bool operator ==(CEnumMask Other) const noexcept { return _Mask == Other._Mask; }
-	constexpr bool operator !=(CEnumMask Other) const noexcept { return _Mask != Other._Mask; }
 
 	constexpr CEnumMask& operator |=(T Flag) noexcept { Add(Flag); return *this; }
 	constexpr CEnumMask& operator |=(CEnumMask Other) noexcept { _Mask |= Other._Mask; return *this; }
@@ -125,16 +125,6 @@ CEnumMask<T> EnumMaskFromString(std::string_view Value)
 }
 //---------------------------------------------------------------------
 
-namespace StringUtils
-{
-
-template <typename T, typename std::enable_if_t<std::is_enum_v<std::decay_t<T>>>* = nullptr>
-inline std::string ToString(T Value)
-{
-	return magic_enum::detail::format_as<T>(Value);
-}
-//---------------------------------------------------------------------
-
 template <typename T, typename std::enable_if_t<std::is_enum_v<T>>* = nullptr>
 inline std::string ToString(CEnumMask<T> Value)
 {
@@ -157,6 +147,17 @@ inline std::string ToString(CEnumMask<T> Value)
 	}
 
 	return Result;
+}
+//---------------------------------------------------------------------
+
+namespace StringUtils
+{
+using ::ToString;
+
+template <typename T, typename std::enable_if_t<std::is_enum_v<std::decay_t<T>>>* = nullptr>
+inline std::string ToString(T Value)
+{
+	return magic_enum::detail::format_enum<T>(Value);
 }
 //---------------------------------------------------------------------
 

@@ -25,7 +25,6 @@ public:
 
 	CFourCC&	operator =(const CFourCC& Other) { Code = Other.Code; return *this; }
 	bool		operator ==(const CFourCC& Other) const { return Code == Other.Code; }
-	bool		operator !=(const CFourCC& Other) const { return Code != Other.Code; }
 	bool		operator <(const CFourCC& Other) const { return Code < Other.Code; }
 	bool		operator >(const CFourCC& Other) const { return Code > Other.Code; }
 	bool		operator <=(const CFourCC& Other) const { return Code <= Other.Code; }

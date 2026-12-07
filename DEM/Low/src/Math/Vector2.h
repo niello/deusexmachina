@@ -51,8 +51,7 @@ public:
 	void operator -=(const vector2& v0) { x -= v0.x; y -= v0.y; }
 	void operator *=(const float s) { x *= s; y *= s; }
 	void operator /=(float s) { s = 1.f / s; x *= s; y *= s; }
-	bool operator ==(const vector2& rhs) { return x == rhs.x && y == rhs.y; }
-	bool operator !=(const vector2& rhs) { return x != rhs.x || y != rhs.y; }
+	bool operator ==(const vector2& rhs) const { return x == rhs.x && y == rhs.y; }
 };
 //---------------------------------------------------------------------
 

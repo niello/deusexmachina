@@ -49,7 +49,6 @@ public:
 		CIterator(const CIterator& Other): pNode(Other.pNode) {}
 
 		bool				operator ==(const CIterator& Other) const { return pNode == Other.pNode; }
-		bool				operator !=(const CIterator& Other) const { return pNode != Other.pNode; }
 		const CIterator&	operator =(const CIterator& Other) { pNode = Other.pNode; return *this; }
 		const CIterator&	operator ++() { n_assert_dbg(pNode); pNode = pNode->pNext; return *this; }
 		CIterator			operator ++(int);

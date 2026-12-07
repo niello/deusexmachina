@@ -58,9 +58,7 @@ public:
     /// inplace scalar div
     void operator /=(float s);
     /// true if all elements are equal
-    bool operator ==(const vector4& v0);
-    /// true if any of the elements is not equal
-    bool operator !=(const vector4& v0);
+    bool operator ==(const vector4& v0) const;
     /// vector3 assignment operator (w set to 1.0f)
     vector4& operator=(const vector3& v);
     /// fuzzy compare
@@ -218,26 +216,9 @@ vector4::operator /=(float s)
 */
 inline
 bool
-vector4::operator ==(const vector4& rhs)
+vector4::operator ==(const vector4& rhs) const
 {
     if ((this->x == rhs.x) && (this->y == rhs.y) && (this->z == rhs.z) && (this->w == rhs.w))
-    {
-        return true;
-    }
-    else
-    {
-        return false;
-    }
-}
-
-//------------------------------------------------------------------------------
-/**
-*/
-inline
-bool
-vector4::operator !=(const vector4& rhs)
-{
-    if ((this->x != rhs.x) || (this->y != rhs.y) || (this->z != rhs.z) || (this->w != rhs.w))
     {
         return true;
     }

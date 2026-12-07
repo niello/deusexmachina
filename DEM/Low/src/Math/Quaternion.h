@@ -51,7 +51,6 @@ public:
 	static quaternion	Mul(const quaternion& q0, const quaternion& q1);
 
 	bool				operator ==(const quaternion& q) const { return x == q.x && y == q.y && z == q.z && w == q.w; }
-	bool				operator !=(const quaternion& q) const { return x != q.x || y != q.y || z != q.z || w != q.w; }
 
 	const quaternion&	operator +=(const quaternion& q) { x += q.x; y += q.y; z += q.z; w += q.w; return *this; }
 	const quaternion&	operator -=(const quaternion& q) { x -= q.x; y -= q.y; z -= q.z; w -= q.w; return *this; }

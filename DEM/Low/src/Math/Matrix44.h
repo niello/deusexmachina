@@ -99,8 +99,6 @@ public:
     void operator *= (const matrix44& m1);
 	/// comparison
 	bool operator ==(const matrix44& Other) const { return !memcmp(m, Other.m, sizeof(m)); }
-	/// comparison
-	bool operator !=(const matrix44& Other) const { return !!memcmp(m, Other.m, sizeof(m)); }
     /// multiply source vector into target vector, eliminates tmp vector
     void mult(const vector4& src, vector4& dst) const;
     /// multiply source vector into target vector, eliminates tmp vector

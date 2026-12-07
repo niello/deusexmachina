@@ -761,7 +761,7 @@ PDisplayDriver CD3D11GPUDriver::GetSwapChainDisplay(UPTR SwapChainID) const
 	// Windowed swap chain has no dedicated display, return the one
 	// that contains the most part of the swap chain window
 	IDXGIOutput* pOutput = nullptr;
-	if (FAILED(SC.pSwapChain->GetContainingOutput(&pOutput))) FAIL;
+	if (FAILED(SC.pSwapChain->GetContainingOutput(&pOutput))) return nullptr;
 	auto Display = _DriverFactory->CreateDisplayDriver(pOutput);
 	if (!Display) pOutput->Release();
 	return Display;
@@ -2472,15 +2472,15 @@ PRenderTarget CD3D11GPUDriver::CreateRenderTarget(const CRenderTargetDesc& Desc)
 PDepthStencilBuffer CD3D11GPUDriver::CreateDepthStencilBuffer(const CRenderTargetDesc& Desc)
 {
 	DXGI_FORMAT DSVFmt = CD3D11DriverFactory::PixelFormatToDXGIFormat(Desc.Format);
-	if (DSVFmt == DXGI_FORMAT_UNKNOWN) FAIL;
+	if (DSVFmt == DXGI_FORMAT_UNKNOWN) return nullptr;
 
 	DXGI_FORMAT RsrcFmt, SRVFmt;
 	if (Desc.UseAsShaderInput)
 	{
 		RsrcFmt = CD3D11DriverFactory::GetCorrespondingFormat(DSVFmt, FmtType_Typeless);
-		if (RsrcFmt == DXGI_FORMAT_UNKNOWN) FAIL;
+		if (RsrcFmt == DXGI_FORMAT_UNKNOWN) return nullptr;
 		SRVFmt = CD3D11DriverFactory::GetCorrespondingFormat(RsrcFmt, FmtType_Float, false);
-		if (SRVFmt == DXGI_FORMAT_UNKNOWN) FAIL;
+		if (SRVFmt == DXGI_FORMAT_UNKNOWN) return nullptr;
 	}
 	else RsrcFmt = DSVFmt;
 

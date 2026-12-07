@@ -92,11 +92,11 @@ match:
 
 bool ToBool(const char* pStr)
 {
-	constexpr char* True[] = { "true", "1", "yes", "on" };
+	constexpr const char* True[] = { "true", "1", "yes", "on" };
 	for (auto* pBool : True)
 		if (!n_stricmp(pBool, pStr)) return true;
 
-	constexpr char* False[] = { "false", "0", "no", "off" };
+	constexpr const char* False[] = { "false", "0", "no", "off" };
 	for (auto* pBool : False)
 		if (!n_stricmp(pBool, pStr)) return false;
 

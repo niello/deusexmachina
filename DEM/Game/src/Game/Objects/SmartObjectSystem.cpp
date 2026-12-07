@@ -28,7 +28,7 @@ static void RunTimelineTask(CGameWorld& World, HEntity EntityID, Anim::CTimeline
 }
 //---------------------------------------------------------------------
 
-static void CallStateChangeScript(sol::function& Script, HEntity EntityID, CStrID CurrState, CStrID NextState)
+static void CallStateChangeScript(const sol::function& Script, HEntity EntityID, CStrID CurrState, CStrID NextState)
 {
 	if (Script.valid())
 	{

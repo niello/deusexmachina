@@ -114,6 +114,13 @@ inline std::string& TrimTrailingDecimalZeros(std::string& Str)
 }
 //---------------------------------------------------------------------
 
+inline std::string TrimTrailingDecimalZeros(std::string&& Str)
+{
+	TrimTrailingDecimalZeros(Str);
+	return std::move(Str);
+}
+//---------------------------------------------------------------------
+
 // *** ToString overloads ***
 // TODO: use {fmt}
 

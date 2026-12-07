@@ -13,6 +13,9 @@ CInputTranslator::CInputTranslator(CStrID UserID)
 }
 //---------------------------------------------------------------------
 
+CInputTranslator::~CInputTranslator() = default;
+//---------------------------------------------------------------------
+
 void CInputTranslator::Clear()
 {
 	_Contexts.clear();

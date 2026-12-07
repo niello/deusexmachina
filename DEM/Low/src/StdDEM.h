@@ -231,5 +231,4 @@ struct CRational
 	double	GetDouble() const { return Denominator ? (double)Numerator / (double)Denominator : 0.0; }
 
 	bool operator ==(const CRational& Other) const { return Numerator == Other.Numerator && Denominator == Other.Denominator; }
-	bool operator !=(const CRational& Other) const { return Numerator != Other.Numerator || Denominator != Other.Denominator; }
 };

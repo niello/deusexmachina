@@ -209,7 +209,7 @@ std::unique_ptr<Extension> KHR::Lights::DeserializeLightsPunctual(const std::str
 	Lights::LightsPunctual lights;
 
     auto doc = RapidJsonUtils::CreateDocumentFromString(json);
-    const rapidjson::Value lightsObj = doc.GetObject();
+    const rapidjson::Value lightsObj(doc.GetObject());
 
 	auto lightsIt = lightsObj.FindMember("lights");
 	if (lightsIt != lightsObj.MemberEnd() && lightsIt->value.IsArray())
@@ -324,7 +324,7 @@ std::unique_ptr<Extension> KHR::Lights::DeserializeNodeLightPunctual(const std::
 	NodeLightPunctual light;
 
 	auto doc = RapidJsonUtils::CreateDocumentFromString(json);
-	const rapidjson::Value lightObj = doc.GetObject();
+	const rapidjson::Value lightObj(doc.GetObject());
 
 	auto it = lightObj.FindMember("light");
 	if (it != lightObj.MemberEnd())

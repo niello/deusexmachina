@@ -1,5 +1,6 @@
 #pragma once
-#include <StdDEM.h>
+#include <Render/Renderable.h>
+#include <Data/Algorithms.h>
 
 // A rendering queue is a set of renderables filtered and sorted according to certain rules.
 // Different filters and sortings are used for draw call and state change optimizations
@@ -7,7 +8,6 @@
 
 namespace Render
 {
-class IRenderable;
 
 // Make the whole queue polymorphic instead of sort key generation for better inlining in the Update() loop
 template<typename TKey, typename = std::enable_if_t<std::is_integral_v<TKey> && !std::is_signed_v<TKey>>>
@@ -74,6 +74,13 @@ class CRenderQueue : public CRenderQueueBaseT<TKey>
 {
 protected:
 
+	using CBase = CRenderQueueBaseT<TKey>;
+	using CBase::NO_KEY;
+	using CBase::_Queue;
+	using CBase::_ToRemove;
+	using CBase::_SortedSize;
+	using CBase::_FilterMask;
+
 	// All keys must be built here. A valid key equal to NO_KEY would make the record silently disappear from the queue.
 	static DEM_FORCE_INLINE TKey BuildKey(const IRenderable* pRenderable)
 	{
@@ -84,7 +91,7 @@ protected:
 
 public:
 
-	using CRenderQueueBaseT::CRenderQueueBaseT;
+	using CBase::CBase;
 
 	// Remember a key calculated from the not updated state, it will be equal to the key currently in a queue.
 	virtual void Remove(IRenderable* pRenderable) override

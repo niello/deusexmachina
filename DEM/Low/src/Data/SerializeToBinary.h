@@ -310,14 +310,14 @@ struct BinaryFormat
 		uint32_t Count;
 		Input >> Count;
 
-		if constexpr (std::is_same_v<std::vector<T::value_type>, T>) // Check that the collection is std vector
+		if constexpr (std::is_same_v<std::vector<typename T::value_type>, T>) // Check that the collection is std vector
 			Vector.resize(Count);
 		else
 			Vector.clear();
 
 		for (size_t i = 0; i < Count; ++i)
 		{
-			if constexpr (std::is_same_v<std::vector<T::value_type>, T>) // Check that the collection is std vector
+			if constexpr (std::is_same_v<std::vector<typename T::value_type>, T>) // Check that the collection is std vector
 			{
 				Deserialize(Input, Vector[i]);
 			}

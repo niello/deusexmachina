@@ -61,49 +61,14 @@ template<class T, class U> inline bool operator ==(Ptr<T> const& a, Ptr<U> const
 	return a.Get() == b.Get();
 }
 
-template<class T, class U> inline bool operator !=(Ptr<T> const& a, Ptr<U> const& b) noexcept
-{
-	return a.Get() != b.Get();
-}
-
 template<class T, class U> inline bool operator ==(Ptr<T> const& a, U* b) noexcept
 {
 	return a.Get() == b;
 }
 
-template<class T, class U> inline bool operator !=(Ptr<T> const& a, U* b) noexcept
-{
-	return a.Get() != b;
-}
-
-template<class T, class U> inline bool operator ==(T* a, Ptr<U> const& b) noexcept
-{
-	return a == b.Get();
-}
-
-template<class T, class U> inline bool operator !=(T* a, Ptr<U> const& b) noexcept
-{
-	return a != b.Get();
-}
-
 template<class T> inline bool operator ==(Ptr<T> const& p, std::nullptr_t) noexcept
 {
 	return p.Get() == 0;
-}
-
-template<class T> inline bool operator ==(std::nullptr_t, Ptr<T> const& p) noexcept
-{
-	return p.Get() == 0;
-}
-
-template<class T> inline bool operator !=(Ptr<T> const& p, std::nullptr_t) noexcept
-{
-	return p.Get() != 0;
-}
-
-template<class T> inline bool operator !=(std::nullptr_t, Ptr<T> const& p) noexcept
-{
-	return p.Get() != 0;
 }
 
 template<class T> inline bool operator <(Ptr<T> const& a, Ptr<T> const& b) noexcept

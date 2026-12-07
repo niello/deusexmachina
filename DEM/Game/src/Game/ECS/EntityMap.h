@@ -105,7 +105,6 @@ public:
 		T&   operator *() const { n_assert_dbg(_pRecord); return _pRecord->Value; }
 		T*   operator ->() const { return _pRecord ? &_pRecord->Value : nullptr; }
 		bool operator ==(const iterator Other) const { return _pRecord == Other._pRecord; }
-		bool operator !=(const iterator Other) const { return _pRecord != Other._pRecord; }
 
 		iterator operator ++(int) { auto Tmp = *this; ++(*this); return Tmp; }
 		iterator& operator ++()

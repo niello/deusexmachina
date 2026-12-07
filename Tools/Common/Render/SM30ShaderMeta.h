@@ -42,7 +42,6 @@ inline bool operator ==(const CSM30BufferMeta& a, const CSM30BufferMeta& b)
 	return a.SlotIndex == b.SlotIndex && a.UsedFloat4 == b.UsedFloat4 && a.UsedInt4 == b.UsedInt4 && a.UsedBool == b.UsedBool;
 }
 
-inline bool operator !=(const CSM30BufferMeta& a, const CSM30BufferMeta& b) { return !(a == b); }
 std::ostream& operator <<(std::ostream& Stream, const CSM30BufferMeta& Value);
 std::istream& operator >>(std::istream& Stream, CSM30BufferMeta& Value);
 
@@ -69,7 +68,6 @@ inline bool operator ==(const CSM30ConstMetaBase& a, const CSM30ConstMetaBase& b
 		a.Flags == b.Flags;
 }
 
-inline bool operator !=(const CSM30ConstMetaBase& a, const CSM30ConstMetaBase& b) { return !(a == b); }
 
 struct CSM30StructMeta
 {
@@ -103,7 +101,6 @@ inline bool operator ==(const CSM30RsrcMeta& a, const CSM30RsrcMeta& b)
 	return a.Register == b.Register;
 }
 
-inline bool operator !=(const CSM30RsrcMeta& a, const CSM30RsrcMeta& b) { return !(a == b); }
 std::ostream& operator <<(std::ostream& Stream, const CSM30RsrcMeta& Value);
 std::istream& operator >>(std::istream& Stream, CSM30RsrcMeta& Value);
 
@@ -121,7 +118,6 @@ inline bool operator ==(const CSM30SamplerMeta& a, const CSM30SamplerMeta& b)
 	return a.Type == b.Type && a.RegisterStart == b.RegisterStart && a.RegisterCount == b.RegisterCount;
 }
 
-inline bool operator !=(const CSM30SamplerMeta& a, const CSM30SamplerMeta& b) { return !(a == b); }
 std::ostream& operator <<(std::ostream& Stream, const CSM30SamplerMeta& Value);
 std::istream& operator >>(std::istream& Stream, CSM30SamplerMeta& Value);
 

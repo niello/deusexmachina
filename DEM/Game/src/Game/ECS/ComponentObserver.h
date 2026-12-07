@@ -81,7 +81,7 @@ public:
 		_Stopped.clear();
 	}
 
-	bool IsConnected() const { return OnAddConn[0].IsConnected(); }
+	bool IsConnected() const { return _OnAddConn[0].IsConnected(); }
 };
 
 }

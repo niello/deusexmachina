@@ -26,7 +26,6 @@ public:
 	void	GetRelativeXY(int XAbs, int YAbs, float& XRel, float& YRel) const;
 
 	bool	operator ==(const CDisplayMode& Other) const;
-	bool	operator !=(const CDisplayMode& Other) const { return !(*this == Other); }
 	bool	operator <(const CDisplayMode& Other) const;
 };
 

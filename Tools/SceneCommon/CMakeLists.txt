@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.8.2) # source_group TREE
+cmake_minimum_required(VERSION 3.12) # cxx_std_20
 project(DEM-Tools-SceneCommon)
 
 # Dependency: meshoptimizer
@@ -50,4 +50,3 @@ target_link_libraries(SceneCommon PRIVATE
 	debug "${CMAKE_CURRENT_SOURCE_DIR}/../../Deps/CEGUI/dependencies/lib/static/${DEM_TOOLS_ARCH_SUFFIX}/zlib_d.lib"
 	optimized "${CMAKE_CURRENT_SOURCE_DIR}/../../Deps/CEGUI/dependencies/lib/static/${DEM_TOOLS_ARCH_SUFFIX}/zlib.lib"
 )
-set_target_properties(SceneCommon PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON) # At least for std::filesystem

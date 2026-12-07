@@ -33,7 +33,6 @@ public:
 	int                 Compare(const void* pOtherData, UPTR OtherSize) const;
 
 	bool operator ==(const IBuffer& Other) const { return Compare(Other) != 0; }
-	bool operator !=(const IBuffer& Other) const { return Compare(Other) == 0; }
 	bool operator >(const IBuffer& Other) const { return Compare(Other) > 0; }
 	bool operator <(const IBuffer& Other) const { return Compare(Other) < 0; }
 	bool operator >=(const IBuffer& Other) const { return Compare(Other) >= 0; }

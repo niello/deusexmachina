@@ -1,5 +1,5 @@
 #pragma once
-#include <StdCfg.h>
+#include <Core/RTTI.h>
 #include <string>
 #include <unordered_map>
 
@@ -7,7 +7,6 @@
 
 namespace DEM::Core
 {
-class CRTTI;
 class CRTTIBaseClass;
 
 class CFactory

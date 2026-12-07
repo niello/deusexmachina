@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.8.2) # source_group TREE
+cmake_minimum_required(VERSION 3.12) # cxx_std_20
 project(ShaderCompiler)
 
 # We don't disable exceptions & RTTI in tools, because they aren't runtime.
@@ -17,4 +17,3 @@ if(WIN32)
 	target_compile_definitions(ShaderCompiler PUBLIC DEM_PLATFORM_WIN32=1) # Public because app uses headers. Exclude headers when not Win32!
 	target_link_libraries(ShaderCompiler PUBLIC d3dcompiler.lib dxguid.lib)
 endif()
-set_target_properties(ShaderCompiler PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON) # At least for std::filesystem

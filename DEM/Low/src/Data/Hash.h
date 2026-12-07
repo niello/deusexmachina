@@ -39,6 +39,13 @@ constexpr uint32_t Hash(const char* pData, size_t Length)
 }
 //---------------------------------------------------------------------
 
+// FIXME: C++17 can't be constexpr because of cast
+inline uint32_t Hash(const void* pData, size_t Length)
+{
+	return Hash(static_cast<const char*>(pData), Length);
+}
+//---------------------------------------------------------------------
+
 constexpr uint32_t Hash(std::string_view Str)
 {
 	return Hash(Str.data(), Str.size());
@@ -62,13 +69,6 @@ template<class T> constexpr uint32_t Hash(const T& Key)
 template<> constexpr uint32_t Hash<const char*>(const char* const& Key)
 {
 	return Hash(std::string_view{ Key });
-}
-//---------------------------------------------------------------------
-
-// FIXME: C++17 can't be constexpr because of cast
-inline uint32_t Hash(const void* pData, size_t Length)
-{
-	return Hash(static_cast<const char*>(pData), Length);
 }
 //---------------------------------------------------------------------
 

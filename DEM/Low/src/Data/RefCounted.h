@@ -24,7 +24,7 @@ public:
 
 using PRefCounted = Ptr<CRefCounted>;
 
-}
+inline void DEMPtrAddRef(CRefCounted* p) noexcept { p->AddRef(); }
+inline void DEMPtrRelease(CRefCounted* p) noexcept { p->Release(); }
 
-inline void DEMPtrAddRef(Data::CRefCounted* p) noexcept { p->AddRef(); }
-inline void DEMPtrRelease(Data::CRefCounted* p) noexcept { p->Release(); }
+}

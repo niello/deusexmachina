@@ -158,15 +158,14 @@ protected:
 		CConstantIterator operator ++(int) noexcept { CConstantIterator Tmp = *this; ++(*this); return Tmp; }
 
 		bool operator ==(const CConstantIterator& Other) const noexcept { /*n_assert_dbg(_pOwner == Other._pOwner);*/ return _CurrIndex == Other._CurrIndex; }
-		bool operator !=(const CConstantIterator& Other) const noexcept { return !(*this == Other); }
 	};
 
 	class CIterator : public CConstantIterator
 	{
 	public:
 
-		using pointer = value_type*;
-		using reference = value_type&;
+		using pointer = T*;
+		using reference = T&;
 
 		using CConstantIterator::CConstantIterator;
 
@@ -875,7 +874,6 @@ public:
 			_Data == Other._Data;
 	}
 
-	bool operator !=(const CSparseArray2<T, TIndex>& Other) const { return !(a == b); }
 };
 
 }

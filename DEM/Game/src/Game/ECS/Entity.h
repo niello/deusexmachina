@@ -49,15 +49,21 @@ struct fmt::formatter<DEM::Game::HEntity> : fmt::formatter<std::string_view, cha
 	}
 };
 
-namespace StringUtils
+namespace Data
 {
 
+// In Data for ADL: HEntity is a nested class of Data::CHandleArray
 inline std::string ToString(DEM::Game::HEntity Value)
 {
 	return DEM::Game::EntityToString(Value);
 }
 //---------------------------------------------------------------------
 
+}
+
+namespace StringUtils
+{
+using Data::ToString;
 }
 
 namespace DEM::Meta
