@@ -56,7 +56,7 @@ inline bool CheckExtension(const char* pPath, const char* pExtension)
 	const char* pExtToCheck = pExtension;
 	if (pExtToCheck && *pExtToCheck == '.') ++pExtToCheck;
 	const char* pExt = GetExtension(pPath);
-	return (pExt == pExtension) || !n_stricmp(pExtension, pExt);
+	return (pExt == pExtToCheck) || !n_stricmp(pExtToCheck, pExt);
 }
 //---------------------------------------------------------------------
 

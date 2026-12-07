@@ -39,7 +39,7 @@ constexpr uint32_t Hash(const char* pData, size_t Length)
 }
 //---------------------------------------------------------------------
 
-// FIXME: C++17 can't be constexpr because of cast
+// FIXME: can't be constexpr until C++26 (static_cast from void* in constant evaluation)
 inline uint32_t Hash(const void* pData, size_t Length)
 {
 	return Hash(static_cast<const char*>(pData), Length);

@@ -203,7 +203,7 @@ void CQuestManager::EnqueueQuestCompletion(CStrID ID, CStrID OutcomeID, PFlowVar
 {
 	// Outcomes are listed in the quest in the order of priority and can be overridden right in a queue.
 	// This is required to correctly choose from multiple outcomes with conditions satisfied by the same event.
-	auto It = std::remove_if(_ChangeQueue.begin(), _ChangeQueue.end(), [ID](const auto& Record) { return Record.QuestID == ID; });
+	auto It = std::find_if(_ChangeQueue.begin(), _ChangeQueue.end(), [ID](const auto& Record) { return Record.QuestID == ID && Record.OutcomeID; });
 	if (It == _ChangeQueue.cend())
 	{
 		_ChangeQueue.emplace_back(ID, OutcomeID, std::move(Vars));

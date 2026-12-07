@@ -661,7 +661,7 @@ struct ParamsFormat<CEnumMask<T>>
 	static inline void Serialize(Data::CData& Output, CEnumMask<T> Value)
 	{
 		if (Value)
-			ParamsFormat<T>::Serialize(Output, *Value);
+			Output = StringUtils::ToString(Value);
 		else
 			Output.Clear();
 	}

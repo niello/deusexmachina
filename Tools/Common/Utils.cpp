@@ -1,9 +1,27 @@
 #include "Utils.h"
 #include <Logging.h>
+#include <array>
 
-static const uint32_t CRCKey = 0x04c11db7;
-static uint32_t CRCTable[256] = { 0 };
-static bool CRCTableInited = false;
+static constexpr std::array<uint32_t, 256> BuildCRCTable()
+{
+	constexpr uint32_t CRCKey = 0x04c11db7;
+	std::array<uint32_t, 256> Table{};
+	for (uint32_t i = 0; i < 256; ++i)
+	{
+		uint32_t Reg = i << 24;
+		for (int j = 0; j < 8; ++j)
+		{
+			bool TopBit = (Reg & 0x80000000) != 0;
+			Reg <<= 1;
+			if (TopBit) Reg ^= CRCKey;
+		}
+		Table[i] = Reg;
+	}
+	return Table;
+}
+//---------------------------------------------------------------------
+
+static constexpr auto CRCTable = BuildCRCTable();
 
 std::vector<std::string> SplitString(const std::string& Str, char Sep)
 {
@@ -24,22 +42,6 @@ std::vector<std::string> SplitString(const std::string& Str, char Sep)
 
 uint32_t CalcCRC(const uint8_t* pData, size_t Size)
 {
-	if (!CRCTableInited)
-	{
-		for (uint32_t i = 0; i < 256; ++i)
-		{
-			uint32_t Reg = i << 24;
-			for (int j = 0; j < 8; ++j)
-			{
-				bool TopBit = (Reg & 0x80000000) != 0;
-				Reg <<= 1;
-				if (TopBit) Reg ^= CRCKey;
-			}
-			CRCTable[i] = Reg;
-		}
-		CRCTableInited = true;
-	}
-
 	uint32_t Checksum = 0;
 	for (size_t i = 0; i < Size; ++i)
 	{

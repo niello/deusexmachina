@@ -8,7 +8,7 @@ DEFINE_TYPE(CBufferMalloc, CBufferMalloc(0))
 int IBuffer::Compare(const void* pOtherData, UPTR OtherSize) const
 {
 	auto MySize = GetSize();
-	if (MySize != OtherSize) return MySize - OtherSize;
+	if (MySize != OtherSize) return (MySize < OtherSize) ? -1 : 1;
 
 	auto pMyData = GetConstPtr();
 	if (pMyData == pOtherData) return 0;

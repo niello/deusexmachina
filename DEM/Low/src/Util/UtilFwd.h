@@ -7,8 +7,8 @@
 
 namespace Util
 {
-	UPTR	CalcCRC(const U8* pData, UPTR Size);
-	float	GeneratePerlinNoise(float x, float y, float z);
+	uint32_t CalcCRC(const U8* pData, UPTR Size);
+	float    GeneratePerlinNoise(float x, float y, float z);
 }
 
 #endif
