@@ -202,6 +202,7 @@ foreach(_TARGET_NAME IN LISTS DEM_TARGETS)
 		endif()
 		target_compile_options(${_TARGET_NAME} PRIVATE
 			"/Zc:__cplusplus"
+			"/Zc:preprocessor" # Standard conforming preprocessor, required for __VA_OPT__
 			"$<$<CONFIG:RelWithDebInfo>:/Ob2>" # CMake sets /Ob1 by default for RelWithDebInfo, preventing inlining in critical code like std::atomic, making profiling not representative
 		)
 	endif()
