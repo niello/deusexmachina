@@ -10,7 +10,7 @@ namespace Render
 {
 
 // Make the whole queue polymorphic instead of sort key generation for better inlining in the Update() loop
-template<typename TKey, typename = std::enable_if_t<std::is_integral_v<TKey> && !std::is_signed_v<TKey>>>
+template<std::unsigned_integral TKey>
 class CRenderQueueBaseT
 {
 protected:

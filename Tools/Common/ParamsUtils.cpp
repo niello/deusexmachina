@@ -512,7 +512,7 @@ bool SaveParamsByScheme(const char* pFileName, const Data::CParams& Params, CStr
 template<>
 const bool TryGetParam(Data::CData& Out, const Data::CParams& Params, const char* pKey)
 {
-	auto It = std::find_if(Params.cbegin(), Params.cend(), [Key = CStrID(pKey)](const auto& Param) { return Param.first == Key; });
+	auto It = std::ranges::find(Params, CStrID(pKey), &DEM_RANGE_VAL(Params)::first);
 	if (It == Params.cend()) return false;
 	Out = It->second;
 	return true;
@@ -522,7 +522,7 @@ const bool TryGetParam(Data::CData& Out, const Data::CParams& Params, const char
 template<>
 const bool TryGetParam(const Data::CData*& Out, const Data::CParams& Params, const char* pKey)
 {
-	auto It = std::find_if(Params.cbegin(), Params.cend(), [Key = CStrID(pKey)](const auto& Param) { return Param.first == Key; });
+	auto It = std::ranges::find(Params, CStrID(pKey), &DEM_RANGE_VAL(Params)::first);
 	if (It == Params.cend())
 	{
 		Out = nullptr;
@@ -536,7 +536,7 @@ const bool TryGetParam(const Data::CData*& Out, const Data::CParams& Params, con
 template<>
 const bool TryGetParam(const Data::CParams*& Out, const Data::CParams& Params, const char* pKey)
 {
-	auto It = std::find_if(Params.cbegin(), Params.cend(), [Key = CStrID(pKey)](const auto& Param) { return Param.first == Key; });
+	auto It = std::ranges::find(Params, CStrID(pKey), &DEM_RANGE_VAL(Params)::first);
 	if (It == Params.cend() || !It->second.IsA<Data::CParams>())
 	{
 		Out = nullptr;
@@ -550,7 +550,7 @@ const bool TryGetParam(const Data::CParams*& Out, const Data::CParams& Params, c
 template<>
 const bool TryGetParam(const Data::CDataArray*& Out, const Data::CParams& Params, const char* pKey)
 {
-	auto It = std::find_if(Params.cbegin(), Params.cend(), [Key = CStrID(pKey)](const auto& Param) { return Param.first == Key; });
+	auto It = std::ranges::find(Params, CStrID(pKey), &DEM_RANGE_VAL(Params)::first);
 	if (It == Params.cend() || !It->second.IsA<Data::CDataArray>())
 	{
 		Out = nullptr;
@@ -585,7 +585,7 @@ const bool TryGetParam(const Data::CDataArray*& Out, Data::CParams& Params, cons
 template<>
 const bool TryGetParam(Data::CData*& Out, Data::CParams& Params, const char* pKey)
 {
-	auto It = std::find_if(Params.begin(), Params.end(), [Key = CStrID(pKey)](const auto& Param) { return Param.first == Key; });
+	auto It = std::ranges::find(Params, CStrID(pKey), &DEM_RANGE_VAL(Params)::first);
 	if (It == Params.end())
 	{
 		Out = nullptr;
@@ -599,7 +599,7 @@ const bool TryGetParam(Data::CData*& Out, Data::CParams& Params, const char* pKe
 template<>
 const bool TryGetParam(Data::CParams*& Out, Data::CParams& Params, const char* pKey)
 {
-	auto It = std::find_if(Params.begin(), Params.end(), [Key = CStrID(pKey)](const auto& Param) { return Param.first == Key; });
+	auto It = std::ranges::find(Params, CStrID(pKey), &DEM_RANGE_VAL(Params)::first);
 	if (It == Params.end() || !It->second.IsA<Data::CParams>())
 	{
 		Out = nullptr;
@@ -613,7 +613,7 @@ const bool TryGetParam(Data::CParams*& Out, Data::CParams& Params, const char* p
 template<>
 const bool TryGetParam(Data::CDataArray*& Out, Data::CParams& Params, const char* pKey)
 {
-	auto It = std::find_if(Params.begin(), Params.end(), [Key = CStrID(pKey)](const auto& Param) { return Param.first == Key; });
+	auto It = std::ranges::find(Params, CStrID(pKey), &DEM_RANGE_VAL(Params)::first);
 	if (It == Params.end() || !It->second.IsA<Data::CDataArray>())
 	{
 		Out = nullptr;

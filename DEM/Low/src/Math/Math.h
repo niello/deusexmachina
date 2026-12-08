@@ -265,8 +265,8 @@ DEM_FORCE_INLINE U32 RandomU32(U32 Min, U32 Max)
 //---------------------------------------------------------------------
 
 // Integer pow. See https://stackoverflow.com/questions/101439/the-most-efficient-way-to-implement-an-integer-based-power-function-powint-int.
-template <typename T, typename U, typename = std::enable_if_t<std::is_integral_v<T>&& std::is_integral_v<U>>>
-DEM_FORCE_INLINE T Pow(T Base, U Exp)
+template<std::integral T>
+DEM_FORCE_INLINE T Pow(T Base, std::integral auto Exp)
 {
 	T Result = 1;
 	for (;;)
@@ -282,8 +282,7 @@ DEM_FORCE_INLINE T Pow(T Base, U Exp)
 //---------------------------------------------------------------------
 
 // Divide and round up
-template <typename T, typename U, typename = std::enable_if_t<std::is_integral_v<T>&& std::is_integral_v<U>>>
-DEM_FORCE_INLINE decltype(auto) DivCeil(T Numerator, U Denominator)
+DEM_FORCE_INLINE decltype(auto) DivCeil(std::integral auto Numerator, std::integral auto Denominator)
 {
 	return (Numerator + Denominator - 1) / Denominator;
 }

@@ -11,6 +11,9 @@
 
 // Utility functions and data structures
 
+// Element type of a range variable, for projections like &DEM_RANGE_VAL(Params)::first. Works for references too.
+#define DEM_RANGE_VAL(Range) std::ranges::range_value_t<decltype(Range)>
+
 class CThreadSafeLog;
 
 struct CRect

@@ -47,7 +47,7 @@ inline static const std::string EmptyString{};
 #define CONCATENATE_INTERNAL(x, y) x ## y
 #define CONCATENATE(x, y) CONCATENATE_INTERNAL(x, y)
 
-template<typename T, typename = std::enable_if_t<std::is_integral_v<T> && !std::is_signed_v<T>>>
+template<std::unsigned_integral T>
 constexpr T INVALID_INDEX_T = ~static_cast<T>(0);
 
 constexpr size_t INVALID_INDEX = ~static_cast<size_t>(0);
@@ -168,6 +168,9 @@ typedef UPTR				HHandle;
 #else
     #define DEM_NO_UNIQUE_ADDRESS [[no_unique_address]]
 #endif
+
+// Element type of a range variable, for projections like &DEM_RANGE_VAL(Params)::first. Works for references too.
+#define DEM_RANGE_VAL(Range) std::ranges::range_value_t<decltype(Range)>
 
 //---------------------------------------------------------------------
 // Template magic not in std (yet?)

@@ -14,9 +14,9 @@ CContentForgeTool::CContentForgeTool(const std::string& Name, const std::string&
 	, _Version(Version)
 	, _RootDir("../../../content") // Set default for typical layout before parsing the command line
 #if _DEBUG
-	, _LogVerbosity(static_cast<int>(EVerbosity::Debug))
+	, _LogVerbosity(EVerbosity::Debug)
 #else
-	, _LogVerbosity(static_cast<int>(EVerbosity::Warnings))
+	, _LogVerbosity(EVerbosity::Warnings)
 #endif
 {
 }
@@ -24,21 +24,12 @@ CContentForgeTool::CContentForgeTool(const std::string& Name, const std::string&
 
 void CContentForgeTool::ProcessCommandLine(CLI::App& CLIApp)
 {
-	CLIApp.add_option("--root", _RootDir, "Root folder for all project resources");
+	CLIApp.add_option("--root", _RootDir, "Root folder for all project resources")->check(CLI::ExistingDirectory);
 	CLIApp.add_option("--out", _OutDir, "Output folder, default is root");
 	CLIApp.add_option("-s,--src", _SrcPathes, "Source asset file or metafile or folder with them");
-	CLIApp.add_option("-v", _LogVerbosity, "Verbosity level")->check(
-		CLI::Range(static_cast<int>(EVerbosity::Always), static_cast<int>(EVerbosity::Debug)));
+	CLIApp.add_option("-v", _LogVerbosity, "Verbosity level")->check(CLI::Range(EVerbosity::Always, EVerbosity::Debug));
 	CLIApp.add_option("-w,--waitkey", _WaitKey, "Wait for key press after the tool has finished");
-
-	// Path aliases (assigns)
-	CLIApp.add_option("--path", [this](CLI::results_t vals)
-	{
-		const size_t PairCount = vals.size() / 2;
-		for (size_t i = 0; i < PairCount; ++i)
-			_PathAliases[vals[i * 2]] = vals[i * 2 + 1];
-		return true;
-	}, "Path alias for resource location resolving")->type_name("KEY VALUE")->type_size(-2);
+	CLIApp.add_option("--path", _PathAliases, "Path alias for resource location resolving")->type_name("KEY VALUE");
 }
 //---------------------------------------------------------------------
 
@@ -298,7 +289,7 @@ void CContentForgeTool::ProcessMetafile(const std::filesystem::path& Path, std::
 		const std::string ToolList = ParamsUtils::GetParam(TaskParams, "Tools", std::string{});
 		if (!ToolList.empty() && ToolList != _Name) continue;
 
-		CContentForgeTask Task(static_cast<EVerbosity>(_LogVerbosity));
+		CContentForgeTask Task(_LogVerbosity);
 		Task.SrcFilePath = SrcFilePath;
 		Task.TaskID = Param.first;
 		Task.Params = std::move(TaskParams);

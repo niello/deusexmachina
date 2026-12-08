@@ -949,7 +949,7 @@ public:
 						if (!CompareFloat(Weight, 0.f)) Weights.emplace_back(pIndices[ControlPtIdx], Weight);
 					}
 					assert(!Weights.empty());
-					std::sort(Weights.begin(), Weights.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+					std::ranges::sort(Weights, {}, &DEM_RANGE_VAL(Weights)::first);
 
 					// TODO: could optionally calculate per-bone AABB (for ragdoll etc). May be also useful for ACL.
 				}
@@ -1599,7 +1599,7 @@ public:
 			LastID.clear();
 		}
 
-		std::sort(Thresholds.begin(), Thresholds.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+		std::ranges::sort(Thresholds, {}, &DEM_RANGE_VAL(Thresholds)::first);
 
 		Data::CParams Attribute;
 		Attribute.emplace_back(CStrID("Class"), 'LODG'); //std::string("Scene::CLODGroup"));

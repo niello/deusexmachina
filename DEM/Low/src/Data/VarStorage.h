@@ -47,6 +47,16 @@ protected:
 	template<typename T>
 	static constexpr auto TypeIndex = DEM::Meta::index_of_type<TEffective<T>, TVarTypes...>();
 
+	// Forwards the value as is when it needs no conversion, so that no temporary is created
+	template<typename T>
+	static constexpr decltype(auto) ToEffective(T&& Value)
+	{
+		if constexpr (std::is_same_v<TEffective<T>, std::remove_cvref_t<T>>)
+			return std::forward<T>(Value);
+		else
+			return static_cast<TEffective<T>>(std::forward<T>(Value));
+	}
+
 	std::tuple<std::vector<TVarTypes>...> _Storages;
 	std::map<CStrID, HVar>                _VarsByID;
 
@@ -157,8 +167,8 @@ public:
 		return (Handle.TypeIdx == TypeIndex<T> && Handle.VarIdx < Storage.size()) ? Storage[Handle.VarIdx] : Default;
 	}
 
-	// Prevent Default lifetime issues
-	template<typename T, typename std::enable_if_t<!DEM::Meta::should_pass_by_value<T>>* = nullptr>
+	// Prevent Default lifetime issues. Lvalues deduce T as a reference and must go to the const T& overload.
+	template<typename T, typename std::enable_if_t<!DEM::Meta::should_pass_by_value<T> && !std::is_lvalue_reference_v<T>>* = nullptr>
 	const T& Get(HVar Handle, T&& Default) const = delete;
 
 	TVariant Get(HVar Handle) const
@@ -199,7 +209,7 @@ public:
 
 		n_assert_dbg(Handle.TypeIdx == TypeIndex<T>);
 		if (Handle.TypeIdx == TypeIndex<T>)
-			std::get<TypeIndex<T>>(_Storages)[Handle.VarIdx] = static_cast<TEffective<T>>(std::forward<T>(Value));
+			std::get<TypeIndex<T>>(_Storages)[Handle.VarIdx] = ToEffective(std::forward<T>(Value));
 	}
 
 	// NB: this is probably too big to be inlined and microoptimization with T instead of T&& yields better assembly
@@ -214,18 +224,12 @@ public:
 		{
 			static_assert(Supports<T>(), "Requested type is not supported by this storage nor it can be unambiguosly converted to a supported type");
 
-			auto It = _VarsByID.find(ID);
-			if (It == _VarsByID.cend())
-			{
-				auto& Storage = std::get<TypeIndex<T>>(_Storages);
-				It = _VarsByID.emplace(ID, HVar{ static_cast<uint32_t>(TypeIndex<T>), static_cast<uint32_t>(Storage.size()) }).first;
-				Storage.push_back(static_cast<TEffective<T>>(Value));
-			}
+			auto& Storage = std::get<TypeIndex<T>>(_Storages);
+			const auto [It, IsNew] = _VarsByID.try_emplace(ID, static_cast<uint32_t>(TypeIndex<T>), static_cast<uint32_t>(Storage.size()));
+			if (IsNew)
+				Storage.push_back(ToEffective(Value));
 			else
-			{
-				Set(It->second, static_cast<TEffective<T>>(Value));
-			}
-
+				Set(It->second, Value);
 			return It->second;
 		}
 	}
@@ -235,18 +239,12 @@ public:
 	{
 		static_assert(Supports<T>(), "Requested type is not supported by this storage nor it can be unambiguosly converted to a supported type");
 
-		auto It = _VarsByID.find(ID);
-		if (It == _VarsByID.cend())
-		{
-			auto& Storage = std::get<TypeIndex<T>>(_Storages);
-			It = _VarsByID.emplace(ID, HVar{ static_cast<uint32_t>(TypeIndex<T>), static_cast<uint32_t>(Storage.size()) }).first;
-			Storage.push_back(static_cast<TEffective<T>>(std::forward<T>(Value)));
-		}
+		auto& Storage = std::get<TypeIndex<T>>(_Storages);
+		const auto [It, IsNew] = _VarsByID.try_emplace(ID, static_cast<uint32_t>(TypeIndex<T>), static_cast<uint32_t>(Storage.size()));
+		if (IsNew)
+			Storage.push_back(ToEffective(std::forward<T>(Value)));
 		else
-		{
-			Set(It->second, static_cast<TEffective<T>>(std::forward<T>(Value)));
-		}
-
+			Set(It->second, std::forward<T>(Value));
 		return It->second;
 	}
 

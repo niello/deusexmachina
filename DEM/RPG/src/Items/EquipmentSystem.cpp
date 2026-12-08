@@ -424,7 +424,7 @@ void ProcessEquipmentChanges(Game::CGameWorld& World, Game::CGameSession& Sessio
 			//!!!DBG TMP!
 			{
 				std::string Log = "Item ";
-				Log += DEM::Game::EntityToString(StackID);
+				Log += StringUtils::ToString(StackID);
 				Log += " moved from ";
 				Log += Rec.PrevSlot.CStr() ? Rec.PrevSlot.CStr() : "outside";
 				Log += " to ";

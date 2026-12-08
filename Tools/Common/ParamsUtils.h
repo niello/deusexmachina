@@ -1,5 +1,6 @@
 #pragma once
 #include <DataScheme.h>
+#include <Utils.h> // DEM_RANGE_VAL
 #include <algorithm>
 #include <iostream>
 
@@ -25,7 +26,7 @@ inline Data::CParamsSorted OrderedParamsToSorted(const Data::CParams& ParamsOrde
 
 inline bool HasParam(const Data::CParams& Params, CStrID Key)
 {
-	auto It = std::find_if(Params.cbegin(), Params.cend(), [Key](const auto& Param) { return Param.first == Key; });
+	auto It = std::ranges::find(Params, Key, &DEM_RANGE_VAL(Params)::first);
 	return It != Params.cend();
 }
 //---------------------------------------------------------------------
@@ -39,7 +40,7 @@ inline bool HasParam(const Data::CParamsSorted& Params, CStrID Key)
 template<class T>
 const T& GetParam(const Data::CParams& Params, const char* pKey, const T& Default)
 {
-	auto It = std::find_if(Params.cbegin(), Params.cend(), [Key = CStrID(pKey)](const auto& Param) { return Param.first == Key; });
+	auto It = std::ranges::find(Params, CStrID(pKey), &DEM_RANGE_VAL(Params)::first);
 	return (It == Params.cend()) ? Default : It->second.GetValue<T>();
 }
 //---------------------------------------------------------------------
@@ -47,7 +48,7 @@ const T& GetParam(const Data::CParams& Params, const char* pKey, const T& Defaul
 template<class T>
 const bool TryGetParam(T& Out, Data::CParams& Params, const char* pKey)
 {
-	auto It = std::find_if(Params.cbegin(), Params.cend(), [Key = CStrID(pKey)](const auto& Param) { return Param.first == Key; });
+	auto It = std::ranges::find(Params, CStrID(pKey), &DEM_RANGE_VAL(Params)::first);
 	if (It == Params.cend() || !It->second.IsA<T>()) return false;
 	Out = It->second.GetValue<T>();
 	return true;
@@ -57,7 +58,7 @@ const bool TryGetParam(T& Out, Data::CParams& Params, const char* pKey)
 template<class T>
 const bool TryGetParam(T& Out, const Data::CParams& Params, const char* pKey)
 {
-	auto It = std::find_if(Params.cbegin(), Params.cend(), [Key = CStrID(pKey)](const auto& Param) { return Param.first == Key; });
+	auto It = std::ranges::find(Params, CStrID(pKey), &DEM_RANGE_VAL(Params)::first);
 	if (It == Params.cend() || !It->second.IsA<T>()) return false;
 	Out = It->second.GetValue<T>();
 	return true;

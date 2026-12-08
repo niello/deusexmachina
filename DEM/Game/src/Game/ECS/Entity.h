@@ -27,24 +27,18 @@ struct CEntity final
 using CEntityStorage = Data::CHandleArray<CEntity, uint32_t, 18, true>;
 using HEntity = CEntityStorage::CHandle;
 
-//!!!FIXME: use template specializations for ToString?!
-inline std::string EntityToString(HEntity EntityID)
+inline std::string ToString(HEntity EntityID)
 {
 	return EntityID ?
 		('e' + std::to_string(EntityID.Raw & CEntityStorage::INDEX_BITS_MASK) +
 		 'v' + std::to_string(EntityID.Raw >> CEntityStorage::INDEX_BITS)) :
 		std::string("empty");
 }
-
-inline std::string ToString(HEntity Value)
-{
-	return EntityToString(Value);
-}
 //---------------------------------------------------------------------
 
 inline std::string format_as(HEntity Value)
 {
-	return EntityToString(Value);
+	return ToString(Value);
 }
 //---------------------------------------------------------------------
 

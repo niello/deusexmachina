@@ -28,13 +28,13 @@ protected:
 
 public:
 
-	CParameter(TPass Value = {}) : _Value(Value) {}
+	CParameter() = default;
+	CParameter(TPass Value) requires (!std::is_same_v<T, CStrID>) : _Value(Value) {} // CStrID is a BB key, see CParameter(CStrID)
+	CParameter(T&& Value) noexcept requires (!DEM::Meta::should_pass_by_value<T>) : _Value(std::move(Value)) {}
 
-	template <typename T_ = T, typename = std::enable_if_t<!std::is_same_v<T_, TPass>>>
-	CParameter(T_&& Value) noexcept : _Value(std::move(Value)) {}
-
-	CParameter(CStrID BBKey, TPass Default = {}) : _BBKey(BBKey), _Value(Default) {}
-	CParameter(CStrID BBKey, T&& Default = {}) : _BBKey(BBKey), _Value(std::move(Default)) {}
+	CParameter(CStrID BBKey) : _BBKey(BBKey) {}
+	CParameter(CStrID BBKey, TPass Default) : _BBKey(BBKey), _Value(Default) {}
+	CParameter(CStrID BBKey, T&& Default) requires (!DEM::Meta::should_pass_by_value<T>) : _BBKey(BBKey), _Value(std::move(Default)) {}
 
 	CParameter(const Data::CData& Data)
 	{
@@ -68,7 +68,6 @@ public:
 		}
 	}
 
-	template <typename T_ = TPass, typename = std::enable_if_t<!std::is_same_v<std::decay_t<T_>, CParameter<T>>>>
 	CParameter& operator =(TPass Value)
 	{
 		// When assigning a direct value, we are no longer a blackboard key reference
@@ -77,8 +76,7 @@ public:
 		return *this;
 	}
 
-	template <typename T_ = T, typename = std::enable_if_t<!std::is_same_v<std::decay_t<T_>, CParameter<T>>>>
-	CParameter& operator =(T&& Value)
+	CParameter& operator =(T&& Value) requires (!DEM::Meta::should_pass_by_value<T>)
 	{
 		// When assigning a direct value, we are no longer a blackboard key reference
 		_BBKey = {};
@@ -205,7 +203,7 @@ public:
 		}
 	}
 
-	template<typename T, typename = std::enable_if_t<!std::is_same_v<std::decay_t<T>, CParameterEx<TVarTypes...>>>>
+	template<typename T> requires (!std::is_same_v<std::decay_t<T>, CParameterEx<TVarTypes...>>)
 	CParameterEx(T&& Value)
 	{
 		InitValue(std::forward<T>(Value));
@@ -280,8 +278,8 @@ public:
 		return *this;
 	}
 
-	template<typename T>
-	std::enable_if_t<!std::is_same_v<std::decay_t<T>, CParameterEx<TVarTypes...>>, CParameterEx&> operator =(T&& Value)
+	template<typename T> requires (!std::is_same_v<std::decay_t<T>, CParameterEx<TVarTypes...>>)
+	CParameterEx& operator =(T&& Value)
 	{
 		// When assigning a direct value, we are no longer a blackboard key reference
 		_BBKey = {};
@@ -340,7 +338,7 @@ public:
 	}
 
 	// Prevent Default lifetime issues
-	template<typename T, typename std::enable_if_t<!DEM::Meta::should_pass_by_value<T>>* = nullptr>
+	template<typename T> requires (!DEM::Meta::should_pass_by_value<T>)
 	const T& Get(const CBlackboard& Blackboard, T&& Default) const = delete;
 };
 
@@ -349,7 +347,7 @@ bool ParameterFromData(T& AIParameter, const Data::CParams& Params, CStrID Key)
 {
 	auto* pParamData = Params.FindValue(Key);
 	if (!pParamData) return false;
-	AIParameter = { *pParamData };
+	AIParameter = T(*pParamData);
 	return true;
 }
 //---------------------------------------------------------------------

@@ -47,7 +47,7 @@ U32 InflictDamage(Game::CGameSession& Session, Game::HEntity TargetID, CStrID Lo
 	Data::CData DmgTypeStr;
 	DEM::ParamsFormat::Serialize(DmgTypeStr, DamageType);
 	::Sys::DbgOut("***DBG Hit: {} hits {} at {} (was {} HP) for {} HP ({})\n"_format(
-		Game::EntityToString(ActorID), Game::EntityToString(TargetID), Location, pDestructible->HP, std::max(0L, FinalDamageInt), DmgTypeStr.GetValue<std::string>()));
+		ActorID, TargetID, Location, pDestructible->HP, std::max(0L, FinalDamageInt), DmgTypeStr.GetValue<std::string>()));
 
 	if (FinalDamageInt <= 0) return 0;
 
@@ -57,7 +57,7 @@ U32 InflictDamage(Game::CGameSession& Session, Game::HEntity TargetID, CStrID Lo
 	if (pDestructible->HP <= 0) pDestructible->OnDestroyed(DamageType);
 
 	//!!!DBG TMP!
-	if (pDestructible->HP <= 0) ::Sys::DbgOut("***DBG Destroyed: {}\n"_format(Game::EntityToString(TargetID)));
+	if (pDestructible->HP <= 0) ::Sys::DbgOut("***DBG Destroyed: {}\n"_format(TargetID));
 
 	return static_cast<U32>(FinalDamageInt);
 }

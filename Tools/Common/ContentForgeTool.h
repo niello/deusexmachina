@@ -54,7 +54,7 @@ protected:
 	std::vector<std::string> _SrcPathes;
 	std::deque<CContentForgeTask> _Tasks;
 
-	int _LogVerbosity;
+	EVerbosity _LogVerbosity;
 	bool _WaitKey = false;
 
 	void ProcessMetafile(const std::filesystem::path& Path, std::unordered_set<std::string>& Processed);
