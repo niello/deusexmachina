@@ -18,19 +18,9 @@ struct CDestructibleComponent
 	// TODO: damage resistances and immunities. here or in a separate component with hit zones?
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<DEM::RPG::CDestructibleComponent>() { return "DEM::RPG::CDestructibleComponent"; }
-template<> constexpr auto RegisterMembers<DEM::RPG::CDestructibleComponent>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CDestructibleComponent, HP),
-		DEM_META_MEMBER_FIELD(RPG::CDestructibleComponent, DamageAbsorption)
-	);
-}
+DEM_META_BEGIN(CDestructibleComponent)
+	DEM_FIELD(HP)
+	DEM_FIELD(DamageAbsorption)
+DEM_META_END
 
 }

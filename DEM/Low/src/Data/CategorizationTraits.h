@@ -3,6 +3,7 @@
 #include <map>
 #include <set>
 #include <unordered_map>
+#include <string>
 #include <type_traits>
 
 // Helpers for compile-time type categorization

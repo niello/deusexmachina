@@ -1,7 +1,6 @@
 #include "CharacterSheet.h"
 #include <Character/StatsComponent.h>
 #include <Character/Archetype.h>
-#include <Combat/DestructibleComponent.h>
 #include <Game/ECS/GameWorld.h>
 
 namespace DEM::RPG
@@ -33,12 +32,17 @@ void CCharacterSheet::RegisterScriptAPI(sol::state& State)
 //---------------------------------------------------------------------
 
 CCharacterSheet::CCharacterSheet(Game::CGameWorld& World, Game::HEntity EntityID)
+	: _pStats(World.FindComponent<Sh2::CStatsComponent>(EntityID))
 {
-	if (auto* pComponent = World.FindComponent<Sh2::CStatsComponent>(EntityID))
-		CollectStatsFromComponent(pComponent);
-
-	if (auto* pComponent = World.FindComponent<RPG::CDestructibleComponent>(EntityID))
-		CollectStatsFromComponent(pComponent);
+	if (_pStats)
+	{
+		for (const auto& Field : Meta::FieldKeys<Sh2::CStatsComponent, CNumericStat>)
+		{
+			auto& Stat = _pStats->*Field.Ptr;
+			if (Stat.GetDesc() && Stat.GetDesc()->Formula) //???or set to all stats? archetype can change later?!
+				Stat.SetSheet(this);
+		}
+	}
 
 	// TODO: subscribe on each component's addition if it is missing and on removal if it is present
 }
@@ -46,18 +50,21 @@ CCharacterSheet::CCharacterSheet(Game::CGameWorld& World, Game::HEntity EntityID
 
 CCharacterSheet::TStat CCharacterSheet::FindStat(std::string_view Name) const
 {
-	auto It = _Stats.find(Name);
-	if (It == _Stats.cend()) return std::monostate{};
+	if (!_pStats) return std::monostate{};
 
-	if (!_StatTrackingStack.empty())
+	if (auto* pStat = Meta::FindMember<CNumericStat>(*_pStats, Name))
 	{
-		if (const auto* ppStat = std::get_if<CNumericStat*>(&It->second))
-			_StatTrackingStack.back().NumericStats.push_back(*ppStat);
-		else if (const auto* ppStat = std::get_if<CBoolStat*>(&It->second))
-			_StatTrackingStack.back().BoolStats.push_back(*ppStat);
+		if (!_StatTrackingStack.empty()) _StatTrackingStack.back().NumericStats.push_back(pStat);
+		return pStat;
 	}
 
-	return It->second;
+	if (auto* pStat = Meta::FindMember<CBoolStat>(*_pStats, Name))
+	{
+		if (!_StatTrackingStack.empty()) _StatTrackingStack.back().BoolStats.push_back(pStat);
+		return pStat;
+	}
+
+	return std::monostate{};
 }
 //---------------------------------------------------------------------
 

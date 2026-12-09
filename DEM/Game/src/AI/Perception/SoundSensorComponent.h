@@ -12,18 +12,8 @@ struct CSoundSensorComponent
 	// node path & radius? or use collision shape of the host?
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<AI::CSoundSensorComponent>() { return "DEM::AI::CSoundSensorComponent"; }
-template<> constexpr auto RegisterMembers<AI::CSoundSensorComponent>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(AI::CSoundSensorComponent, IntensityThreshold)
-	);
-}
+DEM_META_BEGIN(CSoundSensorComponent)
+	DEM_FIELD(IntensityThreshold)
+DEM_META_END
 
 }

@@ -21,23 +21,13 @@ struct CAnimationComponent
 	bool    Play = true;
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<Game::CAnimationComponent>() { return "DEM::Game::CAnimationComponent"; }
-template<> constexpr auto RegisterMembers<Game::CAnimationComponent>()
-{
-	return std::make_tuple
-	(
-		Member(1, "ClipID", &Game::CAnimationComponent::ClipID, &Game::CAnimationComponent::ClipID),
-		Member(2, "RelTargetPath", &Game::CAnimationComponent::RelTargetPath, &Game::CAnimationComponent::RelTargetPath),
-		Member(3, "Speed", &Game::CAnimationComponent::Speed, &Game::CAnimationComponent::Speed),
-		Member(4, "CurrTime", &Game::CAnimationComponent::CurrTime, &Game::CAnimationComponent::CurrTime),
-		Member(5, "Looped", &Game::CAnimationComponent::Looped, &Game::CAnimationComponent::Looped),
-		Member(6, "Play", &Game::CAnimationComponent::Play, &Game::CAnimationComponent::Play)
-	);
-}
+DEM_META_BEGIN(CAnimationComponent)
+	DEM_FIELD(ClipID)
+	DEM_FIELD(RelTargetPath)
+	DEM_FIELD(Speed)
+	DEM_FIELD(CurrTime)
+	DEM_FIELD(Looped)
+	DEM_FIELD(Play)
+DEM_META_END
 
 }

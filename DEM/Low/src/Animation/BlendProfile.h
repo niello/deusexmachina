@@ -22,18 +22,8 @@ public:
 
 using PBlendProfile = Ptr<CBlendProfile>;
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<DEM::Anim::CBlendProfile>() { return "DEM::Anim::CBlendProfile"; }
-template<> constexpr auto RegisterMembers<DEM::Anim::CBlendProfile>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(Anim::CBlendProfile, BoneDurationScales)
-	);
-}
+DEM_META_BEGIN(CBlendProfile)
+	DEM_FIELD(BoneDurationScales)
+DEM_META_END
 
 }

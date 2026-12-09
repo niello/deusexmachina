@@ -19,28 +19,17 @@ struct CItemComponent
 	bool        AlwaysShowCount = false;
 };
 
+DEM_META_BEGIN(CItemComponent)
+	DEM_FIELD(WorldModelID)
+	DEM_FIELD(WorldPhysicsID)
+	DEM_FIELD(UIIcon)
+	DEM_FIELD(UIName)
+	DEM_FIELD(Weight)
+	DEM_FIELD(Volume)
+	DEM_FIELD(Price)
+	DEM_FIELD(AlwaysShowCount)
+DEM_META_END
+
 struct CCurrencyComponent {}; // A simple flag component for currencies (items with an always stable price)
-
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<RPG::CItemComponent>() { return "DEM::RPG::CItemComponent"; }
-template<> constexpr auto RegisterMembers<RPG::CItemComponent>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CItemComponent, WorldModelID),
-		DEM_META_MEMBER_FIELD(RPG::CItemComponent, WorldPhysicsID),
-		DEM_META_MEMBER_FIELD(RPG::CItemComponent, UIIcon),
-		DEM_META_MEMBER_FIELD(RPG::CItemComponent, UIName),
-		DEM_META_MEMBER_FIELD(RPG::CItemComponent, Weight),
-		DEM_META_MEMBER_FIELD(RPG::CItemComponent, Volume),
-		DEM_META_MEMBER_FIELD(RPG::CItemComponent, Price),
-		DEM_META_MEMBER_FIELD(RPG::CItemComponent, AlwaysShowCount)
-	);
-}
-static_assert(CMetadata<RPG::CItemComponent>::ValidateMembers()); // FIXME: how to trigger in RegisterMembers?
 
 }

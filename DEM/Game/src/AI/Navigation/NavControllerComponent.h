@@ -31,19 +31,9 @@ struct CNavControllerComponent
 	}
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<DEM::AI::CNavControllerComponent>() { return "DEM::AI::CNavControllerComponent"; }
-template<> constexpr auto RegisterMembers<DEM::AI::CNavControllerComponent>()
-{
-	return std::make_tuple
-	(
-		Member(1, "RegionID", &DEM::AI::CNavControllerComponent::RegionID, &AI::CNavControllerComponent::RegionID),
-		Member<DEM::AI::CNavControllerComponent, std::string>(2, "ActionID", &DEM::AI::CNavControllerComponent::GetActionID, &AI::CNavControllerComponent::SetActionID)
-	);
-}
+DEM_META_BEGIN(CNavControllerComponent)
+	DEM_FIELD(RegionID)
+	DEM_PROPERTY(ActionID, GetActionID, SetActionID)
+DEM_META_END
 
 }

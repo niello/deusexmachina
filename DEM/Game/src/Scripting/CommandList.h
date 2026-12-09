@@ -1,6 +1,7 @@
 #pragma once
 #include <Scripting/Command.h>
 #include <Scripting/Condition.h>
+#include <Data/Metadata.h>
 
 // Command list runs one or more commands with optional conditions and chance
 
@@ -15,6 +16,13 @@ struct CCommandListRecord
 	bool           BreakIfFailed = false;
 };
 
+DEM_META_BEGIN(CCommandListRecord)
+	DEM_FIELD(Command)
+	DEM_FIELD(Condition)
+	DEM_FIELD(Chance)
+	DEM_FIELD(BreakIfFailed)
+DEM_META_END
+
 using CCommandList = std::vector<CCommandListRecord>;
 
 bool ExecuteCommandList(const CCommandList& List, CGameSession& Session, CGameVarStorage* pVars /*chance RNG*/);
@@ -26,23 +34,5 @@ inline bool ExecuteCommandList(const CCommandList& List, CGameSession& Session /
 	return ExecuteCommandList(List, Session, &Vars);
 }
 //---------------------------------------------------------------------
-
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<Game::CCommandListRecord>() { return "DEM::Game::CCommandListRecord"; }
-template<> constexpr auto RegisterMembers<Game::CCommandListRecord>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(Game::CCommandListRecord, Command),
-		DEM_META_MEMBER_FIELD(Game::CCommandListRecord, Condition),
-		DEM_META_MEMBER_FIELD(Game::CCommandListRecord, Chance),
-		DEM_META_MEMBER_FIELD(Game::CCommandListRecord, BreakIfFailed)
-	);
-}
-static_assert(CMetadata<Game::CCommandListRecord>::ValidateMembers()); // FIXME: how to trigger in RegisterMembers?
 
 }

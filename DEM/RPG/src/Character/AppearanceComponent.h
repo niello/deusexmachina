@@ -27,19 +27,9 @@ struct CAppearanceComponent
 	std::set<Game::HEntity>           CurrentAttachments; // Not serialized
 };
 
-}
-
-namespace DEM::Meta
-{
-
-DEM_META_REGISTER_CLASS_NAME(DEM::RPG::CAppearanceComponent)
-template<> constexpr auto RegisterMembers<DEM::RPG::CAppearanceComponent>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CAppearanceComponent, Params),
-		DEM_META_MEMBER_FIELD(RPG::CAppearanceComponent, AppearanceAssets)
-	);
-}
+DEM_META_BEGIN(CAppearanceComponent)
+	DEM_FIELD(Params)
+	DEM_FIELD(AppearanceAssets)
+DEM_META_END
 
 }

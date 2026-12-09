@@ -15,15 +15,8 @@ struct CItemCountMonitorComponent
 	U32 PrevCount = 0;
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<DEM::RPG::CItemCountMonitorComponent>() { return "DEM::RPG::CItemCountMonitorComponent"; }
-template<> constexpr auto RegisterMembers<DEM::RPG::CItemCountMonitorComponent>()
-{
-	return std::make_tuple(); // This component is not persistent.
-}
+DEM_META_BEGIN(CItemCountMonitorComponent)
+	DEM_META_FLAGS(NoSave)
+DEM_META_END
 
 }

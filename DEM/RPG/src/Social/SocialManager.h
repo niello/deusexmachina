@@ -31,6 +31,13 @@ struct CFactionInfo
 	//  - ???unpaid crime accumulator?
 };
 
+DEM_META_BEGIN(CFactionInfo)
+	DEM_FIELD(Relations)
+	DEM_FIELD(ScriptAssetID)
+	DEM_FIELD(GoodReputation)
+	DEM_FIELD(BadReputation)
+DEM_META_END
+
 class CSocialManager: public DEM::Core::CRTTIBaseClass
 {
 private:
@@ -52,23 +59,5 @@ public:
 	U32                 GetPartyTrait(CStrID ID) const;
 	const auto&         GetPartyFactions() const { return _PartyFactions; } //???or need a single Party faction and assign additional factions to characters?
 };
-
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<RPG::CFactionInfo>() { return "DEM::RPG::CFactionInfo"; }
-template<> constexpr auto RegisterMembers<RPG::CFactionInfo>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CFactionInfo, Relations),
-		DEM_META_MEMBER_FIELD(RPG::CFactionInfo, ScriptAssetID),
-		DEM_META_MEMBER_FIELD(RPG::CFactionInfo, GoodReputation),
-		DEM_META_MEMBER_FIELD(RPG::CFactionInfo, BadReputation)
-	);
-}
-static_assert(CMetadata<RPG::CFactionInfo>::ValidateMembers()); // FIXME: how to trigger in RegisterMembers?
 
 }

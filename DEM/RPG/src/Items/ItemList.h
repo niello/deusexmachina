@@ -2,6 +2,7 @@
 #include <Resources/Resource.h>
 #include <Resources/ResourceManager.h>
 #include <Scripting/Condition.h>
+#include <Data/Metadata.h>
 
 // Item list us used for random or conditional generation of items
 
@@ -25,6 +26,16 @@ struct CItemListRecord
 	bool                 SingleEvaluation = false; // if true, a SubList will be evaluated once, and the result will be multiplied by Count
 };
 
+DEM_META_BEGIN(CItemListRecord)
+	DEM_FIELD(ItemTemplateID)
+	DEM_FIELD(SubList)
+	DEM_FIELD(Condition)
+	DEM_FIELD(RandomWeight)
+	DEM_FIELD(MinCount)
+	DEM_FIELD(MaxCount)
+	DEM_FIELD(SingleEvaluation)
+DEM_META_END
+
 struct CItemLimits
 {
 	std::optional<U32>   Count;
@@ -32,6 +43,13 @@ struct CItemLimits
 	std::optional<float> Weight;
 	std::optional<float> Volume;
 };
+
+DEM_META_BEGIN(CItemLimits)
+	DEM_FIELD(Count)
+	DEM_FIELD(Cost)
+	DEM_FIELD(Weight)
+	DEM_FIELD(Volume)
+DEM_META_END
 
 struct CItemStackData
 {
@@ -64,51 +82,11 @@ public:
 	void OnPostLoad(Resources::CResourceManager& ResMgr);
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<RPG::CItemListRecord>() { return "DEM::RPG::CItemListRecord"; }
-template<> constexpr auto RegisterMembers<RPG::CItemListRecord>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CItemListRecord, ItemTemplateID),
-		DEM_META_MEMBER_FIELD(RPG::CItemListRecord, SubList),
-		DEM_META_MEMBER_FIELD(RPG::CItemListRecord, Condition),
-		DEM_META_MEMBER_FIELD(RPG::CItemListRecord, RandomWeight),
-		DEM_META_MEMBER_FIELD(RPG::CItemListRecord, MinCount),
-		DEM_META_MEMBER_FIELD(RPG::CItemListRecord, MaxCount),
-		DEM_META_MEMBER_FIELD(RPG::CItemListRecord, SingleEvaluation)
-	);
-}
-static_assert(CMetadata<RPG::CItemListRecord>::ValidateMembers()); // FIXME: how to trigger in RegisterMembers?
-
-template<> constexpr auto RegisterClassName<RPG::CItemLimits>() { return "DEM::RPG::CItemLimits"; }
-template<> constexpr auto RegisterMembers<RPG::CItemLimits>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CItemLimits, Count),
-		DEM_META_MEMBER_FIELD(RPG::CItemLimits, Cost),
-		DEM_META_MEMBER_FIELD(RPG::CItemLimits, Weight),
-		DEM_META_MEMBER_FIELD(RPG::CItemLimits, Volume)
-	);
-}
-static_assert(CMetadata<RPG::CItemLimits>::ValidateMembers()); // FIXME: how to trigger in RegisterMembers?
-
-template<> constexpr auto RegisterClassName<RPG::CItemList>() { return "DEM::RPG::CItemList"; }
-template<> constexpr auto RegisterMembers<RPG::CItemList>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CItemList, Records),
-		DEM_META_MEMBER_FIELD(RPG::CItemList, RecordLimit),
-		DEM_META_MEMBER_FIELD(RPG::CItemList, ItemLimit),
-		DEM_META_MEMBER_FIELD(RPG::CItemList, Random)
-	);
-}
-static_assert(CMetadata<RPG::CItemList>::ValidateMembers()); // FIXME: how to trigger in RegisterMembers?
+DEM_META_BEGIN(CItemList)
+	DEM_FIELD(Records)
+	DEM_FIELD(RecordLimit)
+	DEM_FIELD(ItemLimit)
+	DEM_FIELD(Random)
+DEM_META_END
 
 }

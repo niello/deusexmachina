@@ -22,23 +22,12 @@ struct CLockComponent
 	Events::CSignal<void(bool /*ByKey*/)> OnUnlocked;
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<RPG::CLockComponent>() { return "DEM::RPG::CLockComponent"; }
-template<> constexpr auto RegisterMembers<RPG::CLockComponent>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CLockComponent, Difficulty),
-		DEM_META_MEMBER_FIELD(RPG::CLockComponent, Jamming),
-		DEM_META_MEMBER_FIELD(RPG::CLockComponent, KeyItemID),
-		DEM_META_MEMBER_FIELD(RPG::CLockComponent, KeyItemCount),
-		DEM_META_MEMBER_FIELD(RPG::CLockComponent, KeyConsume)
-	);
-}
-static_assert(CMetadata<RPG::CLockComponent>::ValidateMembers()); // FIXME: how to trigger in RegisterMembers?
+DEM_META_BEGIN(CLockComponent)
+	DEM_FIELD(Difficulty)
+	DEM_FIELD(Jamming)
+	DEM_FIELD(KeyItemID)
+	DEM_FIELD(KeyItemCount)
+	DEM_FIELD(KeyConsume)
+DEM_META_END
 
 }

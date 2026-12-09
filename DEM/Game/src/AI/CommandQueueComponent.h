@@ -48,12 +48,7 @@ public:
 	bool IsEmpty() const { return _Queue.empty(); }
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<AI::CCommandQueueComponent>() { return "DEM::AI::CCommandQueueComponent"; }
-template<> constexpr auto RegisterMembers<AI::CCommandQueueComponent>() { return std::make_tuple(); }
+DEM_META_BEGIN(CCommandQueueComponent)
+DEM_META_END
 
 }

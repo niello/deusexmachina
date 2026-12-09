@@ -26,12 +26,8 @@ void CArchetype::OnPostLoad(const Resources::CDataAssetLoaderHRD<DEM::RPG::CArch
 	auto* pSession = static_cast<const Resources::CArchetypeLoader&>(Loader).GetSession();
 	auto& ScriptState = pSession->GetScriptState();
 
-	// TODO: check what is better, metadata iteration or std::map<statname, desc> runtime loop. Could help against duplicating stat lists here and in components.
-	DEM::Meta::CMetadata<CArchetype>::ForEachMember([this, &ScriptState](const auto& Member)
-	{
-		if constexpr (std::is_same_v<DEM::Meta::TMemberValue<decltype(Member)>, std::unique_ptr<CNumericStatDefinition>>)
-			LoadFormulaScript(Member.GetValueRef(*this).get(), ScriptState, Member.GetName());
-	});
+	for (const auto& Field : DEM::Meta::FieldKeys<CArchetype, std::unique_ptr<CNumericStatDefinition>>)
+		LoadFormulaScript((this->*Field.Ptr).get(), ScriptState, Field.Name);
 
 	// TODO:
 	// maybe cache fallback pointers from base, i.e. parent archetype (need Ptr instead of unique_ptr then)

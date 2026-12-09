@@ -17,11 +17,10 @@
 //     size_t                   Field2;
 // };
 //
-// namespace DEM::Meta
-// {
-// template<> constexpr auto RegisterClassName<CAsset>() { return "CAsset"; }
-// template<> constexpr auto RegisterMembers<CAsset>() { return std::make_tuple(DEM_META_MEMBER_FIELD(CAsset, 1, Field1), DEM_META_MEMBER_FIELD(CAsset, 2, Field2)); }
-// }
+// DEM_META_BEGIN(CAsset)
+//     DEM_FIELD(Field1)
+//     DEM_FIELD(Field2)
+// DEM_META_END
 //
 // App.ResourceManager().RegisterDefaultCreator("hrd", &CAsset::RTTI, n_new(Resources::CDataAssetLoaderHRD<CAsset>(App.ResourceManager())));
 

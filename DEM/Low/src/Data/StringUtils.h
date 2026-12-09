@@ -2,6 +2,7 @@
 #include <Data/StringID.h>
 #include <Math/Matrix44.h>
 #include <rtm/vector4f.h>
+#include <cstring>
 #include <string>
 #include <optional>
 #include <variant>
@@ -46,35 +47,60 @@ inline bool AreEqualCaseInsensitive(const char* pStr1, const char* pStr2)
 }
 //---------------------------------------------------------------------
 
+namespace Detail
+{
+
+template<typename F>
+bool IsStoppedByCallback(F& Callback, std::string_view Token)
+{
+	if constexpr (std::is_invocable_r_v<bool, F, std::string_view>)
+	{
+		return Callback(Token);
+	}
+	else
+	{
+		Callback(Token);
+		return false;
+	}
+}
+
+}
+
 template<typename F, typename D>
 void Tokenize(std::string_view Input, D Dlm, F Callback)
 {
-	size_t Start = 0;
-	size_t End;
-	while ((End = Input.find(Dlm, Start)) != std::string_view::npos)
+	if constexpr (std::is_same_v<D, char>)
 	{
-		if constexpr (std::is_invocable_r_v<bool, F, std::string_view>)
+		size_t Start = 0;
+		size_t End;
+		while ((End = Input.find(Dlm, Start)) != std::string_view::npos)
 		{
-			if (Callback(Input.substr(Start, End - Start))) return;
+			if (Detail::IsStoppedByCallback(Callback, Input.substr(Start, End - Start))) return;
+			Start = End + 1;
 		}
-		else if constexpr (std::is_invocable_r_v<void, F, std::string_view>)
-		{
-			Callback(Input.substr(Start, End - Start));
-		}
-		Start = End + 1;
-	}
 
-	// Handle the last token
-	if (Start < Input.size())
+		if (Start < Input.size()) Detail::IsStoppedByCallback(Callback, Input.substr(Start));
+	}
+	else
 	{
-		if constexpr (std::is_invocable_r_v<bool, F, std::string_view>)
+		const std::string_view Delimiter(Dlm);
+		n_assert_dbg(!Delimiter.empty());
+		if (Delimiter.size() == 1) return Tokenize(Input, Delimiter[0], std::move(Callback));
+
+		// Much faster than std::string_view::find(std::string_view), whose setup dominates on short tokens
+		size_t Start = 0;
+		size_t Pos = 0;
+		while ((Pos = Input.find(Delimiter[0], Pos)) != std::string_view::npos)
 		{
-			if (Callback(Input.substr(Start))) return;
+			if (Input.size() - Pos >= Delimiter.size() && !std::memcmp(Input.data() + Pos + 1, Delimiter.data() + 1, Delimiter.size() - 1))
+			{
+				if (Detail::IsStoppedByCallback(Callback, Input.substr(Start, Pos - Start))) return;
+				Start = Pos = Pos + Delimiter.size();
+			}
+			else ++Pos;
 		}
-		else if constexpr (std::is_invocable_r_v<void, F, std::string_view>)
-		{
-			Callback(Input.substr(Start));
-		}
+
+		if (Start < Input.size()) Detail::IsStoppedByCallback(Callback, Input.substr(Start));
 	}
 }
 //---------------------------------------------------------------------

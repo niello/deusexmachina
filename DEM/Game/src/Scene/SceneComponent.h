@@ -8,6 +8,25 @@
 // Scene component contains a part of scene hierarchy, including a root node
 // with transform and different possible scene node attributes.
 
+DEM_META_BEGIN(quaternion)
+	DEM_META_FLAGS(NoDiff)
+	DEM_FIELD(x)
+	DEM_FIELD(y)
+	DEM_FIELD(z)
+	DEM_FIELD(w)
+DEM_META_END
+
+namespace Math
+{
+
+DEM_META_BEGIN(CTransformSRT)
+	DEM_FIELD(Scale, Name("S"))
+	DEM_FIELD(Rotation, Name("R"))
+	DEM_FIELD(Translation, Name("T"))
+DEM_META_END
+
+}
+
 namespace DEM::Game
 {
 
@@ -25,48 +44,15 @@ struct CSceneComponent
 	CSceneComponent() : RootNode(n_new(Scene::CSceneNode())) {}
 
 	// FIXME: can instead use RTM SIMD in metadata?!
+	// Problem: rtm::quatf and rtm::vector4f are both __m128, so serializers can't tell them apart, and 16-byte vectors bloat binary data.
 	Math::CTransformSRT GetLocalTransform() const { return Math::FromSIMD(RootNode->GetLocalTransform()); }
 	void                SetLocalTransform(const Math::CTransformSRT& Value) { RootNode->SetLocalTransform(Math::ToSIMD(Value)); }
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<quaternion>() { return "quaternion"; }
-template<> constexpr auto RegisterMembers<quaternion>()
-{
-	// FIXME: quaternion diff will be too big! Can forbid diff saving for some types, save always all data in binary!
-	return std::make_tuple
-	(
-		Member(1, "x", &quaternion::x, &quaternion::x),
-		Member(2, "y", &quaternion::y, &quaternion::y),
-		Member(3, "z", &quaternion::z, &quaternion::z),
-		Member(4, "w", &quaternion::w, &quaternion::w)
-	);
-}
-
-template<> constexpr auto RegisterClassName<Math::CTransformSRT>() { return "Math::CTransformSRT"; }
-template<> constexpr auto RegisterMembers<Math::CTransformSRT>()
-{
-	return std::make_tuple
-	(
-		Member(1, "S", &Math::CTransformSRT::Scale, &Math::CTransformSRT::Scale),
-		Member(2, "R", &Math::CTransformSRT::Rotation, &Math::CTransformSRT::Rotation),
-		Member(3, "T", &Math::CTransformSRT::Translation, &Math::CTransformSRT::Translation)
-	);
-}
-
-template<> constexpr auto RegisterClassName<Game::CSceneComponent>() { return "DEM::Game::CSceneComponent"; }
-template<> constexpr auto RegisterMembers<Game::CSceneComponent>()
-{
-	return std::make_tuple
-	(
-		Member(1, "AssetID", &Game::CSceneComponent::AssetID, &Game::CSceneComponent::AssetID),
-		Member(2, "RootPath", &Game::CSceneComponent::RootPath, &Game::CSceneComponent::RootPath),
-		Member<Game::CSceneComponent, Math::CTransformSRT>(3, "Transform", &Game::CSceneComponent::GetLocalTransform, &Game::CSceneComponent::SetLocalTransform)
-	);
-}
+DEM_META_BEGIN(CSceneComponent)
+	DEM_FIELD(AssetID)
+	DEM_FIELD(RootPath)
+	DEM_PROPERTY(Transform, GetLocalTransform, SetLocalTransform)
+DEM_META_END
 
 }

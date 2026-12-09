@@ -15,18 +15,8 @@ struct CArmorComponent
 	std::map<CStrID, CZoneDamageAbsorptionMod> Absorption;
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<DEM::RPG::CArmorComponent>() { return "DEM::RPG::CArmorComponent"; }
-template<> constexpr auto RegisterMembers<DEM::RPG::CArmorComponent>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CArmorComponent, Absorption)
-	);
-}
+DEM_META_BEGIN(CArmorComponent)
+	DEM_FIELD(Absorption)
+DEM_META_END
 
 }

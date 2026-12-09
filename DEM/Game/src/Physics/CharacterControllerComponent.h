@@ -48,23 +48,13 @@ struct CCharacterControllerComponent
 	bool IsWalking() const { return State == ECharacterState::Walk || State == ECharacterState::ShortStep; }
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<Game::CCharacterControllerComponent>() { return "DEM::Game::CCharacterControllerComponent"; }
-template<> constexpr auto RegisterMembers<Game::CCharacterControllerComponent>()
-{
-	return std::make_tuple
-	(
-		Member(1, "Radius", &Game::CCharacterControllerComponent::Radius, &Game::CCharacterControllerComponent::Radius),
-		Member(2, "Height", &Game::CCharacterControllerComponent::Height, &Game::CCharacterControllerComponent::Height),
-		Member(3, "Hover", &Game::CCharacterControllerComponent::Hover, &Game::CCharacterControllerComponent::Hover),
-		Member(4, "MaxLinearSpeed", &Game::CCharacterControllerComponent::MaxLinearSpeed, &Game::CCharacterControllerComponent::MaxLinearSpeed),
-		Member(5, "MaxAngularSpeed", &Game::CCharacterControllerComponent::MaxAngularSpeed, &Game::CCharacterControllerComponent::MaxAngularSpeed),
-		Member(6, "MaxAcceleration", &Game::CCharacterControllerComponent::MaxAcceleration, &Game::CCharacterControllerComponent::MaxAcceleration)
-	);
-}
+DEM_META_BEGIN(CCharacterControllerComponent)
+	DEM_FIELD(Radius)
+	DEM_FIELD(Height)
+	DEM_FIELD(Hover)
+	DEM_FIELD(MaxLinearSpeed)
+	DEM_FIELD(MaxAngularSpeed)
+	DEM_FIELD(MaxAcceleration)
+DEM_META_END
 
 }

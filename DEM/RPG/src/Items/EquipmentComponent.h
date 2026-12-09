@@ -2,6 +2,7 @@
 #include <Items/EquipmentScheme.h>
 #include <Game/ECS/Entity.h>
 #include <Events/Signal.h>
+#include <Data/Metadata.h>
 
 // Stores an equipment of a character
 
@@ -26,21 +27,11 @@ struct CEquipmentComponent
 	Events::CSignal<void(Game::HEntity)> OnItemUnequipped;
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<DEM::RPG::CEquipmentComponent>() { return "DEM::RPG::CEquipmentComponent"; }
-template<> constexpr auto RegisterMembers<DEM::RPG::CEquipmentComponent>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CEquipmentComponent, Equipment),
-		DEM_META_MEMBER_FIELD(RPG::CEquipmentComponent, QuickSlots),
-		DEM_META_MEMBER_FIELD(RPG::CEquipmentComponent, SchemeID)
-	);
-}
+DEM_META_BEGIN(CEquipmentComponent)
+	DEM_FIELD(Equipment)
+	DEM_FIELD(QuickSlots)
+	DEM_FIELD(SchemeID)
+DEM_META_END
 
 }
 
@@ -62,7 +53,7 @@ struct ParamsFormat<DEM::RPG::CEquipmentComponent>
 
 	static inline bool SerializeDiff(Data::CData& Output, const DEM::RPG::CEquipmentComponent& Value, const DEM::RPG::CEquipmentComponent& BaseValue)
 	{
-		if (!DEM::Meta::CMetadata<DEM::RPG::CEquipmentComponent>::IsEqual(Value, BaseValue))
+		if (!DEM::Meta::IsEqualByValue(Value, BaseValue))
 		{
 			// Output = ...;
 			return true;

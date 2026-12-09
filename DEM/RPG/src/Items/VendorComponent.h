@@ -25,29 +25,18 @@ struct CVendorComponent
 	std::optional<float> SellToVendorCoeff;
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<RPG::CVendorComponent>() { return "DEM::RPG::CVendorComponent"; }
-template<> constexpr auto RegisterMembers<RPG::CVendorComponent>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CVendorComponent, ContainerID),
-		DEM_META_MEMBER_FIELD(RPG::CVendorComponent, ItemGeneratorAsset),
-		DEM_META_MEMBER_FIELD(RPG::CVendorComponent, CurrencyListAsset),
-		DEM_META_MEMBER_FIELD(RPG::CVendorComponent, ScriptAssetID),
-		DEM_META_MEMBER_FIELD(RPG::CVendorComponent, RegenerationPeriod),
-		DEM_META_MEMBER_FIELD(RPG::CVendorComponent, LastGenerationTimestamp),
-		DEM_META_MEMBER_FIELD(RPG::CVendorComponent, Money),
-		DEM_META_MEMBER_FIELD(RPG::CVendorComponent, MinGeneratedMoney),
-		DEM_META_MEMBER_FIELD(RPG::CVendorComponent, MaxGeneratedMoney),
-		DEM_META_MEMBER_FIELD(RPG::CVendorComponent, BuyFromVendorCoeff),
-		DEM_META_MEMBER_FIELD(RPG::CVendorComponent, SellToVendorCoeff)
-	);
-}
-static_assert(CMetadata<RPG::CVendorComponent>::ValidateMembers()); // FIXME: how to trigger in RegisterMembers?
+DEM_META_BEGIN(CVendorComponent)
+	DEM_FIELD(ContainerID)
+	DEM_FIELD(ItemGeneratorAsset)
+	DEM_FIELD(CurrencyListAsset)
+	DEM_FIELD(ScriptAssetID)
+	DEM_FIELD(RegenerationPeriod)
+	DEM_FIELD(LastGenerationTimestamp)
+	DEM_FIELD(Money)
+	DEM_FIELD(MinGeneratedMoney)
+	DEM_FIELD(MaxGeneratedMoney)
+	DEM_FIELD(BuyFromVendorCoeff)
+	DEM_FIELD(SellToVendorCoeff)
+DEM_META_END
 
 }

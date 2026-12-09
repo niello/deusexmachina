@@ -64,6 +64,8 @@ public:
 // Default storage with component vector and a special map for entity -> component indexing
 ///////////////////////////////////////////////////////////////////////
 
+template<typename T> constexpr bool STORAGE_IS_PERSISTENT = DEM::Meta::IsDescribed<T> && !(DEM::Meta::TypeFlags<T> & DEM::Meta::NoSave);
+
 // Conditional pool member for binary diff data (Base/Current)
 template<typename T> constexpr bool STORAGE_USE_DIFF_POOL = (DEM::BinaryFormat::GetMaxDiffSize<T>() <= 512);
 template<typename T> struct CStoragePool
@@ -157,7 +159,7 @@ protected:
 	// Restore the component instace from base data
 	bool LoadBaseComponent(HEntity EntityID, const CIndexRecord& Record, T& Component) const
 	{
-		if constexpr (!DEM::Meta::CMetadata<T>::IsRegistered) return false;
+		if constexpr (!STORAGE_IS_PERSISTENT<T>) return false;
 		else if (Record.BaseState == EComponentState::Explicit)
 		{
 			// If base data is available for this component, load it (overrides a template)
@@ -200,7 +202,7 @@ protected:
 	T LoadComponent(HEntity EntityID, const CIndexRecord& Record) const
 	{
 		T Component;
-		if constexpr (DEM::Meta::CMetadata<T>::IsRegistered)
+		if constexpr (STORAGE_IS_PERSISTENT<T>)
 		{
 			LoadBaseComponent(EntityID, Record, Component);
 
@@ -229,7 +231,7 @@ protected:
 	// Converts a component to binary diff against the base
 	void SaveComponent(CIndexRecord& Record)
 	{
-		if constexpr (!DEM::Meta::CMetadata<T>::IsRegistered) return;
+		if constexpr (!STORAGE_IS_PERSISTENT<T>) return;
 		else
 		{
 			if (!Record.DiffDirty) return;
@@ -348,7 +350,7 @@ protected:
 	// This must be faster than looking up each one separately from inside the iterator on access.
 	void MarkAllDirty()
 	{
-		if constexpr (DEM::Meta::CMetadata<T>::IsRegistered)
+		if constexpr (STORAGE_IS_PERSISTENT<T>)
 		{
 			_IndexByEntity.ForEach([](HEntity, CIndexRecord& Record)
 			{
@@ -411,7 +413,7 @@ public:
 		else
 		{
 			// Slower fallback through serialization
-			if constexpr (!DEM::Meta::CMetadata<T>::IsRegistered) return true;
+			if constexpr (!STORAGE_IS_PERSISTENT<T>) return true;
 			else
 			{
 				// Choose some reasonable initial size for the buffer to minimize reallocations.
@@ -545,7 +547,7 @@ public:
 
 		T Component;
 
-		if constexpr (DEM::Meta::CMetadata<T>::IsRegistered)
+		if constexpr (STORAGE_IS_PERSISTENT<T>)
 		{
 			// Params format isn't supported as an intermediate storage, so we must create a component immediately.
 			// NB: Component must be default-created for LoadBaseComponent to work correctly.
@@ -568,8 +570,8 @@ public:
 
 	virtual bool SaveComponentToParams(HEntity EntityID, Data::CData& Out) const override
 	{
-		//???!!!FIXME: make separate almost empty storage specialization for not registered components?
-		if constexpr (!DEM::Meta::CMetadata<T>::IsRegistered) return false;
+		//???!!!FIXME: make separate almost empty storage specialization for non-persistent components?
+		if constexpr (!STORAGE_IS_PERSISTENT<T>) return false;
 		else
 		{
 			auto It = _IndexByEntity.find(EntityID);
@@ -592,7 +594,7 @@ public:
 
 	virtual bool SaveComponentDiffToParams(HEntity EntityID, Data::CData& Out) const override
 	{
-		if constexpr (!DEM::Meta::CMetadata<T>::IsRegistered) return false;
+		if constexpr (!STORAGE_IS_PERSISTENT<T>) return false;
 		else
 		{
 			auto It = _IndexByEntity.find(EntityID);
@@ -612,6 +614,9 @@ public:
 				// Converting explicit components back to templated is not supported in diffs
 				n_assert_dbg(Record.State != EComponentState::Templated || Record.BaseState == EComponentState::NoBase || Record.BaseState == Record.State);
 
+				// Not loaded and not changed since base
+				if (Record.Index == INVALID_INDEX && !Record.DiffDataSize) return false;
+
 				T BaseComponent;
 				LoadBaseComponent(EntityID, Record, BaseComponent);
 
@@ -621,17 +626,16 @@ public:
 					const T& Component = _Data[Record.Index].first;
 					HasDiff = DEM::ParamsFormat::SerializeDiff(Out, Component, BaseComponent);
 				}
+				else if constexpr (DEM::Meta::IsCopyable<T>)
+				{
+					T Component;
+					DEM::Meta::CopyMembers(BaseComponent, Component);
+					ApplyDiff(Record, Component);
+					HasDiff = DEM::ParamsFormat::SerializeDiff(Out, Component, BaseComponent);
+				}
 				else
 				{
-					// TODO: how to handle non-copyable? Write CMetadata<T>::Move or load another copy of BaseComponent?
-					// TODO: need CMetadata<T>::IsCopyable, depends on registered members!
-					T Component;
-					DEM::Meta::CMetadata<T>::Copy(BaseComponent, Component);
-
-					if (Record.DiffDataSize)
-						ApplyDiff(Record, Component);
-
-					HasDiff = DEM::ParamsFormat::SerializeDiff(Out, Component, BaseComponent);
+					HasDiff = DEM::ParamsFormat::SerializeDiff(Out, LoadComponent(EntityID, Record), BaseComponent);
 				}
 
 				if (HasDiff && Record.State == EComponentState::Templated)
@@ -645,7 +649,7 @@ public:
 
 	virtual bool LoadBase(IO::CBinaryReader& In) override
 	{
-		if constexpr (!DEM::Meta::CMetadata<T>::IsRegistered) return false;
+		if constexpr (!STORAGE_IS_PERSISTENT<T>) return false;
 		else
 		{
 		// Erase all existing data, both base and diff
@@ -685,7 +689,7 @@ public:
 
 	virtual bool LoadDiff(IO::CBinaryReader& In) override
 	{
-		if constexpr (!DEM::Meta::CMetadata<T>::IsRegistered) return false;
+		if constexpr (!STORAGE_IS_PERSISTENT<T>) return false;
 		else
 		{
 		// Instead of cleaning all up, we only erase all diff data and unload affected components
@@ -743,7 +747,7 @@ public:
 	// This method is primarily suited for saving levels in the editor, not for ingame use. Use SaveDiff to save game.
 	virtual bool SaveAll(IO::CBinaryWriter& Out) const override
 	{
-		if constexpr (!DEM::Meta::CMetadata<T>::IsRegistered) return false;
+		if constexpr (!STORAGE_IS_PERSISTENT<T>) return false;
 		else
 		{
 			struct CRecordData
@@ -845,7 +849,7 @@ public:
 
 	virtual bool SaveDiff(IO::CBinaryWriter& Out) override
 	{
-		if constexpr (!DEM::Meta::CMetadata<T>::IsRegistered) return false;
+		if constexpr (!STORAGE_IS_PERSISTENT<T>) return false;
 		else
 		{
 		// Save the list of deleted components

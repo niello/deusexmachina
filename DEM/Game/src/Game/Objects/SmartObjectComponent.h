@@ -40,20 +40,10 @@ struct CSmartObjectComponent
 	// get duration - transition duration / one state loop duration
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<Game::CSmartObjectComponent>() { return "DEM::Game::CSmartObjectComponent"; }
-template<> constexpr auto RegisterMembers<Game::CSmartObjectComponent>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(Game::CSmartObjectComponent, Asset),
-		DEM_META_MEMBER_FIELD(Game::CSmartObjectComponent, Zones),
-		DEM_META_MEMBER_FIELD(Game::CSmartObjectComponent, CurrState)
-	);
-}
+DEM_META_BEGIN(CSmartObjectComponent)
+	DEM_FIELD(Asset)
+	DEM_FIELD(Zones)
+	DEM_FIELD(CurrState)
+DEM_META_END
 
 }

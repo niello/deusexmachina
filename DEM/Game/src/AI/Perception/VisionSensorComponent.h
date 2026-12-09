@@ -24,22 +24,12 @@ struct CVisionSensorComponent
 	std::string       NodePath;
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<AI::CVisionSensorComponent>() { return "DEM::AI::CVisionSensorComponent"; }
-template<> constexpr auto RegisterMembers<AI::CVisionSensorComponent>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(AI::CVisionSensorComponent, PerfectRadius),
-		DEM_META_MEMBER_FIELD(AI::CVisionSensorComponent, MaxRadius),
-		DEM_META_MEMBER_FIELD(AI::CVisionSensorComponent, PerfectFOV),
-		DEM_META_MEMBER_FIELD(AI::CVisionSensorComponent, MaxFOV),
-		DEM_META_MEMBER_FIELD(AI::CVisionSensorComponent, NodePath)
-	);
-}
+DEM_META_BEGIN(CVisionSensorComponent)
+	DEM_FIELD(PerfectRadius)
+	DEM_FIELD(MaxRadius)
+	DEM_FIELD(PerfectFOV)
+	DEM_FIELD(MaxFOV)
+	DEM_FIELD(NodePath)
+DEM_META_END
 
 }

@@ -95,10 +95,14 @@ void RegisterStringOperations(sol::usertype<T>& UserType)
 inline sol::table Namespace(sol::state_view& State, std::string_view FullName, std::string_view Delimiter = ".")
 {
 	sol::table Table = State.globals();
-	Meta::SplitString(FullName, Delimiter, [&Table](size_t /*Index*/, std::string_view NamespaceName)
+	const size_t NamespaceEnd = FullName.rfind(Delimiter);
+	if (NamespaceEnd != std::string_view::npos)
 	{
-		Table = EnsureTable(Table, NamespaceName);
-	});
+		StringUtils::Tokenize(FullName.substr(0, NamespaceEnd), Delimiter, [&Table](std::string_view NamespaceName)
+		{
+			Table = EnsureTable(Table, NamespaceName);
+		});
+	}
 	return Table;
 }
 //---------------------------------------------------------------------
@@ -106,30 +110,50 @@ inline sol::table Namespace(sol::state_view& State, std::string_view FullName, s
 template<typename T>
 sol::table Namespace(sol::state_view& State)
 {
-	return Namespace(State, Meta::CMetadata<T>::GetClassName(), "::");
+	return Namespace(State, Meta::CMetadata<T>::Name, "::");
 }
 //---------------------------------------------------------------------
 
 template<typename T>
-void RegisterMetadataFields(sol::usertype<T>& UserType)
+void RegisterMetadataMembers(sol::usertype<T>& UserType)
 {
-	if constexpr (Meta::CMetadata<T>::IsRegistered)
+	Meta::ForEachMember<T>([&UserType](auto Member)
 	{
-		Meta::CMetadata<T>::ForEachMember([&UserType](const auto& Member)
-		{
-			UserType.set(Member.GetName(), sol::property(Member.GetGetter(), Member.GetSetter()));
-		});
-	}
+		if constexpr (Member.Has(Meta::NoScript))
+			return;
+		else if constexpr (Member.IsField)
+			UserType.set(Member.Name, sol::property(Member.FieldPtr(), Member.FieldPtr()));
+		else if constexpr (Member.CanWrite)
+			UserType.set(Member.Name, sol::property(Member.Access().Getter, Member.Access().Setter));
+		else
+			UserType.set(Member.Name, sol::readonly_property(Member.Access().Getter));
+	});
+}
+//---------------------------------------------------------------------
+
+template<typename T>
+void RegisterMetadataMethods(sol::usertype<T>& UserType)
+{
+	Meta::ForEachMethod<T>([&UserType](auto Method)
+	{
+		if constexpr (!Method.Has(Meta::NoScript))
+			UserType.set(Method.Name, Method.Ptr);
+	});
 }
 //---------------------------------------------------------------------
 
 template<typename T, typename... TArgs>
 sol::usertype<T> RegisterTypeWithMetadata(sol::state_view& State, TArgs&&... Args)
 {
-	static_assert(Meta::CMetadata<T>::IsRegistered);
+	static_assert(!Meta::CMetadata<T>::Has(Meta::NoScript), "Type is marked NoScript");
 
-	auto UserType = Namespace<T>(State).new_usertype<T>(Meta::CMetadata<T>::GetUnqualifiedClassName(), std::forward<TArgs>(Args)...);
-	RegisterMetadataFields(UserType);
+	constexpr std::string_view FullName = Meta::CMetadata<T>::Name;
+	constexpr size_t Pos = FullName.rfind("::");
+	constexpr std::string_view Name = (Pos == std::string_view::npos) ? FullName : FullName.substr(Pos + 2);
+
+	auto UserType = Namespace<T>(State).new_usertype<T>(Name, std::forward<TArgs>(Args)...);
+	RegisterMetadataMembers(UserType);
+	RegisterMetadataMethods(UserType);
 	return UserType;
 }
 //---------------------------------------------------------------------

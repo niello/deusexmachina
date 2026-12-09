@@ -16,15 +16,8 @@ struct CEquippedComponent
 	//???std::vector<CStrID> ModifiedStats;
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<DEM::RPG::CEquippedComponent>() { return "DEM::RPG::CEquippedComponent"; }
-template<> constexpr auto RegisterMembers<DEM::RPG::CEquippedComponent>()
-{
-	return std::make_tuple(); // This component is not persistent.
-}
+DEM_META_BEGIN(CEquippedComponent)
+	DEM_META_FLAGS(NoSave)
+DEM_META_END
 
 }

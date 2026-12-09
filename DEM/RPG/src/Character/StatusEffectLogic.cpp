@@ -182,30 +182,25 @@ static void RefreshModifiersWithMagnitude(Game::CGameSession& Session, CStatusEf
 
 	for (const auto& [StatID, Record] : Stack.ActiveMagnitudeStatModifiers)
 	{
-		Meta::CMetadata<Sh2::CStatsComponent>::WithMember(StatID.ToStringView(), [&Session, &Vars, pStats, EffectID, &Record, StatID](auto&& Member)
+		auto* pStat = Meta::FindMember<CNumericStat>(*pStats, StatID.ToStringView());
+		if (!pStat) continue;
+
+		//!!!FIXME: DUPLICATED CODE!
+		//???store sol::function in record instead of string?
+		sol::function Formula = Session.GetScriptState().script("return function(Params, Vars) return {} end"_format(Record.FormulaStr));
+		const float Value = Scripting::LuaCall<float>(Formula, Record.pParams, Vars);
+		if (Value != Record.Value)
 		{
-			if constexpr (std::is_same_v<Meta::TMemberValue<decltype(Member)>, CNumericStat>)
-			{
-				//!!!FIXME: DUPLICATED CODE!
-				//???store sol::function in record instead of string?
-				sol::function Formula = Session.GetScriptState().script("return function(Params, Vars) return {} end"_format(Record.FormulaStr));
-				const float Value = Scripting::LuaCall<float>(Formula, Record.pParams, Vars);
-				if (Value != Record.Value)
-				{
-					auto& Stat = Member.GetValueRef(*pStats);
+			//!!!DBG TMP!
+			const auto PrevValue = pStat->Get();
 
-					//!!!DBG TMP!
-					const auto PrevValue = Stat.Get();
+			// TODO: update existing modifier, don't send changed event if parameters are the same
+			pStat->RemoveModifiers(EffectID);
+			pStat->AddModifier(Record.Type, Value, EffectID, Record.Priority);
 
-					// TODO: update existing modifier, don't send changed event if parameters are the same
-					Stat.RemoveModifiers(EffectID);
-					Stat.AddModifier(Record.Type, Value, EffectID, Record.Priority);
-
-					//!!!DBG TMP!
-					::Sys::Log("[SE] Effect '{}': Stat '{}' updated {} -> {}\n"_format(EffectID, StatID, PrevValue, Stat.Get()));
-				}
-			}
-		});
+			//!!!DBG TMP!
+			::Sys::Log("[SE] Effect '{}': Stat '{}' updated {} -> {}\n"_format(EffectID, StatID, PrevValue, pStat->Get()));
+		}
 	}
 }
 //---------------------------------------------------------------------
@@ -964,27 +959,18 @@ bool AddNumericStatModifierFromStatusEffect(DEM::Game::CGameSession& Session, co
 	const auto Type = Game::EvaluateCommandValue(&Params, CStrID("Type"), EModifierType::Add);
 
 	//???get from CCharacterSheet instead of metadata? need to improve stat architecture!
-	bool IsSet = false;
-	Meta::CMetadata<Sh2::CStatsComponent>::WithMember(StatID.ToStringView(), [pStats, Type, Value, EffectID, Priority, &IsSet, StatID](auto&& Member)
-	{
-		if constexpr (std::is_same_v<Meta::TMemberValue<decltype(Member)>, CNumericStat>)
-		{
-			auto& Stat = Member.GetValueRef(*pStats);
+	auto* pStat = Meta::FindMember<CNumericStat>(*pStats, StatID.ToStringView());
+	if (!pStat) return false;
 
-			//!!!DBG TMP!
-			const auto PrevValue = Stat.Get();
+	//!!!DBG TMP!
+	const auto PrevValue = pStat->Get();
 
-			// TODO: update existing modifier, don't send changed event if parameters are the same
-			Stat.RemoveModifiers(EffectID);
-			Stat.AddModifier(Type, Value, EffectID, Priority);
-			IsSet = true;
+	// TODO: update existing modifier, don't send changed event if parameters are the same
+	pStat->RemoveModifiers(EffectID);
+	pStat->AddModifier(Type, Value, EffectID, Priority);
 
-			//!!!DBG TMP!
-			::Sys::Log("[SE] Effect '{}': Stat '{}' modified {} -> {}\n"_format(EffectID, StatID, PrevValue, Stat.Get()));
-		}
-	});
-
-	if (!IsSet) return false;
+	//!!!DBG TMP!
+	::Sys::Log("[SE] Effect '{}': Stat '{}' modified {} -> {}\n"_format(EffectID, StatID, PrevValue, pStat->Get()));
 
 	const auto* pData = Params.FindValue(CStrID("Value"));
 	const auto* pValue = pData ? pData->As<std::string>() : nullptr;

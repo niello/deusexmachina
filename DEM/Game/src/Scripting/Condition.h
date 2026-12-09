@@ -21,6 +21,11 @@ struct CConditionData
 	Data::PParams Params;
 };
 
+DEM_META_BEGIN(CConditionData)
+	DEM_FIELD(Type)
+	DEM_FIELD(Params)
+DEM_META_END
+
 struct CConditionContext
 {
 	const CConditionData&  Condition;
@@ -109,21 +114,5 @@ public:
 
 	virtual bool Evaluate(const CConditionContext& Ctx) const override;
 };
-
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<Game::CConditionData>() { return "DEM::Game::CConditionData"; }
-template<> constexpr auto RegisterMembers<Game::CConditionData>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(Game::CConditionData, Type),
-		DEM_META_MEMBER_FIELD(Game::CConditionData, Params)
-	);
-}
-static_assert(CMetadata<Game::CConditionData>::ValidateMembers()); // FIXME: how to trigger in RegisterMembers?
 
 }

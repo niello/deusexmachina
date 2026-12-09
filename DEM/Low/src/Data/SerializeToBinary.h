@@ -16,11 +16,12 @@ struct BinaryFormat
 	template<typename T, typename std::enable_if_t<Meta::is_not_collection_v<T>>* = nullptr>
 	static inline void Serialize(IO::CBinaryWriter& Output, const T& Value)
 	{
-		if constexpr (DEM::Meta::CMetadata<T>::IsRegistered)
+		if constexpr (DEM::Meta::IsDescribed<T>)
 		{
-			DEM::Meta::CMetadata<T>::ForEachMember([&Output, &Value](const auto& Member)
+			DEM::Meta::ForEachMember<T>([&Output, &Value](auto Member)
 			{
-				Serialize(Output, Member.GetConstValue(Value));
+				if constexpr (!Member.Has(DEM::Meta::NoSave))
+					Serialize(Output, Member.Get(Value));
 			});
 		}
 		else Output << Value;
@@ -56,30 +57,50 @@ struct BinaryFormat
 	}
 	//---------------------------------------------------------------------
 
+	template<typename T>
+	static inline bool SerializeIfChanged(IO::CBinaryWriter& Output, const T& Value, const T& BaseValue)
+	{
+		if (Meta::IsEqualByValue(BaseValue, Value)) return false;
+		Serialize(Output, Value);
+		return true;
+	}
+	//---------------------------------------------------------------------
+
+	template<bool IsWhole, typename T>
+	static inline bool SerializeChange(IO::CBinaryWriter& Output, const T& Value, const T& BaseValue)
+	{
+		if constexpr (IsWhole)
+			return SerializeIfChanged(Output, Value, BaseValue);
+		else
+			return SerializeDiff(Output, Value, BaseValue);
+	}
+	//---------------------------------------------------------------------
+
 	template<typename T, typename std::enable_if_t<Meta::is_not_collection_v<T>>* = nullptr>
 	static inline bool SerializeDiff(IO::CBinaryWriter& Output, const T& Value, const T& BaseValue)
 	{
-		if constexpr (DEM::Meta::CMetadata<T>::IsRegistered)
+		if constexpr (DEM::Meta::IsDiffedByMembers<T>)
 		{
 			bool HasDiff = false;
-			DEM::Meta::CMetadata<T>::ForEachMember([&Output, &Value, &BaseValue, &HasDiff](const auto& Member)
+			DEM::Meta::ForEachMember<T>([&Output, &Value, &BaseValue, &HasDiff](auto Member)
 			{
-				if (!Member.CanSerialize()) return;
-
-				// Write the code to identify the member. If member is equal in both objects, this will be reverted.
-				// TODO: PROFILE! Code is written for each member, but changed % is typically much less than 100.
-				// If too slow, can write to RAM buffer and explicitly deny to flush. Then with first difference
-				// detected flush the code too. Discarding code in RAM is just a pointer subtraction, not fseek.
-				const auto CurrPos = Output.GetStream().Tell();
-				Output << Member.GetCode();
-
-				if (SerializeDiff(Output, Member.GetConstValue(Value), Member.GetConstValue(BaseValue)))
-					HasDiff = true;
-				else
+				if constexpr (!Member.Has(DEM::Meta::NoSave))
 				{
-					// "Unwrite" code
-					Output.GetStream().Seek(CurrPos, IO::Seek_Begin);
-					Output.GetStream().Truncate();
+					// Write the code to identify the member. If member is equal in both objects, this will be reverted.
+					// TODO: PROFILE! Code is written for each member, but changed % is typically much less than 100.
+					// If too slow, can write to RAM buffer and explicitly deny to flush. Then with first difference
+					// detected flush the code too. Discarding code in RAM is just a pointer subtraction, not fseek.
+					const auto CurrPos = Output.GetStream().Tell();
+					Output << Member.Code;
+
+					if (SerializeChange<Member.Has(DEM::Meta::NoDiff)>(Output, Member.Get(Value), Member.Get(BaseValue)))
+						HasDiff = true;
+					else
+					{
+						// "Unwrite" code
+						Output.GetStream().Seek(CurrPos, IO::Seek_Begin);
+						Output.GetStream().Truncate();
+					}
 				}
 			});
 
@@ -88,12 +109,7 @@ struct BinaryFormat
 
 			return HasDiff;
 		}
-		else if (!Meta::IsEqualByValue(BaseValue, Value))
-		{
-			Output << Value;
-			return true;
-		}
-		return false;
+		else return SerializeIfChanged(Output, Value, BaseValue);
 	}
 	//---------------------------------------------------------------------
 
@@ -283,13 +299,24 @@ struct BinaryFormat
 	template<typename T, typename std::enable_if_t<Meta::is_not_collection_v<T>>* = nullptr>
 	static inline void Deserialize(IO::CBinaryReader& Input, T& Value)
 	{
-		if constexpr (DEM::Meta::CMetadata<T>::IsRegistered)
+		if constexpr (DEM::Meta::IsDescribed<T>)
 		{
-			DEM::Meta::CMetadata<T>::ForEachMember([&Input, &Value](const auto& Member)
+			DEM::Meta::ForEachMember<T>([&Input, &Value](auto Member)
 			{
-				DEM::Meta::TMemberValue<decltype(Member)> FieldValue;
-				Deserialize(Input, FieldValue);
-				Member.SetValue(Value, std::move(FieldValue));
+				if constexpr (Member.Has(DEM::Meta::NoSave))
+				{
+					return;
+				}
+				else if constexpr (Member.IsField)
+				{
+					Deserialize(Input, Member.Ref(Value));
+				}
+				else
+				{
+					DEM::Meta::TMemberValue<decltype(Member)> FieldValue;
+					Deserialize(Input, FieldValue);
+					Member.Set(Value, std::move(FieldValue));
+				}
 			});
 		}
 		else Input >> Value;
@@ -350,37 +377,47 @@ struct BinaryFormat
 	template<typename T, typename std::enable_if_t<Meta::is_not_collection_v<T>>* = nullptr>
 	static inline void DeserializeDiff(IO::CBinaryReader& Input, T& Value)
 	{
-		if constexpr (DEM::Meta::CMetadata<T>::IsRegistered)
+		if constexpr (DEM::Meta::IsDiffedByMembers<T>)
 		{
-			// TODO: PERF, can iterate members once if saved codes are guaranteed to keep the same order as in members
-			auto Code = Input.Read<uint32_t>();
+			auto Code = Input.Read<DEM::Meta::TMemberCode>();
 			while (Code != DEM::Meta::NO_MEMBER_CODE)
 			{
-				DEM::Meta::CMetadata<T>::ForEachMember([&Input, &Value, &Code](const auto& Member)
+				DEM::Meta::WithMember<T>(Code, [&Input, &Value](auto Member)
 				{
-					if (Member.CanSerialize() && Code == Member.GetCode())
+					if constexpr (Member.Has(DEM::Meta::NoSave))
 					{
-						if constexpr (Member.CanGetWritableRef())
-						{
-							DeserializeDiff(Input, Member.GetValueRef(Value));
-						}
-						else
-						{
-							auto FieldValue = Member.GetConstValue(Value);
-							DeserializeDiff(Input, FieldValue);
-							Member.SetValue(Value, std::move(FieldValue));
-						}
+						return;
+					}
+					else if constexpr (Member.IsField)
+					{
+						DeserializeChange<Member.Has(DEM::Meta::NoDiff)>(Input, Member.Ref(Value));
+					}
+					else
+					{
+						DEM::Meta::TMemberValue<decltype(Member)> FieldValue = Member.Get(Value);
+						DeserializeChange<Member.Has(DEM::Meta::NoDiff)>(Input, FieldValue);
+						Member.Set(Value, std::move(FieldValue));
 					}
 				});
 
-				Code = Input.Read<uint32_t>();
+				Code = Input.Read<DEM::Meta::TMemberCode>();
 			}
 		}
 		else
 		{
 			// If we're here, there is diff data to load
-			Input >> Value;
+			Deserialize(Input, Value);
 		}
+	}
+	//---------------------------------------------------------------------
+
+	template<bool IsWhole, typename T>
+	static inline void DeserializeChange(IO::CBinaryReader& Input, T& Value)
+	{
+		if constexpr (IsWhole)
+			Deserialize(Input, Value);
+		else
+			DeserializeDiff(Input, Value);
 	}
 	//---------------------------------------------------------------------
 
@@ -466,39 +503,50 @@ struct BinaryFormat
 	}
 	//---------------------------------------------------------------------
 
-	template<typename TValue>
-	static constexpr size_t GetMaxDiffSize()
+	// SIZE_MAX means unbounded, and sums saturate to it
+	static constexpr size_t AddMaxSizes(size_t a, size_t b)
 	{
-		if constexpr (Meta::is_single_iterable_v<TValue> || Meta::is_pair_iterable_v<TValue>)
+		return (a > SIZE_MAX - b) ? SIZE_MAX : a + b;
+	}
+	//---------------------------------------------------------------------
+
+	template<typename TValue>
+	static constexpr size_t GetMaxSize()
+	{
+		if constexpr (Meta::is_single_iterable_v<TValue> || Meta::is_pair_iterable_v<TValue> || IO::CBinaryWriter::HasVariableWriteSize<TValue>)
 		{
-			return std::numeric_limits<size_t>().max();
+			return SIZE_MAX;
 		}
-		else if constexpr (DEM::Meta::CMetadata<TValue>::IsRegistered)
+		else if constexpr (DEM::Meta::IsDescribed<TValue>)
 		{
 			size_t Size = 0;
-			DEM::Meta::CMetadata<TValue>::ForEachMember([&Size](const auto& Member)
+			DEM::Meta::ForEachMember<TValue>([&Size](auto Member)
 			{
-				if (!Member.CanSerialize()) return;
-
-				if (Size < std::numeric_limits<size_t>().max())
-				{
-					constexpr auto MemberSize = GetMaxDiffSize<DEM::Meta::TMemberValue<decltype(Member)>>();
-					if constexpr (MemberSize == std::numeric_limits<size_t>().max())
-						Size = std::numeric_limits<size_t>().max();
-					else
-						Size += sizeof(Member.GetCode()) + MemberSize;
-				}
+				if constexpr (!Member.Has(DEM::Meta::NoSave))
+					Size = AddMaxSizes(Size, GetMaxSize<DEM::Meta::TMemberValue<decltype(Member)>>());
 			});
-
-			// Terminating code
-			if (Size <= (std::numeric_limits<size_t>().max() - sizeof(uint32_t)))
-				Size += sizeof(uint32_t);
-			else
-				Size = std::numeric_limits<size_t>().max();
-
 			return Size;
 		}
 		else return sizeof(TValue);
+	}
+	//---------------------------------------------------------------------
+
+	template<typename TValue>
+	static constexpr size_t GetMaxDiffSize()
+	{
+		if constexpr (DEM::Meta::IsDiffedByMembers<TValue>)
+		{
+			constexpr size_t CodeSize = sizeof(DEM::Meta::TMemberCode);
+			size_t Size = CodeSize; // Terminating code
+			DEM::Meta::ForEachMember<TValue>([&Size](auto Member)
+			{
+				using TMember = DEM::Meta::TMemberValue<decltype(Member)>;
+				if constexpr (!Member.Has(DEM::Meta::NoSave))
+					Size = AddMaxSizes(Size, AddMaxSizes(CodeSize, Member.Has(DEM::Meta::NoDiff) ? GetMaxSize<TMember>() : GetMaxDiffSize<TMember>()));
+			});
+			return Size;
+		}
+		else return GetMaxSize<TValue>();
 	}
 	//---------------------------------------------------------------------
 };

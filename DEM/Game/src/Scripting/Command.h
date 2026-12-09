@@ -18,6 +18,11 @@ struct CCommandData
 	Data::PParams Params;
 };
 
+DEM_META_BEGIN(CCommandData)
+	DEM_FIELD(Type)
+	DEM_FIELD(Params)
+DEM_META_END
+
 struct CCommandContext
 {
 	const CCommandData& Command;
@@ -40,21 +45,5 @@ static T EvaluateCommandValue(const Data::CParams* pParams, CStrID ID, T Default
 	return Value;
 }
 //---------------------------------------------------------------------
-
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<Game::CCommandData>() { return "DEM::Game::CCommandData"; }
-template<> constexpr auto RegisterMembers<Game::CCommandData>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(Game::CCommandData, Type),
-		DEM_META_MEMBER_FIELD(Game::CCommandData, Params)
-	);
-}
-static_assert(CMetadata<Game::CCommandData>::ValidateMembers()); // FIXME: how to trigger in RegisterMembers?
 
 }

@@ -1,5 +1,6 @@
 #pragma once
 #include <Game/ECS/Entity.h>
+#include <Data/Metadata.h>
 
 // Item stack consists of some count of exactly equal items.
 // Stack can reference a prototype entity to avoid cloning item components per stack.
@@ -19,20 +20,10 @@ struct CItemStackComponent
 	U16           Modified = 0; // To optimize out deep comparison when stacking
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<RPG::CItemStackComponent>() { return "DEM::RPG::CItemStackComponent"; }
-template<> constexpr auto RegisterMembers<RPG::CItemStackComponent>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CItemStackComponent, Prototype),
-		DEM_META_MEMBER_FIELD(RPG::CItemStackComponent, Count),
-		DEM_META_MEMBER_FIELD(RPG::CItemStackComponent, Modified)
-	);
-}
+DEM_META_BEGIN(CItemStackComponent)
+	DEM_FIELD(Prototype)
+	DEM_FIELD(Count)
+	DEM_FIELD(Modified)
+DEM_META_END
 
 }

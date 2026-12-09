@@ -1,5 +1,6 @@
 #pragma once
 #include <Scripting/Condition.h>
+#include <Data/Metadata.h>
 
 // An objective of a player and its character. Can be started and then completed with different outcomes.
 
@@ -17,6 +18,13 @@ struct CQuestOutcomeData
 	// For Lua binding compilation
 	bool operator ==(const CQuestOutcomeData& Other) const noexcept { return UIDesc == Other.UIDesc; }
 };
+
+DEM_META_BEGIN(CQuestOutcomeData)
+	DEM_FIELD(UIDesc)
+	DEM_FIELD(Condition)
+	DEM_FIELD(StartQuests)
+	DEM_FIELD(EndQuests)
+DEM_META_END
 
 struct CQuestData
 {
@@ -44,38 +52,14 @@ struct CQuestData
 	}
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<RPG::CQuestOutcomeData>() { return "DEM::RPG::CQuestOutcomeData"; }
-template<> constexpr auto RegisterMembers<RPG::CQuestOutcomeData>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CQuestOutcomeData, UIDesc),
-		DEM_META_MEMBER_FIELD(RPG::CQuestOutcomeData, Condition),
-		DEM_META_MEMBER_FIELD(RPG::CQuestOutcomeData, StartQuests),
-		DEM_META_MEMBER_FIELD(RPG::CQuestOutcomeData, EndQuests)
-	);
-}
-static_assert(CMetadata<RPG::CQuestOutcomeData>::ValidateMembers()); // FIXME: how to trigger in RegisterMembers?
-
-template<> constexpr auto RegisterClassName<RPG::CQuestData>() { return "DEM::RPG::CQuestData"; }
-template<> constexpr auto RegisterMembers<RPG::CQuestData>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CQuestData, ParentID),
-		DEM_META_MEMBER_FIELD(RPG::CQuestData, UIName),
-		DEM_META_MEMBER_FIELD(RPG::CQuestData, UIDesc),
-		DEM_META_MEMBER_FIELD(RPG::CQuestData, StartQuests),
-		DEM_META_MEMBER_FIELD(RPG::CQuestData, EndQuests),
-		DEM_META_MEMBER_FIELD(RPG::CQuestData, Outcomes),
-		DEM_META_MEMBER_FIELD(RPG::CQuestData, ScriptAssetID)
-	);
-}
-static_assert(CMetadata<RPG::CQuestData>::ValidateMembers()); // FIXME: how to trigger in RegisterMembers?
+DEM_META_BEGIN(CQuestData)
+	DEM_FIELD(ParentID)
+	DEM_FIELD(UIName)
+	DEM_FIELD(UIDesc)
+	DEM_FIELD(StartQuests)
+	DEM_FIELD(EndQuests)
+	DEM_FIELD(Outcomes)
+	DEM_FIELD(ScriptAssetID)
+DEM_META_END
 
 }

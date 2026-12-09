@@ -3,6 +3,7 @@
 #include <Game/ECS/Entity.h>
 #include <Scripting/Condition.h>
 #include <Scripting/CommandList.h>
+#include <Data/Metadata.h>
 
 // An effect that affects character stats or state
 
@@ -45,6 +46,12 @@ struct CStatusEffectBehaviour
 	Game::CConditionData Condition;
 	Game::CCommandList   Commands;
 };
+
+DEM_META_BEGIN(CStatusEffectBehaviour)
+	DEM_FIELD(Params)
+	DEM_FIELD(Condition)
+	DEM_FIELD(Commands)
+DEM_META_END
 
 class CStatusEffectData : public Core::CObject
 {
@@ -93,6 +100,23 @@ public:
 		Tags.insert(ID);
 	}
 };
+
+DEM_META_BEGIN(CStatusEffectData)
+	DEM_FIELD(ID)
+	DEM_FIELD(Tags)
+	DEM_FIELD(SuspendBehaviourTags)
+	DEM_FIELD(SuspendLifetimeTags)
+	DEM_FIELD(Behaviours)
+	DEM_FIELD(StackPolicy)
+	DEM_FIELD(MagnitudeAggregationPolicy)
+	DEM_FIELD(MaxAggregatedMagnitude)
+	DEM_FIELD(Aggregated)
+	DEM_FIELD(MagnitudeMergePolicy)
+	DEM_FIELD(DurationMergePolicy)
+	DEM_FIELD(SourceMergePolicy)
+	DEM_FIELD(TagMergePolicy)
+	DEM_FIELD(AllowMerge)
+DEM_META_END
 
 struct CStatusEffectInstance
 {
@@ -152,45 +176,5 @@ struct CStatusEffectsComponent
 	CStatusEffectsComponent(CStatusEffectsComponent&&) noexcept = default;
 	CStatusEffectsComponent& operator =(CStatusEffectsComponent&&) noexcept = default;
 };
-
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<RPG::CStatusEffectBehaviour>() { return "DEM::RPG::CStatusEffectBehaviour"; }
-template<> constexpr auto RegisterMembers<RPG::CStatusEffectBehaviour>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CStatusEffectBehaviour, Params),
-		DEM_META_MEMBER_FIELD(RPG::CStatusEffectBehaviour, Condition),
-		DEM_META_MEMBER_FIELD(RPG::CStatusEffectBehaviour, Commands)
-	);
-}
-static_assert(CMetadata<RPG::CStatusEffectBehaviour>::ValidateMembers()); // FIXME: how to trigger in RegisterMembers?
-
-template<> constexpr auto RegisterClassName<RPG::CStatusEffectData>() { return "DEM::RPG::CStatusEffectData"; }
-template<> constexpr auto RegisterMembers<RPG::CStatusEffectData>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CStatusEffectData, ID),
-		DEM_META_MEMBER_FIELD(RPG::CStatusEffectData, Tags),
-		DEM_META_MEMBER_FIELD(RPG::CStatusEffectData, SuspendBehaviourTags),
-		DEM_META_MEMBER_FIELD(RPG::CStatusEffectData, SuspendLifetimeTags),
-		DEM_META_MEMBER_FIELD(RPG::CStatusEffectData, Behaviours),
-		DEM_META_MEMBER_FIELD(RPG::CStatusEffectData, StackPolicy),
-		DEM_META_MEMBER_FIELD(RPG::CStatusEffectData, MagnitudeAggregationPolicy),
-		DEM_META_MEMBER_FIELD(RPG::CStatusEffectData, MaxAggregatedMagnitude),
-		DEM_META_MEMBER_FIELD(RPG::CStatusEffectData, Aggregated),
-		DEM_META_MEMBER_FIELD(RPG::CStatusEffectData, MagnitudeMergePolicy),
-		DEM_META_MEMBER_FIELD(RPG::CStatusEffectData, DurationMergePolicy),
-		DEM_META_MEMBER_FIELD(RPG::CStatusEffectData, SourceMergePolicy),
-		DEM_META_MEMBER_FIELD(RPG::CStatusEffectData, TagMergePolicy),
-		DEM_META_MEMBER_FIELD(RPG::CStatusEffectData, AllowMerge)
-	);
-}
-static_assert(CMetadata<RPG::CStatusEffectData>::ValidateMembers()); // FIXME: how to trigger in RegisterMembers?
 
 }

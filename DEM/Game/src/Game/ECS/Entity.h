@@ -2,6 +2,7 @@
 #include <Data/Ptr.h>
 #include <Data/HandleArray.h>
 #include <Data/SerializeToParams.h>
+#include <Data/Metadata.h>
 
 // Any world object is an entity, and entity itself is not anything in particular.
 // All "meat" is stored inside components. In a pure ECS an entity must be no more
@@ -22,6 +23,13 @@ struct CEntity final
 	CStrID Name;            // Useful for editors, debug and scripting. Can be used in serialization.
 	bool   IsActive = true;
 };
+
+DEM_META_BEGIN(CEntity)
+	DEM_FIELD(LevelID)
+	DEM_FIELD(TemplateID)
+	DEM_FIELD(Name)
+	DEM_FIELD(IsActive)
+DEM_META_END
 
 // NB: can't store HEntity inside a CEntity (but could store uint32_t if necessary)
 using CEntityStorage = Data::CHandleArray<CEntity, uint32_t, 18, true>;
@@ -47,23 +55,6 @@ inline std::string format_as(HEntity Value)
 namespace StringUtils
 {
 using DEM::Game::ToString;
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<Game::CEntity>() { return "DEM::Game::CEntity"; }
-template<> constexpr auto RegisterMembers<Game::CEntity>()
-{
-	return std::make_tuple
-	(
-		Member(1, "LevelID", &Game::CEntity::LevelID, &Game::CEntity::LevelID),
-		Member(2, "TemplateID", &Game::CEntity::TemplateID, &Game::CEntity::TemplateID),
-		Member(3, "Name", &Game::CEntity::Name, &Game::CEntity::Name),
-		Member(4, "IsActive", &Game::CEntity::IsActive, &Game::CEntity::IsActive)
-	);
-}
-
 }
 
 namespace DEM::Serialization

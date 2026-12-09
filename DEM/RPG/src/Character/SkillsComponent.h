@@ -14,19 +14,9 @@ struct CSkillsComponent
 	int Mechanics = 0;
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<DEM::Sh2::CSkillsComponent>() { return "DEM::Sh2::CSkillsComponent"; }
-template<> constexpr auto RegisterMembers<DEM::Sh2::CSkillsComponent>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(Sh2::CSkillsComponent, Lockpicking),
-		DEM_META_MEMBER_FIELD(Sh2::CSkillsComponent, Mechanics)
-	);
-}
+DEM_META_BEGIN(CSkillsComponent)
+	DEM_FIELD(Lockpicking)
+	DEM_FIELD(Mechanics)
+DEM_META_END
 
 }

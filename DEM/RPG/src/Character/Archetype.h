@@ -3,6 +3,7 @@
 #include <Resources/ResourceManager.h>
 #include <Resources/DataAssetLoader.h>
 #include <Data/SerializeToParams.h>
+#include <Data/Metadata.h>
 #include <sol/sol.hpp>
 
 // An archetype is a set of rules that defines specifics of a type of an RPG entity,
@@ -42,12 +43,26 @@ struct CNumericStatDefinition
 	ERoundingRule RoundingRule = ERoundingRule::None;
 };
 
+DEM_META_BEGIN(CNumericStatDefinition)
+	DEM_FIELD(FormulaStr)
+	DEM_FIELD(DefaultBaseValue)
+	DEM_FIELD(MinBaseValue)
+	DEM_FIELD(MaxBaseValue)
+	DEM_FIELD(MinFinalValue)
+	DEM_FIELD(MaxFinalValue)
+	DEM_FIELD(RoundingRule)
+DEM_META_END
+
 struct CBoolStatDefinition
 {
 	bool DefaultValue = false;
 	// no formula, can't come up with an idea of its usage now
 	// inverted name for scripts and facade value getter - for cases like IsNotCursed -> IsCursed
 };
+
+DEM_META_BEGIN(CBoolStatDefinition)
+	DEM_FIELD(DefaultValue)
+DEM_META_END
 
 class CArchetype : public DEM::Core::CObject
 {
@@ -82,6 +97,25 @@ public:
 
 using PArchetype = Ptr<CArchetype>;
 
+DEM_META_BEGIN(CArchetype)
+	DEM_FIELD(BaseArchetype)
+	DEM_FIELD(Strength)
+	DEM_FIELD(Constitution)
+	DEM_FIELD(Dexterity)
+	DEM_FIELD(Perception)
+	DEM_FIELD(Erudition)
+	DEM_FIELD(Learnability)
+	DEM_FIELD(Charisma)
+	DEM_FIELD(Willpower)
+	DEM_FIELD(MaxHP)
+	DEM_FIELD(DamageAbsorption)
+	DEM_FIELD(CanMove)
+	DEM_FIELD(CanInteract)
+	DEM_FIELD(CanSpeak)
+	DEM_FIELD(TagImmunity)
+	DEM_FIELD(HitZones)
+DEM_META_END
+
 }
 
 namespace Resources
@@ -100,59 +134,5 @@ public:
 
 	auto* GetSession() const { return _Session.Get(); }
 };
-
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<RPG::CNumericStatDefinition>() { return "DEM::RPG::CNumericStatDefinition"; }
-template<> constexpr auto RegisterMembers<RPG::CNumericStatDefinition>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CNumericStatDefinition, FormulaStr),
-		DEM_META_MEMBER_FIELD(RPG::CNumericStatDefinition, DefaultBaseValue),
-		DEM_META_MEMBER_FIELD(RPG::CNumericStatDefinition, MinBaseValue),
-		DEM_META_MEMBER_FIELD(RPG::CNumericStatDefinition, MaxBaseValue),
-		DEM_META_MEMBER_FIELD(RPG::CNumericStatDefinition, MinFinalValue),
-		DEM_META_MEMBER_FIELD(RPG::CNumericStatDefinition, MaxFinalValue),
-		DEM_META_MEMBER_FIELD(RPG::CNumericStatDefinition, RoundingRule)
-	);
-}
-
-template<> constexpr auto RegisterClassName<RPG::CBoolStatDefinition>() { return "DEM::RPG::CBoolStatDefinition"; }
-template<> constexpr auto RegisterMembers<RPG::CBoolStatDefinition>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CBoolStatDefinition, DefaultValue)
-	);
-}
-
-template<> constexpr auto RegisterClassName<RPG::CArchetype>() { return "DEM::RPG::CArchetype"; }
-template<> constexpr auto RegisterMembers<RPG::CArchetype>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CArchetype, BaseArchetype),
-		DEM_META_MEMBER_FIELD(RPG::CArchetype, Strength),
-		DEM_META_MEMBER_FIELD(RPG::CArchetype, Constitution),
-		DEM_META_MEMBER_FIELD(RPG::CArchetype, Dexterity),
-		DEM_META_MEMBER_FIELD(RPG::CArchetype, Perception),
-		DEM_META_MEMBER_FIELD(RPG::CArchetype, Erudition),
-		DEM_META_MEMBER_FIELD(RPG::CArchetype, Learnability),
-		DEM_META_MEMBER_FIELD(RPG::CArchetype, Charisma),
-		DEM_META_MEMBER_FIELD(RPG::CArchetype, Willpower),
-		DEM_META_MEMBER_FIELD(RPG::CArchetype, MaxHP),
-		DEM_META_MEMBER_FIELD(RPG::CArchetype, DamageAbsorption),
-		DEM_META_MEMBER_FIELD(RPG::CArchetype, CanMove),
-		DEM_META_MEMBER_FIELD(RPG::CArchetype, CanInteract),
-		DEM_META_MEMBER_FIELD(RPG::CArchetype, CanSpeak),
-		DEM_META_MEMBER_FIELD(RPG::CArchetype, TagImmunity),
-		DEM_META_MEMBER_FIELD(RPG::CArchetype, HitZones)
-	);
-}
-static_assert(CMetadata<RPG::CArchetype>::ValidateMembers()); // FIXME: how to trigger in RegisterMembers?
 
 }

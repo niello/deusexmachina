@@ -22,15 +22,8 @@ struct CEquipmentChangesComponent
 	std::map<Game::HEntity, CRecord> Records;
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<DEM::RPG::CEquipmentChangesComponent>() { return "DEM::RPG::CEquipmentChangesComponent"; }
-template<> constexpr auto RegisterMembers<DEM::RPG::CEquipmentChangesComponent>()
-{
-	return std::make_tuple(); // This component is not persistent.
-}
+DEM_META_BEGIN(CEquipmentChangesComponent)
+	DEM_META_FLAGS(NoSave)
+DEM_META_END
 
 }

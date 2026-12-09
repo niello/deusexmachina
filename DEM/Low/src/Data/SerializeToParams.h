@@ -111,13 +111,32 @@ struct ParamsFormat
 	}
 	//---------------------------------------------------------------------
 
-	template<typename TKey, typename TValue>
+	template<typename T>
+	static inline bool SerializeIfChanged(Data::CData& Output, const T& Value, const T& BaseValue)
+	{
+		if (Meta::IsEqualByValue(Value, BaseValue)) return false;
+		Serialize(Output, Value);
+		return true;
+	}
+	//---------------------------------------------------------------------
+
+	template<bool IsWhole, typename T>
+	static inline bool SerializeChange(Data::CData& Output, const T& Value, const T& BaseValue)
+	{
+		if constexpr (IsWhole)
+			return SerializeIfChanged(Output, Value, BaseValue);
+		else
+			return SerializeDiff(Output, Value, BaseValue);
+	}
+	//---------------------------------------------------------------------
+
+	template<bool IsWhole = false, typename TKey, typename TValue>
 	static inline bool SerializeKeyValueDiff(Data::CParams& Output, TKey Key, const TValue& Value, const TValue& BaseValue)
 	{
 		static_assert(is_string_compatible_v<TKey>, "CData serialization supports only string map keys");
 
 		Data::CData ValueData;
-		if (!SerializeDiff(ValueData, Value, BaseValue)) return false;
+		if (!SerializeChange<IsWhole>(ValueData, Value, BaseValue)) return false;
 
 		if constexpr (std::is_same_v<std::remove_cvref_t<TKey>, CStrID>)
 			Output.Set(Key, std::move(ValueData));
@@ -134,17 +153,10 @@ struct ParamsFormat
 	static inline bool SerializeDiff(Data::CData& Output, const T& Value, const T& BaseValue)
 	{
 		// FIXME: TMP HACK! Need to call Serialize<T> with != check for SerializeDiff of each T without metadata and explicit specialization!
-		if constexpr (Meta::CMetadata<T>::IsRegistered)
-		{
+		if constexpr (Meta::IsDiffedByMembers<T>)
 			return Serialization::ParamsFormat<T>::SerializeDiff(Output, Value, BaseValue);
-		}
-		else if (!Meta::IsEqualByValue(Value, BaseValue))
-		{
-			Serialization::ParamsFormat<T>::Serialize(Output, Value);
-			return true;
-		}
-
-		return false;
+		else
+			return SerializeIfChanged(Output, Value, BaseValue);
 	}
 	//---------------------------------------------------------------------
 
@@ -393,10 +405,20 @@ struct ParamsFormat
 	static inline void DeserializeDiff(const Data::CData& Input, T& Value)
 	{
 		// FIXME: TMP HACK! Need to call Deserialize<T> for DeserializeDiff of each T without metadata and explicit specialization!
-		if constexpr (DEM::Meta::CMetadata<T>::IsRegistered)
+		if constexpr (DEM::Meta::IsDiffedByMembers<T>)
 			Serialization::ParamsFormat<T>::DeserializeDiff(Input, Value);
 		else
 			Serialization::ParamsFormat<T>::Deserialize(Input, Value);
+	}
+	//---------------------------------------------------------------------
+
+	template<bool IsWhole, typename T>
+	static inline void DeserializeChange(const Data::CData& Input, T& Value)
+	{
+		if constexpr (IsWhole)
+			Deserialize(Input, Value);
+		else
+			DeserializeDiff(Input, Value);
 	}
 	//---------------------------------------------------------------------
 
@@ -523,15 +545,15 @@ struct ParamsFormat<T, typename std::enable_if_t<std::is_floating_point_v<T> && 
 };
 
 template<typename T>
-struct ParamsFormat<T, typename std::enable_if_t<Meta::is_not_collection_v<T> && Meta::CMetadata<T>::IsRegistered>>
+struct ParamsFormat<T, typename std::enable_if_t<Meta::is_not_collection_v<T> && Meta::IsDescribed<T>>>
 {
 	static inline void Serialize(Data::CData& Output, const T& Value)
 	{
-		Data::PParams Out(n_new(Data::CParams(DEM::Meta::CMetadata<T>::GetMemberCount())));
-		DEM::Meta::CMetadata<T>::ForEachMember([&Out, &Value](const auto& Member)
+		Data::PParams Out(n_new(Data::CParams(DEM::Meta::CMetadata<T>::MemberCount)));
+		DEM::Meta::ForEachMember<T>([&Out, &Value](auto Member)
 		{
-			if (Member.CanSerialize())
-				DEM::ParamsFormat::SerializeKeyValue(*Out, Member.GetName(), Member.GetConstValue(Value));
+			if constexpr (!Member.Has(DEM::Meta::NoSave))
+				DEM::ParamsFormat::SerializeKeyValue(*Out, CStrID(Member.Name), Member.Get(Value));
 		});
 		Output = std::move(Out);
 	}
@@ -540,14 +562,16 @@ struct ParamsFormat<T, typename std::enable_if_t<Meta::is_not_collection_v<T> &&
 	{
 		if (auto pParamsPtr = Input.As<Data::PParams>())
 		{
-			DEM::Meta::CMetadata<T>::ForEachMember([pParams = pParamsPtr->Get(), &Value](const auto& Member)
+			DEM::Meta::ForEachMember<T>([pParams = pParamsPtr->Get(), &Value](auto Member)
 			{
-				if (!Member.CanSerialize()) return;
-				if (auto pParam = pParams->Find(CStrID(Member.GetName())))
+				if constexpr (!Member.Has(DEM::Meta::NoSave))
 				{
-					DEM::Meta::TMemberValue<decltype(Member)> FieldValue;
-					DEM::ParamsFormat::Deserialize(pParam->GetRawValue(), FieldValue);
-					Member.SetValue(Value, std::move(FieldValue));
+					if (auto pParam = pParams->Find(CStrID(Member.Name)))
+					{
+						DEM::Meta::TMemberValue<decltype(Member)> FieldValue;
+						DEM::ParamsFormat::Deserialize(pParam->GetRawValue(), FieldValue);
+						Member.Set(Value, std::move(FieldValue));
+					}
 				}
 			});
 		}
@@ -555,11 +579,11 @@ struct ParamsFormat<T, typename std::enable_if_t<Meta::is_not_collection_v<T> &&
 
 	static inline bool SerializeDiff(Data::CData& Output, const T& Value, const T& BaseValue)
 	{
-		Data::PParams Out(n_new(Data::CParams(DEM::Meta::CMetadata<T>::GetMemberCount())));
-		DEM::Meta::CMetadata<T>::ForEachMember([&Out, &Value, &BaseValue](const auto& Member)
+		Data::PParams Out(n_new(Data::CParams(DEM::Meta::CMetadata<T>::MemberCount)));
+		DEM::Meta::ForEachMember<T>([&Out, &Value, &BaseValue](auto Member)
 		{
-			if (Member.CanSerialize())
-				DEM::ParamsFormat::SerializeKeyValueDiff(*Out, Member.GetName(), Member.GetConstValue(Value), Member.GetConstValue(BaseValue));
+			if constexpr (!Member.Has(DEM::Meta::NoSave))
+				DEM::ParamsFormat::SerializeKeyValueDiff<Member.Has(DEM::Meta::NoDiff)>(*Out, CStrID(Member.Name), Member.Get(Value), Member.Get(BaseValue));
 		});
 		if (Out->GetCount())
 		{
@@ -573,20 +597,22 @@ struct ParamsFormat<T, typename std::enable_if_t<Meta::is_not_collection_v<T> &&
 	{
 		if (auto pParamsPtr = Input.As<Data::PParams>())
 		{
-			DEM::Meta::CMetadata<T>::ForEachMember([pParams = pParamsPtr->Get(), &Value](const auto& Member)
+			DEM::Meta::ForEachMember<T>([pParams = pParamsPtr->Get(), &Value](auto Member)
 			{
-				if (!Member.CanSerialize()) return;
-				if (auto pParam = pParams->Find(CStrID(Member.GetName())))
+				if constexpr (!Member.Has(DEM::Meta::NoSave))
 				{
-					if constexpr (Member.CanGetWritableRef())
+					if (auto pParam = pParams->Find(CStrID(Member.Name)))
 					{
-						DEM::ParamsFormat::DeserializeDiff(pParam->GetRawValue(), Member.GetValueRef(Value));
-					}
-					else
-					{
-						auto FieldValue = Member.GetConstValue(Value);
-						DEM::ParamsFormat::DeserializeDiff(pParam->GetRawValue(), FieldValue);
-						Member.SetValue(Value, std::move(FieldValue));
+						if constexpr (Member.IsField)
+						{
+							DEM::ParamsFormat::DeserializeChange<Member.Has(DEM::Meta::NoDiff)>(pParam->GetRawValue(), Member.Ref(Value));
+						}
+						else
+						{
+							DEM::Meta::TMemberValue<decltype(Member)> FieldValue = Member.Get(Value);
+							DEM::ParamsFormat::DeserializeChange<Member.Has(DEM::Meta::NoDiff)>(pParam->GetRawValue(), FieldValue);
+							Member.Set(Value, std::move(FieldValue));
+						}
 					}
 				}
 			});

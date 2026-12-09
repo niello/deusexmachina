@@ -25,20 +25,10 @@ public:
 	bool  IntersectsPoly(const rtm::matrix3x4f& WorldTfm, rtm::vector4f* pPolyVerts, int PolyVertCount) const;
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<Game::CZone>() { return "DEM::Game::CZone"; }
-template<> constexpr auto RegisterMembers<Game::CZone>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(Game::CZone, Vertices),
-		DEM_META_MEMBER_FIELD(Game::CZone, Radius),
-		DEM_META_MEMBER_FIELD(Game::CZone, ClosedPolygon)
-	);
-}
+DEM_META_BEGIN(CZone)
+	DEM_FIELD(Vertices)
+	DEM_FIELD(Radius)
+	DEM_FIELD(ClosedPolygon)
+DEM_META_END
 
 }

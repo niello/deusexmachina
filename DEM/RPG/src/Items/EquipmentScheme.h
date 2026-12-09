@@ -36,20 +36,10 @@ public:
 
 using PEquipmentScheme = Ptr<CEquipmentScheme>;
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<DEM::RPG::CEquipmentScheme>() { return "DEM::RPG::CEquipmentScheme"; }
-template<> constexpr auto RegisterMembers<DEM::RPG::CEquipmentScheme>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CEquipmentScheme, SlotTypes),
-		DEM_META_MEMBER_FIELD(RPG::CEquipmentScheme, SlotBones),
-		DEM_META_MEMBER_FIELD(RPG::CEquipmentScheme, HandCount)
-	);
-}
+DEM_META_BEGIN(CEquipmentScheme)
+	DEM_FIELD(SlotTypes)
+	DEM_FIELD(SlotBones)
+	DEM_FIELD(HandCount)
+DEM_META_END
 
 }

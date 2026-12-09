@@ -102,19 +102,9 @@ public:
 
 using PBehaviourTreeAsset = Ptr<CBehaviourTreeAsset>;
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<AI::CBehaviourTreeAsset::CNodeInfo>() { return "DEM::AI::CBehaviourTreeAsset::CNodeInfo"; }
-template<> constexpr auto RegisterMembers<AI::CBehaviourTreeAsset::CNodeInfo>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(AI::CBehaviourTreeAsset::CNodeInfo, ClassName),
-		DEM_META_MEMBER_FIELD(AI::CBehaviourTreeAsset::CNodeInfo, Params)
-	);
-}
+DEM_META_BEGIN(CBehaviourTreeAsset::CNodeInfo)
+	DEM_FIELD(ClassName)
+	DEM_FIELD(Params)
+DEM_META_END
 
 }

@@ -32,39 +32,19 @@ public:
 
 using PAppearanceAsset = Ptr<CAppearanceAsset>;
 
-}
+DEM_META_BEGIN(CAppearanceAsset::CVisualPartVariant)
+	DEM_FIELD(Asset)
+	DEM_FIELD(Conditions)
+DEM_META_END
 
-namespace DEM::Meta
-{
+DEM_META_BEGIN(CAppearanceAsset::CVisualPart)
+	DEM_FIELD(BodyParts)
+	DEM_FIELD(Variants)
+	DEM_FIELD(RootBonePath)
+DEM_META_END
 
-template<> constexpr auto RegisterClassName<DEM::RPG::CAppearanceAsset::CVisualPartVariant>() { return "DEM::RPG::CAppearanceAsset::CVisualPartVariant"; }
-template<> constexpr auto RegisterMembers<DEM::RPG::CAppearanceAsset::CVisualPartVariant>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CAppearanceAsset::CVisualPartVariant, Asset),
-		DEM_META_MEMBER_FIELD(RPG::CAppearanceAsset::CVisualPartVariant, Conditions)
-	);
-}
-
-template<> constexpr auto RegisterClassName<DEM::RPG::CAppearanceAsset::CVisualPart>() { return "DEM::RPG::CAppearanceAsset::CVisualPart"; }
-template<> constexpr auto RegisterMembers<DEM::RPG::CAppearanceAsset::CVisualPart>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CAppearanceAsset::CVisualPart, BodyParts),
-		DEM_META_MEMBER_FIELD(RPG::CAppearanceAsset::CVisualPart, Variants),
-		DEM_META_MEMBER_FIELD(RPG::CAppearanceAsset::CVisualPart, RootBonePath)
-	);
-}
-
-template<> constexpr auto RegisterClassName<DEM::RPG::CAppearanceAsset>() { return "DEM::RPG::CAppearanceAsset"; }
-template<> constexpr auto RegisterMembers<DEM::RPG::CAppearanceAsset>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CAppearanceAsset, Visuals)
-	);
-}
+DEM_META_BEGIN(CAppearanceAsset)
+	DEM_FIELD(Visuals)
+DEM_META_END
 
 }

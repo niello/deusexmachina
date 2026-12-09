@@ -140,6 +140,9 @@ public:
 	bool IsEmpty() const { return _CommandStack.empty(); }
 };
 
+DEM_META_BEGIN(CCommandStackComponent)
+DEM_META_END
+
 template<typename T, typename... TArgs>
 void PushOrUpdateCommand(CCommandStackComponent& CmdStack, CCommandFuture& Cmd, TArgs&&... Args)
 {
@@ -156,13 +159,5 @@ void PushOrUpdateCommand(CCommandStackComponent& CmdStack, CCommandFuture& Cmd, 
 	}
 }
 //---------------------------------------------------------------------
-
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<AI::CCommandStackComponent>() { return "DEM::AI::CCommandStackComponent"; }
-template<> constexpr auto RegisterMembers<AI::CCommandStackComponent>() { return std::make_tuple(); }
 
 }

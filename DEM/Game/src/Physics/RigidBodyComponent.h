@@ -23,21 +23,11 @@ struct CRigidBodyComponent
 	float Mass = 1.f;
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<Game::CRigidBodyComponent>() { return "DEM::Game::CRigidBodyComponent"; }
-template<> constexpr auto RegisterMembers<Game::CRigidBodyComponent>()
-{
-	return std::make_tuple
-	(
-		Member(1, "ShapeAssetID", &Game::CRigidBodyComponent::ShapeAssetID, &Game::CRigidBodyComponent::ShapeAssetID),
-		Member(2, "CollisionGroupID", &Game::CRigidBodyComponent::CollisionGroupID, &Game::CRigidBodyComponent::CollisionGroupID),
-		Member(3, "CollisionMaskID", &Game::CRigidBodyComponent::CollisionMaskID, &Game::CRigidBodyComponent::CollisionMaskID),
-		Member(4, "Mass", &Game::CRigidBodyComponent::Mass, &Game::CRigidBodyComponent::Mass)
-	);
-}
+DEM_META_BEGIN(CRigidBodyComponent)
+	DEM_FIELD(ShapeAssetID)
+	DEM_FIELD(CollisionGroupID)
+	DEM_FIELD(CollisionMaskID)
+	DEM_FIELD(Mass)
+DEM_META_END
 
 }

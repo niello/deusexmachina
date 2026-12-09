@@ -17,22 +17,12 @@ struct CEquippableComponent
 	Game::CCommandList                OnEquip;
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<DEM::RPG::CEquippableComponent>() { return "DEM::RPG::CEquippableComponent"; }
-template<> constexpr auto RegisterMembers<DEM::RPG::CEquippableComponent>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CEquippableComponent, Slots),
-		DEM_META_MEMBER_FIELD(RPG::CEquippableComponent, MaxStack),
-		DEM_META_MEMBER_FIELD(RPG::CEquippableComponent, ScriptAssetID),
-		DEM_META_MEMBER_FIELD(RPG::CEquippableComponent, AppearanceAssets),
-		DEM_META_MEMBER_FIELD(RPG::CEquippableComponent, OnEquip)
-	);
-}
+DEM_META_BEGIN(CEquippableComponent)
+	DEM_FIELD(Slots)
+	DEM_FIELD(MaxStack)
+	DEM_FIELD(ScriptAssetID)
+	DEM_FIELD(AppearanceAssets)
+	DEM_FIELD(OnEquip)
+DEM_META_END
 
 }

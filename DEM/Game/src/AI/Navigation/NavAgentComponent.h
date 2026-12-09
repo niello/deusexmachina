@@ -78,6 +78,12 @@ struct CNavAgentComponent
 	U8                   CurrAreaType = 0;
 };
 
+DEM_META_BEGIN(CNavAgentComponent)
+	DEM_FIELD(Radius)
+	DEM_FIELD(Height)
+	DEM_FIELD(SettingsID, Name("Settings"))
+DEM_META_END
+
 inline bool InRange(const float* v0, const float* v1, float AgentHeight, float SqRange)
 {
 	const float dx = v1[0] - v0[0];
@@ -85,21 +91,5 @@ inline bool InRange(const float* v0, const float* v1, float AgentHeight, float S
 	return (dx * dx + dz * dz) <= SqRange && std::abs(v0[1] - v1[1]) < AgentHeight;
 }
 //---------------------------------------------------------------------
-
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<DEM::AI::CNavAgentComponent>() { return "DEM::AI::CNavAgentComponent"; }
-template<> constexpr auto RegisterMembers<DEM::AI::CNavAgentComponent>()
-{
-	return std::make_tuple
-	(
-		Member(1, "Radius", &DEM::AI::CNavAgentComponent::Radius, &AI::CNavAgentComponent::Radius),
-		Member(2, "Height", &DEM::AI::CNavAgentComponent::Height, &AI::CNavAgentComponent::Height),
-		Member(3, "Settings", &DEM::AI::CNavAgentComponent::SettingsID, &AI::CNavAgentComponent::SettingsID)
-	);
-}
 
 }

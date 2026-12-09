@@ -28,6 +28,9 @@ struct CStatsComponent
 	//!!!can make BirthHP a simple int/float constant instead of a full CNumericStat? Probably could support it in __index of the Lua character sheet!
 	//assign constants to Sheet (Ctx) class table as sol::property?
 	RPG::CNumericStat BirthHP;
+
+	//???MaxHP in destructible or in sheet? destructible could store only current HP, e.g. door needs no max HP?! what about repairing?
+	//healing and repairing try to access the sheet? then the door can be repaired indefinitely because max HP is unknown?
 	RPG::CNumericStat MaxHP;
 
 	RPG::CBoolStat    CanMove;
@@ -37,33 +40,22 @@ struct CStatsComponent
 	std::map<CStrID, RPG::CBoolStat> TagImmunity;
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<Sh2::CStatsComponent>() { return "DEM::Sh2::CStatsComponent"; }
-template<> constexpr auto RegisterMembers<Sh2::CStatsComponent>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(Sh2::CStatsComponent, Archetype),
-		DEM_META_MEMBER_FIELD(Sh2::CStatsComponent, Strength),
-		DEM_META_MEMBER_FIELD(Sh2::CStatsComponent, Constitution),
-		DEM_META_MEMBER_FIELD(Sh2::CStatsComponent, Dexterity),
-		DEM_META_MEMBER_FIELD(Sh2::CStatsComponent, Perception),
-		DEM_META_MEMBER_FIELD(Sh2::CStatsComponent, Erudition),
-		DEM_META_MEMBER_FIELD(Sh2::CStatsComponent, Learnability),
-		DEM_META_MEMBER_FIELD(Sh2::CStatsComponent, Charisma),
-		DEM_META_MEMBER_FIELD(Sh2::CStatsComponent, Willpower),
-		DEM_META_MEMBER_FIELD(Sh2::CStatsComponent, BirthHP),
-		DEM_META_MEMBER_FIELD(Sh2::CStatsComponent, MaxHP),
-		DEM_META_MEMBER_FIELD(Sh2::CStatsComponent, CanMove),
-		DEM_META_MEMBER_FIELD(Sh2::CStatsComponent, CanInteract),
-		DEM_META_MEMBER_FIELD(Sh2::CStatsComponent, CanSpeak),
-		DEM_META_MEMBER_FIELD(Sh2::CStatsComponent, TagImmunity)
-	);
-}
-static_assert(CMetadata<Sh2::CStatsComponent>::ValidateMembers()); // FIXME: how to trigger in RegisterMembers?
+DEM_META_BEGIN(CStatsComponent)
+	DEM_FIELD(Archetype)
+	DEM_FIELD(Strength)
+	DEM_FIELD(Constitution)
+	DEM_FIELD(Dexterity)
+	DEM_FIELD(Perception)
+	DEM_FIELD(Erudition)
+	DEM_FIELD(Learnability)
+	DEM_FIELD(Charisma)
+	DEM_FIELD(Willpower)
+	DEM_FIELD(BirthHP)
+	DEM_FIELD(MaxHP)
+	DEM_FIELD(CanMove)
+	DEM_FIELD(CanInteract)
+	DEM_FIELD(CanSpeak)
+	DEM_FIELD(TagImmunity)
+DEM_META_END
 
 }

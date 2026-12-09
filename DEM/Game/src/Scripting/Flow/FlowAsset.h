@@ -2,6 +2,7 @@
 #include <Scripting/Flow/FlowCommon.h>
 #include <Scripting/Condition.h>
 #include <Core/Object.h>
+#include <Data/Metadata.h>
 
 // Reusable and stateless asset representing a node based Flow script.
 // Flow consists of actions linked with links which may be conditionally disabled.
@@ -16,6 +17,12 @@ struct CFlowLink
 	bool                 YieldToNextFrame = false;
 };
 
+DEM_META_BEGIN(CFlowLink)
+	DEM_FIELD(Condition)
+	DEM_FIELD(DestID)
+	DEM_FIELD(YieldToNextFrame)
+DEM_META_END
+
 struct CFlowActionData
 {
 	CStrID                 ClassName; //TODO: use FourCC?! or register class names in a factory as CStrIDs?!
@@ -23,6 +30,13 @@ struct CFlowActionData
 	std::vector<CFlowLink> Links;
 	U32                    ID = EmptyActionID;
 };
+
+DEM_META_BEGIN(CFlowActionData)
+	DEM_FIELD(ClassName)
+	DEM_FIELD(Params)
+	DEM_FIELD(Links)
+	DEM_FIELD(ID)
+DEM_META_END
 
 class CFlowAsset : public DEM::Core::CObject
 {
@@ -69,33 +83,5 @@ public:
 };
 
 using PFlowAsset = Ptr<CFlowAsset>;
-
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<DEM::Flow::CFlowLink>() { return "DEM::Flow::CFlowLink"; }
-template<> constexpr auto RegisterMembers<DEM::Flow::CFlowLink>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(Flow::CFlowLink, Condition),
-		DEM_META_MEMBER_FIELD(Flow::CFlowLink, DestID),
-		DEM_META_MEMBER_FIELD(Flow::CFlowLink, YieldToNextFrame)
-	);
-}
-
-template<> constexpr auto RegisterClassName<DEM::Flow::CFlowActionData>() { return "DEM::Flow::CFlowActionData"; }
-template<> constexpr auto RegisterMembers<DEM::Flow::CFlowActionData>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(Flow::CFlowActionData, ClassName),
-		DEM_META_MEMBER_FIELD(Flow::CFlowActionData, Params),
-		DEM_META_MEMBER_FIELD(Flow::CFlowActionData, Links),
-		DEM_META_MEMBER_FIELD(Flow::CFlowActionData, ID)
-	);
-}
 
 }

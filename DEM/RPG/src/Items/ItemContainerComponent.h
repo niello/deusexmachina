@@ -13,20 +13,10 @@ struct CItemContainerComponent
 	bool                       Temporary = false; // Destroy entity when becomes empty
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<RPG::CItemContainerComponent>() { return "DEM::RPG::CItemContainerComponent"; }
-template<> constexpr auto RegisterMembers<RPG::CItemContainerComponent>()
-{
-	return std::make_tuple
-	(
-		DEM_META_MEMBER_FIELD(RPG::CItemContainerComponent, Items),
-		DEM_META_MEMBER_FIELD(RPG::CItemContainerComponent, MaxVolume),
-		DEM_META_MEMBER_FIELD(RPG::CItemContainerComponent, Temporary)
-	);
-}
+DEM_META_BEGIN(CItemContainerComponent)
+	DEM_FIELD(Items)
+	DEM_FIELD(MaxVolume)
+	DEM_FIELD(Temporary)
+DEM_META_END
 
 }

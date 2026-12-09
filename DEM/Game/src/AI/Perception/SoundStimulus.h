@@ -1,5 +1,6 @@
 #pragma once
 #include <Game/ECS/Entity.h>
+#include <Data/Metadata.h>
 
 // Character AI state
 
@@ -14,17 +15,7 @@ struct CSoundStimulus
 	// types (tags)
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<DEM::AI::CSoundStimulus>() { return "DEM::AI::CSoundStimulus"; }
-template<> constexpr auto RegisterMembers<DEM::AI::CSoundStimulus>()
-{
-	return std::make_tuple
-	(
-	);
-}
+DEM_META_BEGIN(CSoundStimulus)
+DEM_META_END
 
 }

@@ -16,17 +16,7 @@ struct CAIStateComponent
 	size_t                       FactWithSourceCount = 0;
 };
 
-}
-
-namespace DEM::Meta
-{
-
-template<> constexpr auto RegisterClassName<DEM::AI::CAIStateComponent>() { return "DEM::AI::CAIStateComponent"; }
-template<> constexpr auto RegisterMembers<DEM::AI::CAIStateComponent>()
-{
-	return std::make_tuple
-	(
-	);
-}
+DEM_META_BEGIN(CAIStateComponent)
+DEM_META_END
 
 }

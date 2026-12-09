@@ -20,18 +20,52 @@ void RemoveStatModifiers(Game::CGameWorld& World, Game::HEntity EntityID, CStrID
 	//???!!!how to optimize scanning all stats? store SourceID->vector<StatID> index map? or subscribe character on modifier source lifetime events?!
 	if (auto* pStats = World.FindComponent<Sh2::CStatsComponent>(EntityID))
 	{
-		DEM::Meta::CMetadata<Sh2::CStatsComponent>::ForEachMember([pStats, SourceID](const auto& Member)
+		DEM::Meta::ForEachMember<Sh2::CStatsComponent>([pStats, SourceID](auto Member)
 		{
 			if constexpr (std::is_same_v<DEM::Meta::TMemberValue<decltype(Member)>, CNumericStat>)
-				Member.GetValueRef(*pStats).RemoveModifiers(SourceID);
+				Member.Ref(*pStats).RemoveModifiers(SourceID);
 			else if constexpr (std::is_same_v<DEM::Meta::TMemberValue<decltype(Member)>, CBoolStat>)
-				Member.GetValueRef(*pStats).RemoveModifiers(SourceID);
+				Member.Ref(*pStats).RemoveModifiers(SourceID);
 		});
 
 		//!!!FIXME: improve handling code! Now hard to maintain and understand!
 		for (auto& Stat : pStats->TagImmunity)
 			Stat.second.RemoveModifiers(SourceID);
 	}
+}
+//---------------------------------------------------------------------
+
+// Stats not initialized from the archetype
+static constexpr std::string_view StatsWithoutDesc[] = { "BirthHP" };
+
+template<typename TStat, typename TDesc>
+static consteval auto MakeStatDescPairs()
+{
+	constexpr auto& StatKeys = Meta::FieldKeys<Sh2::CStatsComponent, TStat>;
+	std::array<std::pair<TStat Sh2::CStatsComponent::*, std::unique_ptr<TDesc> CArchetype::*>, StatKeys.size()> Pairs{};
+	for (size_t i = 0; i < StatKeys.size(); ++i)
+		Pairs[i] = { StatKeys[i].Ptr, Meta::FindFieldPtr<CArchetype, std::unique_ptr<TDesc>>(StatKeys[i].Name) };
+	return Pairs;
+}
+//---------------------------------------------------------------------
+
+template<typename TStat, typename TDesc>
+static consteval bool HaveDescs()
+{
+	for (const auto& Key : Meta::FieldKeys<Sh2::CStatsComponent, TStat>)
+		if (!Meta::FindFieldPtr<CArchetype, std::unique_ptr<TDesc>>(Key.Name) && std::ranges::find(StatsWithoutDesc, Key.Name) == std::ranges::end(StatsWithoutDesc))
+			return false;
+	return true;
+}
+//---------------------------------------------------------------------
+
+template<typename TStat, typename TDesc>
+static void SetStatDescs(Sh2::CStatsComponent& Stats, const CArchetype& Archetype)
+{
+	static_assert(HaveDescs<TStat, TDesc>(), "Each stat in CStatsComponent needs a definition with the same name in CArchetype");
+	static constexpr auto Pairs = MakeStatDescPairs<TStat, TDesc>();
+	for (const auto& [pStat, pDesc] : Pairs)
+		if (pDesc) (Stats.*pStat).SetDesc((Archetype.*pDesc).get());
 }
 //---------------------------------------------------------------------
 
@@ -46,23 +80,8 @@ void InitStats(Game::CGameWorld& World, Game::CGameSession& Session, Resources::
 		{
 			//!!!TODO: need pArchetype fallback to parent (base)! better do on load, then need Ptr instead of unique_ptr for descs.
 
-			//!!!FIXME: not stable enough! easy to forget a new field!
-			Stats.Strength.SetDesc(pArchetype->Strength.get());
-			Stats.Constitution.SetDesc(pArchetype->Constitution.get());
-			Stats.Dexterity.SetDesc(pArchetype->Dexterity.get());
-			Stats.Perception.SetDesc(pArchetype->Perception.get());
-			Stats.Erudition.SetDesc(pArchetype->Erudition.get());
-			Stats.Learnability.SetDesc(pArchetype->Learnability.get());
-			Stats.Charisma.SetDesc(pArchetype->Charisma.get());
-			Stats.Willpower.SetDesc(pArchetype->Willpower.get());
-
-			//???MaxHP in destructible or in sheet? destructible could store only current HP, e.g. door needs no max HP?! what about repairing?
-			//healing and repairing try to access the sheet? then the door can be repaired indefinitely because max HP is unknown?
-			Stats.MaxHP.SetDesc(pArchetype->MaxHP.get());
-
-			Stats.CanMove.SetDesc(pArchetype->CanMove.get());
-			Stats.CanInteract.SetDesc(pArchetype->CanInteract.get());
-			Stats.CanSpeak.SetDesc(pArchetype->CanSpeak.get());
+			SetStatDescs<CNumericStat, CNumericStatDefinition>(Stats, *pArchetype);
+			SetStatDescs<CBoolStat, CBoolStatDefinition>(Stats, *pArchetype);
 
 			for (const CStrID Tag : pArchetype->TagImmunity)
 				Stats.TagImmunity[Tag].SetBaseValue(true);
@@ -130,17 +149,11 @@ static bool DoCapabilityCommand(Game::CGameSession& Session, const Data::CParams
 	const auto Source = pVars->Get<CStrID>(pVars->Find(CStrID("StatusEffectID")), {});
 
 	//???get from CCharacterSheet instead of metadata? need to improve stat architecture!
-	bool IsSet = false;
-	Meta::CMetadata<Sh2::CStatsComponent>::WithMember(StatID.ToStringView(), [pStats, Source, &IsSet, Logic](auto&& Member)
-	{
-		if constexpr (std::is_same_v<Meta::TMemberValue<decltype(Member)>, CBoolStat>)
-		{
-			Logic(Member.GetValueRef(*pStats), Source);
-			IsSet = true;
-		}
-	});
+	auto* pStat = Meta::FindMember<CBoolStat>(*pStats, StatID.ToStringView());
+	if (!pStat) return false;
 
-	return IsSet;
+	Logic(*pStat, Source);
+	return true;
 }
 //---------------------------------------------------------------------
 
