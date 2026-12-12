@@ -9,7 +9,7 @@ namespace DEM::AI
 
 class CBehaviourTreeWaitTime : public CBehaviourTreeNodeBase
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(CBehaviourTreeNodeBase);
 
 protected:
 

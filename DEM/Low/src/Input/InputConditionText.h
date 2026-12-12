@@ -8,7 +8,7 @@ namespace Input
 
 class CInputConditionText: public CInputConditionEvent
 {
-	RTTI_CLASS_DECL(Input::CInputConditionText, Input::CInputConditionEvent);
+	DEM_RTTI(Input::CInputConditionEvent);
 
 protected:
 

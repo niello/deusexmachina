@@ -40,7 +40,7 @@ DEM_META_END
 
 class CFlowAsset : public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(DEM::Flow::CFlowAsset, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 protected:
 

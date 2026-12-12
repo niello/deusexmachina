@@ -8,7 +8,7 @@ namespace Frame
 
 class CSkyboxAttribute: public CRenderableAttribute
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Frame::CRenderableAttribute);
 
 protected:
 

@@ -12,7 +12,7 @@ typedef Ptr<class CMeshData> PMeshData;
 
 class CMesh: public DEM::Core::CObject
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(DEM::Core::CObject);
 
 protected:
 

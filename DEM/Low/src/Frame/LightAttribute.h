@@ -18,7 +18,7 @@ class CGraphicsScene;
 
 class CLightAttribute: public Scene::CNodeAttribute
 {
-	RTTI_CLASS_DECL(Frame::CLightAttribute, Scene::CNodeAttribute);
+	DEM_RTTI(Scene::CNodeAttribute);
 
 protected:
 

@@ -14,7 +14,7 @@ namespace Render
 //!!!GPU resource, Buffer!
 class CVertexBuffer: public DEM::Core::CObject
 {
-	//RTTI_CLASS_DECL;
+	DEM_RTTI(DEM::Core::CObject);
 
 protected:
 

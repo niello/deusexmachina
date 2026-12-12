@@ -16,6 +16,8 @@ using PPoseTrack = Ptr<class CPoseTrack>;
 
 class CPoseTrack : public CTimelineTrack
 {
+	DEM_RTTI(CTimelineTrack);
+
 protected:
 
 	struct CClip

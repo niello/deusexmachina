@@ -8,7 +8,7 @@ namespace DEM::AI
 
 class CBehaviourTreeSelectClosestActor : public CBehaviourTreeNodeBase
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(CBehaviourTreeNodeBase);
 
 protected:
 

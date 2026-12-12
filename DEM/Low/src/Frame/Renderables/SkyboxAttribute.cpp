@@ -11,11 +11,9 @@
 #include <Render/Effect.h>
 #include <Scene/SceneNode.h>
 #include <IO/BinaryReader.h>
-#include <Core/Factory.h>
 
 namespace Frame
 {
-FACTORY_CLASS_IMPL(Frame::CSkyboxAttribute, 'SKBA', Frame::CRenderableAttribute);
 
 bool CSkyboxAttribute::LoadDataBlocks(IO::CBinaryReader& DataReader, UPTR Count)
 {

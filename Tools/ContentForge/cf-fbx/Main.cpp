@@ -698,7 +698,7 @@ public:
 			// Assemble a model attribute per submesh
 
 			Data::CParams ModelAttribute;
-			ModelAttribute.emplace_back(CStrID("Class"), 'MDLA'); //std::string("Frame::CModelAttribute"));
+			ModelAttribute.emplace_back(CStrID("Class"), ClassNameHash("Frame::CModelAttribute"));
 			ModelAttribute.emplace_back(CStrID("Mesh"), MeshInfo.MeshID);
 			if (GroupIndex > 0)
 				ModelAttribute.emplace_back(CStrID("MeshGroupIndex"), GroupIndex);
@@ -719,7 +719,7 @@ public:
 			if (!SkinIt->second.SkinID.empty())
 			{
 				Data::CParams SkinAttribute;
-				SkinAttribute.emplace_back(CStrID("Class"), 'SKIN'); // Frame::CSkinAttribute
+				SkinAttribute.emplace_back(CStrID("Class"), ClassNameHash("Frame::CSkinAttribute"));
 				SkinAttribute.emplace_back(CStrID("SkinInfo"), SkinIt->second.SkinID);
 				if (!SkinIt->second.RootSearchPath.empty())
 					SkinAttribute.emplace_back(CStrID("RootSearchPath"), SkinIt->second.RootSearchPath);
@@ -747,7 +747,7 @@ public:
 				const auto ShapeID = _ResourceRoot + fs::relative(ShapePath.value(), _RootDir).generic_string();
 
 				Data::CParams CollisionAttribute;
-				CollisionAttribute.emplace_back(CStrID("Class"), 'COLA'); // Physics::CCollisionAttribute
+				CollisionAttribute.emplace_back(CStrID("Class"), ClassNameHash("Physics::CCollisionAttribute"));
 				CollisionAttribute.emplace_back(CStrID("Shape"), ShapeID);
 				//CollisionAttribute.emplace_back(CStrID("Static"), true);
 				//CollisionAttribute.emplace_back(CStrID("CollisionGroup"), CStrID("..."));
@@ -1452,12 +1452,13 @@ public:
 	{
 		Ctx.Log.LogDebug("Light");
 
-		int LightClassFourCC = 0;
-		switch (pLight->LightType.Get())
+		const auto LightType = pLight->LightType.Get();
+		const char* pLightClass = nullptr;
+		switch (LightType)
 		{
-			case FbxLight::eDirectional: LightClassFourCC = 'DLTA'; break;
-			case FbxLight::ePoint: LightClassFourCC = 'PLTA'; break;
-			case FbxLight::eSpot: LightClassFourCC = 'SLTA'; break;
+			case FbxLight::eDirectional: pLightClass = "Frame::CDirectionalLightAttribute"; break;
+			case FbxLight::ePoint: pLightClass = "Frame::CPointLightAttribute"; break;
+			case FbxLight::eSpot: pLightClass = "Frame::CSpotLightAttribute"; break;
 			default:
 			{
 				Ctx.Log.LogWarning(std::string("Light ") + pLight->GetName() + " is of unsupported type, skipped");
@@ -1469,7 +1470,7 @@ public:
 		const float Intensity = static_cast<float>(pLight->Intensity.Get() / 100.0);
 
 		float Range = 0.f;
-		if (LightClassFourCC != 'DLTA')
+		if (LightType != FbxLight::eDirectional)
 		{
 			if (pLight->EnableFarAttenuation.Get())
 			{
@@ -1497,18 +1498,18 @@ public:
 		}
 
 		Data::CParams Attribute;
-		Attribute.emplace_back(CStrID("Class"), LightClassFourCC);
+		Attribute.emplace_back(CStrID("Class"), ClassNameHash(pLightClass));
 		Attribute.emplace_back(CStrID("Color"), (int)ColorRGBANorm(Color.x, Color.y, Color.z));
 		Attribute.emplace_back(CStrID("Intensity"), Intensity);
 
 		if (pLight->CastShadows.Get())
 			Attribute.emplace_back(CStrID("CastShadows"), true);
 
-		if (LightClassFourCC != 'DLTA')
+		if (LightType != FbxLight::eDirectional)
 		{
 			Attribute.emplace_back(CStrID("Range"), Range);
 
-			if (LightClassFourCC == 'SLTA')
+			if (LightType == FbxLight::eSpot)
 			{
 				Attribute.emplace_back(CStrID("ConeInner"), static_cast<float>(pLight->InnerAngle.Get()));
 				Attribute.emplace_back(CStrID("ConeOuter"), static_cast<float>(pLight->OuterAngle.Get()));
@@ -1525,7 +1526,7 @@ public:
 		Ctx.Log.LogDebug("Camera");
 
 		Data::CParams Attribute;
-		Attribute.emplace_back(CStrID("Class"), 'CAMR'); //std::string("Frame::CCameraAttribute"));
+		Attribute.emplace_back(CStrID("Class"), ClassNameHash("Frame::CCameraAttribute"));
 
 		if (pCamera->ProjectionType.Get() == FbxCamera::eOrthogonal)
 			Attribute.emplace_back(CStrID("Orthogonal"), true);
@@ -1602,7 +1603,7 @@ public:
 		std::ranges::sort(Thresholds, {}, &DEM_RANGE_VAL(Thresholds)::first);
 
 		Data::CParams Attribute;
-		Attribute.emplace_back(CStrID("Class"), 'LODG'); //std::string("Scene::CLODGroup"));
+		Attribute.emplace_back(CStrID("Class"), ClassNameHash("Scene::CLODGroup"));
 
 		//!!!can't store float -> string in a Data::CParams! Use array of sections with 2 fields each?
 		//!!!store the last one! //???use FLT_MAX for uniformity of the list?

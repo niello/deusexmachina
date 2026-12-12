@@ -9,7 +9,7 @@ namespace DEM::AI
 
 class CBehaviourTreeMove : public CBehaviourTreeNodeBase
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(CBehaviourTreeNodeBase);
 
 protected:
 

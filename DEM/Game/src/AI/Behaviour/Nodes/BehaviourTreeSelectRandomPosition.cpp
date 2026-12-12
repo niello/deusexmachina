@@ -5,11 +5,9 @@
 #include <Game/GameSession.h>
 #include <Game/ECS/GameWorld.h>
 #include <Scene/SceneComponent.h>
-#include <Core/Factory.h>
 
 namespace DEM::AI
 {
-FACTORY_CLASS_IMPL(DEM::AI::CBehaviourTreeSelectRandomPosition, 'BTRP', CBehaviourTreeNodeBase);
 
 void CBehaviourTreeSelectRandomPosition::Init(const Data::CParams* pParams)
 {

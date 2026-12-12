@@ -11,7 +11,7 @@ namespace Render
 
 class CD3D9VertexBuffer: public CVertexBuffer
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Render::CVertexBuffer);
 
 protected:
 

@@ -13,7 +13,7 @@ namespace Render
 
 class CD3D9VertexLayout: public CVertexLayout
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Render::CVertexLayout);
 
 protected:
 

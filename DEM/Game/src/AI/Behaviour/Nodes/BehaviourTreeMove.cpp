@@ -6,11 +6,9 @@
 #include <AI/AIStateComponent.h>
 #include <AI/CommandStackComponent.h>
 #include <Scene/SceneComponent.h>
-#include <Core/Factory.h>
 
 namespace DEM::AI
 {
-FACTORY_CLASS_IMPL(DEM::AI::CBehaviourTreeMove, 'BTMV', CBehaviourTreeNodeBase);
 
 void CBehaviourTreeMove::Init(const Data::CParams* pParams)
 {

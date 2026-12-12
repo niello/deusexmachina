@@ -12,7 +12,7 @@ typedef Ptr<class CD3D11Texture> PD3D11Texture;
 
 class CD3D11RenderTarget: public CRenderTarget
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Render::CRenderTarget);
 
 protected:
 

@@ -89,6 +89,7 @@ set(DEM_L1_LOW_HEADERS
 	DEM/Low/src/Data/SuperFastHash.h
 	DEM/Low/src/Data/TextResolver.h
 	DEM/Low/src/Data/Type.h
+	DEM/Low/src/Data/TypeName.h
 	DEM/Low/src/Data/TypeTraits.h
 	DEM/Low/src/Data/VarStorage.h
 	DEM/Low/src/Data/VarStorageTextResolver.h

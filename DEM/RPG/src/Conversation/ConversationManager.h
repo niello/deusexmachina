@@ -49,7 +49,7 @@ public:
 
 class CConversationManager : public DEM::Core::CRTTIBaseClass
 {
-	RTTI_CLASS_DECL(CConversationManager, DEM::Core::CRTTIBaseClass);
+	DEM_RTTI(DEM::Core::CRTTIBaseClass);
 
 protected:
 

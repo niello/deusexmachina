@@ -25,7 +25,7 @@ typedef std::unique_ptr<char[]> PHeightfieldData;
 
 class CHeightfieldShape : public CCollisionShape
 {
-	RTTI_CLASS_DECL(Physics::CHeightfieldShape, Physics::CCollisionShape);
+	DEM_RTTI(Physics::CCollisionShape);
 
 protected:
 

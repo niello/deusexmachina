@@ -13,7 +13,7 @@ typedef Ptr<class CGameState> PGameState;
 
 class CGameState : public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(DEM::Game::CGameState, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 public:
 

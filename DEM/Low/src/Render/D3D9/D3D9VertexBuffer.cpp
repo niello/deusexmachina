@@ -1,6 +1,5 @@
 #include "D3D9VertexBuffer.h"
 
-#include <Core/Factory.h>
 #include "DEMD3D9.h"
 #if DEM_RENDER_DEBUG
 #include <D3Dcommon.h> // WKPDID_D3DDebugObjectName
@@ -8,7 +7,6 @@
 
 namespace Render
 {
-FACTORY_CLASS_IMPL(Render::CD3D9VertexBuffer, 'VB09', Render::CVertexBuffer);
 
 //!!!???assert destroyed?!
 bool CD3D9VertexBuffer::Create(CVertexLayout& Layout, IDirect3DVertexBuffer9* pVB)

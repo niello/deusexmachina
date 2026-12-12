@@ -26,7 +26,7 @@ struct CObjectLightIntersection;
 
 class CRenderableAttribute: public Scene::CNodeAttribute
 {
-	RTTI_CLASS_DECL(Frame::CRenderableAttribute, Scene::CNodeAttribute);
+	DEM_RTTI(Scene::CNodeAttribute);
 
 protected:
 

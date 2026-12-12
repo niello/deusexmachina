@@ -9,7 +9,7 @@ namespace Render
 
 class CDepthStencilBuffer: public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(Render::CDepthStencilBuffer, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 protected:
 

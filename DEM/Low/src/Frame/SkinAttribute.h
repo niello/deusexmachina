@@ -15,7 +15,7 @@ using PSkinPalette = Ptr<class CSkinPalette>;
 
 class CSkinAttribute : public Scene::CNodeAttribute
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Scene::CNodeAttribute);
 
 protected:
 

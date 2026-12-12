@@ -12,7 +12,7 @@ typedef Ptr<class CCameraAttribute> PCameraAttribute;
 
 class CCameraAttribute: public Scene::CNodeAttribute
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Scene::CNodeAttribute);
 
 protected:
 

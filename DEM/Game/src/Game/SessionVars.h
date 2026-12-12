@@ -10,7 +10,7 @@ class CGameSession;
 
 class CSessionVars : public DEM::Core::CRTTIBaseClass
 {
-	RTTI_CLASS_DECL(CSessionVars, DEM::Core::CRTTIBaseClass);
+	DEM_RTTI(DEM::Core::CRTTIBaseClass);
 
 protected:
 

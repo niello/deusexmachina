@@ -17,7 +17,7 @@ void CObject::DumpLeaks() //???dump CRefCounted leaks too? without class names.
 		{
 			Sys::DbgOut("*** REFCOUNT LEAK {}: Object of class '{}' at address '{}', refcount is '{}'\n"_format(
 				Number,
-				(*It)->GetClassName().c_str(),
+				(*It)->GetClassName(),
 				fmt::ptr(*It),
 				(*It)->GetRefCount()));
 		}

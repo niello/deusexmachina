@@ -18,7 +18,7 @@ struct CNavAgentComponent;
 
 class CNavAgentSettings : public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(DEM::AI::CNavAgentSettings, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 protected:
 

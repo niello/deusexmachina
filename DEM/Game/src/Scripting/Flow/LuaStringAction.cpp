@@ -1,11 +1,9 @@
 #include "LuaStringAction.h"
 #include <Game/GameSession.h>
 #include <Scripting/Flow/FlowAsset.h>
-#include <Core/Factory.h>
 
 namespace DEM::Flow
 {
-FACTORY_CLASS_IMPL(DEM::Flow::CLuaStringAction, 'LUSA', Flow::IFlowAction);
 
 static const CStrID sidCode("Code");
 

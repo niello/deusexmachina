@@ -1,7 +1,6 @@
 #include "D3D9DepthStencilBuffer.h"
 
 #include <Render/D3D9/D3D9DriverFactory.h>
-#include <Core/Factory.h>
 #include "DEMD3D9.h"
 #if DEM_RENDER_DEBUG
 #include <D3Dcommon.h> // WKPDID_D3DDebugObjectName
@@ -9,7 +8,6 @@
 
 namespace Render
 {
-FACTORY_CLASS_IMPL(Render::CD3D9DepthStencilBuffer, 'DSB9', Render::CDepthStencilBuffer);
 
 //!!!???assert destroyed?!
 bool CD3D9DepthStencilBuffer::Create(IDirect3DSurface9* pSurface)

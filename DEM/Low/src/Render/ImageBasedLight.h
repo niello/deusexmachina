@@ -20,7 +20,7 @@ using PImageBasedLight = std::unique_ptr<class CImageBasedLight>;
 
 class CImageBasedLight : public CLight
 {
-	RTTI_CLASS_DECL(CImageBasedLight, CLight);
+	DEM_RTTI(CLight);
 
 public:
 

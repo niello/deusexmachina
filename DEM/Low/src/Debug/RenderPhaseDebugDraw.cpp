@@ -7,11 +7,9 @@
 #include <Render/Effect.h>
 #include <Debug/DebugDraw.h>
 #include <Data/Params.h>
-#include <Core/Factory.h>
 
 namespace Frame
 {
-FACTORY_CLASS_IMPL(Frame::CRenderPhaseDebugDraw, 'PHDD', Frame::CRenderPhase);
 
 CRenderPhaseDebugDraw::~CRenderPhaseDebugDraw() = default;
 

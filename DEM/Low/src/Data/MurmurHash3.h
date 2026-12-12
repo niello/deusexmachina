@@ -21,6 +21,8 @@
 	#include <stdint.h>
 #endif
 #include <bit>
+#include <cstring>
+#include <type_traits>
 
 #if defined(_MSC_VER)
 	#define FORCE_INLINE    __forceinline
@@ -43,9 +45,23 @@ FORCE_INLINE constexpr uint32_t getblock32(const uint32_t* p, int i)
 	return p[i];
 }
 
+// Little-endian like the reference implementation on x86. MSVC doesn't merge the shifts into one load, hence memcpy at runtime.
 FORCE_INLINE constexpr uint32_t getblock32(const char* p, int i)
 {
-	return (uint8_t)(p[i + 0]) << 24 | (uint8_t)(p[i + 1]) << 16 | (uint8_t)(p[i + 2]) << 8 | (uint8_t)(p[i + 3]);
+	if constexpr (std::endian::native == std::endian::little)
+	{
+		if (!std::is_constant_evaluated())
+		{
+			uint32_t Block;
+			std::memcpy(&Block, p + i, sizeof(Block));
+			return Block;
+		}
+	}
+
+	return static_cast<uint32_t>(static_cast<uint8_t>(p[i])) |
+		static_cast<uint32_t>(static_cast<uint8_t>(p[i + 1])) << 8 |
+		static_cast<uint32_t>(static_cast<uint8_t>(p[i + 2])) << 16 |
+		static_cast<uint32_t>(static_cast<uint8_t>(p[i + 3])) << 24;
 }
 
 FORCE_INLINE constexpr uint64_t getblock64(const uint64_t* p, int i)

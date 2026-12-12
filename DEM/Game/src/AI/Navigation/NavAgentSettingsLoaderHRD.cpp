@@ -16,7 +16,7 @@ namespace Resources
 
 const DEM::Core::CRTTI& CNavAgentSettingsLoaderHRD::GetResultType() const
 {
-	return DEM::AI::CNavAgentSettings::RTTI;
+	return DEM::Core::RTTIOf<DEM::AI::CNavAgentSettings>;
 }
 //---------------------------------------------------------------------
 
@@ -57,7 +57,7 @@ DEM::Core::PObject CNavAgentSettingsLoaderHRD::CreateResource(CStrID UID)
 			{
 				std::string ActionID;
 				if (AreaDesc.TryGet(ActionID, CStrID("Action")))
-					Action = DEM::Core::CFactory::Instance().Create<DEM::AI::CTraversalAction>(ActionID.c_str());
+					Action = DEM::Core::CFactory::Instance().Create<DEM::AI::CTraversalAction>(ActionID);
 			}
 
 			const bool UseControllersInArea = AreaDesc.Get(CStrID("UseControllers"), false);

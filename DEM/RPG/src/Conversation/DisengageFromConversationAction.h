@@ -9,7 +9,7 @@ namespace DEM::RPG
 
 class CDisengageFromConversationAction : public Flow::IFlowAction
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Flow::IFlowAction);
 
 protected:
 

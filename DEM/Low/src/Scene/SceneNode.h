@@ -25,6 +25,8 @@ typedef Ptr<class CNodeAttribute> PNodeAttribute;
 
 class CSceneNode: public DEM::Core::CObject
 {
+	DEM_RTTI(DEM::Core::CObject);
+
 public:
 
 	inline static constexpr U32 DIRTY_TRANSFORM_VERSION = 0; // Node with updated transformation never has this version. Use to force update.

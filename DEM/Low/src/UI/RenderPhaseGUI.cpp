@@ -8,7 +8,6 @@
 #include <Render/Sampler.h>
 #include <Render/Effect.h>
 #include <Data/Params.h>
-#include <Core/Factory.h>
 #include <UI/CEGUI/DEMRenderer.h>
 #include <CEGUI/RenderTarget.h>
 #include <CEGUI/System.h>
@@ -16,7 +15,6 @@
 
 namespace Frame
 {
-FACTORY_CLASS_IMPL(Frame::CRenderPhaseGUI, 'PHUI', Frame::CRenderPhase);
 
 CRenderPhaseGUI::~CRenderPhaseGUI() = default;
 

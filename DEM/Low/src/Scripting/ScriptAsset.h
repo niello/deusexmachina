@@ -8,7 +8,7 @@ namespace DEM::Scripting
 
 class CScriptAsset : public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(DEM::Game::CEntityTemplate, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 protected:
 

@@ -1,12 +1,10 @@
 #include "D3D11VertexLayout.h"
 
-#include <Core/Factory.h>
 #define WIN32_LEAN_AND_MEAN
 #include <d3d11.h>
 
 namespace Render
 {
-FACTORY_CLASS_IMPL(Render::CD3D11VertexLayout, 'VL11', Render::CVertexLayout);
 
 //!!!???assert destroyed?!
 bool CD3D11VertexLayout::Create(const CVertexComponent* pComponents, UPTR Count, D3D11_INPUT_ELEMENT_DESC* pD3DElementDesc)

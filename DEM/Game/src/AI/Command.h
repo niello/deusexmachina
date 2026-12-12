@@ -20,7 +20,7 @@ inline bool IsTerminalCommandStatus(ECommandStatus Status) { return IsFinishedCo
 
 class CCommand : public Core::CObject
 {
-	RTTI_CLASS_DECL(DEM::AI::CCommand, Core::CObject);
+	DEM_RTTI(Core::CObject);
 
 private:
 

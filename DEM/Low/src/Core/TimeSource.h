@@ -11,7 +11,7 @@ namespace DEM::Core
 
 class CTimeSource: public CObject
 {
-	RTTI_CLASS_DECL(DEM::Core::CTimeSource, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 protected:
 

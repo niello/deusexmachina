@@ -12,7 +12,7 @@ class CTechnique;
 
 class CSkyboxRenderer: public IRenderer
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Render::IRenderer);
 
 protected:
 

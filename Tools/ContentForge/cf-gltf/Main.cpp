@@ -595,7 +595,7 @@ public:
 			if (auto pSkinAttrInfo = ExportSkin(Node, Ctx))
 			{
 				Data::CParams SkinAttribute;
-				SkinAttribute.emplace_back(CStrID("Class"), 'SKIN'); // Frame::CSkinAttribute
+				SkinAttribute.emplace_back(CStrID("Class"), ClassNameHash("Frame::CSkinAttribute"));
 				SkinAttribute.emplace_back(CStrID("SkinInfo"), pSkinAttrInfo->SkinID);
 				if (!pSkinAttrInfo->RootSearchPath.empty())
 					SkinAttribute.emplace_back(CStrID("RootSearchPath"), pSkinAttrInfo->RootSearchPath);
@@ -666,7 +666,7 @@ public:
 		for (const auto& MaterialID : MeshInfo.MaterialIDs)
 		{
 			Data::CParams ModelAttribute;
-			ModelAttribute.emplace_back(CStrID("Class"), 'MDLA'); //std::string("Frame::CModelAttribute"));
+			ModelAttribute.emplace_back(CStrID("Class"), ClassNameHash("Frame::CModelAttribute"));
 			ModelAttribute.emplace_back(CStrID("Mesh"), MeshInfo.MeshID);
 			if (GroupIndex > 0)
 				ModelAttribute.emplace_back(CStrID("MeshGroupIndex"), GroupIndex);
@@ -694,7 +694,7 @@ public:
 				const auto ShapeID = _ResourceRoot + fs::relative(ShapePath.value(), _RootDir).generic_string();
 
 				Data::CParams CollisionAttribute;
-				CollisionAttribute.emplace_back(CStrID("Class"), 'COLA'); // Physics::CCollisionAttribute
+				CollisionAttribute.emplace_back(CStrID("Class"), ClassNameHash("Physics::CCollisionAttribute"));
 				CollisionAttribute.emplace_back(CStrID("Shape"), ShapeID);
 				//CollisionAttribute.emplace_back(CStrID("Static"), true);
 				//CollisionAttribute.emplace_back(CStrID("CollisionGroup"), CStrID("..."));
@@ -1335,7 +1335,7 @@ public:
 		Ctx.Log.LogDebug("Camera " + Camera.name);
 
 		Data::CParams Attribute;
-		Attribute.emplace_back(CStrID("Class"), 'CAMR'); //std::string("Frame::CCameraAttribute"));
+		Attribute.emplace_back(CStrID("Class"), ClassNameHash("Frame::CCameraAttribute"));
 
 		if (const auto* pOrthographic = dynamic_cast<gltf::Orthographic*>(Camera.projection.get()))
 		{
@@ -1396,12 +1396,12 @@ public:
 
 		const auto& Light = LightsExt.lights[LightIndex];
 
-		int LightClassFourCC = 0;
+		const char* pLightClass = nullptr;
 		switch (Light.type)
 		{
-			case gltf::KHR::Lights::Type::Directional: LightClassFourCC = 'DLTA'; break;
-			case gltf::KHR::Lights::Type::Point: LightClassFourCC = 'PLTA'; break;
-			case gltf::KHR::Lights::Type::Spot: LightClassFourCC = 'SLTA'; break;
+			case gltf::KHR::Lights::Type::Directional: pLightClass = "Frame::CDirectionalLightAttribute"; break;
+			case gltf::KHR::Lights::Type::Point: pLightClass = "Frame::CPointLightAttribute"; break;
+			case gltf::KHR::Lights::Type::Spot: pLightClass = "Frame::CSpotLightAttribute"; break;
 			default:
 			{
 				Ctx.Log.LogWarning("Light " + Light.name + " is of unsupported type, skipped");
@@ -1414,11 +1414,11 @@ public:
 		const float Intensity = Light.intensity / BaseIntensity;
 
 		Data::CParams Attribute;
-		Attribute.emplace_back(CStrID("Class"), LightClassFourCC);
+		Attribute.emplace_back(CStrID("Class"), ClassNameHash(pLightClass));
 		Attribute.emplace_back(CStrID("Color"), (int)ColorRGBANorm(Light.color.r, Light.color.g, Light.color.b));
 		Attribute.emplace_back(CStrID("Intensity"), Intensity);
 
-		if (LightClassFourCC != 'DLTA')
+		if (Light.type != gltf::KHR::Lights::Type::Directional)
 		{
 			// attenuation = max( min( 1.0 - ( current_distance / range )^4, 1 ), 0 ) / current_distance^2
 			if (Light.range.HasValue())
@@ -1433,7 +1433,7 @@ public:
 				Attribute.emplace_back(CStrID("Range"), std::sqrtf(Intensity / MinIntensity));
 			}
 
-			if (LightClassFourCC == 'SLTA')
+			if (Light.type == gltf::KHR::Lights::Type::Spot)
 			{
 				// Turn half angles in radians into full angles in degrees
 				Attribute.emplace_back(CStrID("ConeInner"), 2.f * RadToDeg(Light.innerConeAngle));

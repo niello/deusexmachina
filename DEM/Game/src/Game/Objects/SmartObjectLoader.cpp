@@ -10,7 +10,7 @@ namespace Resources
 
 const DEM::Core::CRTTI& CSmartObjectLoader::GetResultType() const
 {
-	return DEM::Game::CSmartObject::RTTI;
+	return DEM::Core::RTTIOf<DEM::Game::CSmartObject>;
 }
 //---------------------------------------------------------------------
 

@@ -12,6 +12,8 @@ namespace Render
 
 class CDisplayDriver: public DEM::Core::CObject
 {
+	DEM_RTTI(DEM::Core::CObject);
+
 public:
 
 	//???cache? store right here?

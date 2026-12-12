@@ -13,7 +13,7 @@ namespace Resources
 
 const DEM::Core::CRTTI& CCollisionLoaderHRD::GetResultType() const
 {
-	return Physics::CCollisionShape::RTTI;
+	return DEM::Core::RTTIOf<Physics::CCollisionShape>;
 }
 //---------------------------------------------------------------------
 

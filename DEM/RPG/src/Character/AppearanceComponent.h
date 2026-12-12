@@ -1,5 +1,6 @@
 #pragma once
 #include <Data/Metadata.h>
+#include <Data/Ptr.h>
 
 // Character or creature appearance data for building a visual model
 

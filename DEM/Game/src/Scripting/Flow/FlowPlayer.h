@@ -28,6 +28,8 @@ struct CUpdateContext
 
 class IFlowAction : public DEM::Core::CRTTIBaseClass
 {
+	DEM_RTTI(DEM::Core::CRTTIBaseClass);
+
 protected:
 
 	// Shortcuts for action flow control. Can be used with 'return' for shortness.

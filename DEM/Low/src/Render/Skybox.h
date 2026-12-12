@@ -9,7 +9,7 @@ namespace Render
 
 class CSkybox: public IRenderable
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Render::IRenderable);
 
 public:
 

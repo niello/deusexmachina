@@ -8,7 +8,7 @@ namespace DEM::AI
 
 class CBehaviourTreeSequence : public CBehaviourTreeNodeBase
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(CBehaviourTreeNodeBase);
 
 public:
 

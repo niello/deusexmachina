@@ -11,7 +11,7 @@ namespace Render
 
 class CD3D9DepthStencilBuffer: public CDepthStencilBuffer
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Render::CDepthStencilBuffer);
 
 protected:
 

@@ -5,11 +5,9 @@
 #include <Render/Mesh.h>
 #include <Render/Light.h>
 #include <Render/GPUDriver.h>
-#include <Core/Factory.h>
 
 namespace Render
 {
-FACTORY_CLASS_IMPL(Render::CModelRenderer, 'MDLR', Render::IRenderer);
 
 CModelRenderer::CModelTechInterface* CModelRenderer::GetTechInterface(const CTechnique* pTech, CGPUDriver& GPU)
 {

@@ -10,7 +10,7 @@ namespace Input
 
 class CInputConditionState: public DEM::Core::CRTTIBaseClass
 {
-	RTTI_CLASS_DECL(Input::CInputConditionState, DEM::Core::CRTTIBaseClass);
+	DEM_RTTI(DEM::Core::CRTTIBaseClass);
 
 protected:
 

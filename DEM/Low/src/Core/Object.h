@@ -14,7 +14,7 @@ using PObject = Ptr<class CObject>;
 
 class CObject : public Data::CRefCounted, public CRTTIBaseClass
 {
-	RTTI_CLASS_DECL(DEM::Core::CObject, CRTTIBaseClass);
+	DEM_RTTI(CRTTIBaseClass);
 
 #ifdef _DEBUG
 private:

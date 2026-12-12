@@ -8,7 +8,7 @@ namespace Resources
 
 const DEM::Core::CRTTI& CNavMeshLoaderNM::GetResultType() const
 {
-	return DEM::AI::CNavMesh::RTTI;
+	return DEM::Core::RTTIOf<DEM::AI::CNavMesh>;
 }
 //---------------------------------------------------------------------
 

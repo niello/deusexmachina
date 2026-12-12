@@ -47,7 +47,7 @@ struct CSmartObjectStateInfo
 
 class CSmartObject : public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(DEM::Game::CSmartObject, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 protected:
 

@@ -64,10 +64,10 @@ bool CUIContext::SubscribeOnInput(Events::CEventDispatcher* pDispatcher, U16 Pri
 	if (!pDispatcher || !pCtx) FAIL;
 
 	auto& InputSubs = _InputSubs[pDispatcher];
-	InputSubs.push_back(pDispatcher->Subscribe(&Event::AxisMove::RTTI, this, &CUIContext::OnAxisMove, Priority));
-	InputSubs.push_back(pDispatcher->Subscribe(&Event::ButtonDown::RTTI, this, &CUIContext::OnButtonDown, Priority));
-	InputSubs.push_back(pDispatcher->Subscribe(&Event::ButtonUp::RTTI, this, &CUIContext::OnButtonUp, Priority));
-	InputSubs.push_back(pDispatcher->Subscribe(&Event::TextInput::RTTI, this, &CUIContext::OnTextInput, Priority));
+	InputSubs.push_back(pDispatcher->Subscribe(&DEM::Core::RTTIOf<Event::AxisMove>, this, &CUIContext::OnAxisMove, Priority));
+	InputSubs.push_back(pDispatcher->Subscribe(&DEM::Core::RTTIOf<Event::ButtonDown>, this, &CUIContext::OnButtonDown, Priority));
+	InputSubs.push_back(pDispatcher->Subscribe(&DEM::Core::RTTIOf<Event::ButtonUp>, this, &CUIContext::OnButtonUp, Priority));
+	InputSubs.push_back(pDispatcher->Subscribe(&DEM::Core::RTTIOf<Event::TextInput>, this, &CUIContext::OnTextInput, Priority));
 
 	OK;
 }

@@ -1,12 +1,10 @@
 #include "D3D11Sampler.h"
 
-#include <Core/Factory.h>
 #define WIN32_LEAN_AND_MEAN
 #include <d3d11.h>
 
 namespace Render
 {
-FACTORY_CLASS_IMPL(Render::CD3D11Sampler, 'SAM1', Render::CSampler);
 
 bool CD3D11Sampler::Create(ID3D11SamplerState* pSampler)
 {

@@ -1,12 +1,10 @@
 #include "D3D11VertexBuffer.h"
 
-#include <Core/Factory.h>
 #define WIN32_LEAN_AND_MEAN
 #include <d3d11.h>
 
 namespace Render
 {
-FACTORY_CLASS_IMPL(Render::CD3D11VertexBuffer, 'VB11', Render::CVertexBuffer);
 
 //!!!???assert destroyed?!
 bool CD3D11VertexBuffer::Create(CVertexLayout& Layout, ID3D11Buffer* pVB)

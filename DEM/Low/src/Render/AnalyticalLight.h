@@ -10,7 +10,7 @@ typedef std::unique_ptr<class CAnalyticalLight> PAnalyticalLight;
 
 class CAnalyticalLight : public CLight
 {
-	RTTI_CLASS_DECL(CAnalyticalLight, CLight);
+	DEM_RTTI(CLight);
 
 public:
 

@@ -17,7 +17,7 @@ class CVideoPlayer;
 
 class CVideoServer: public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(Video::CVideoServer, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 	__DeclareSingleton(CVideoServer);
 
 protected:

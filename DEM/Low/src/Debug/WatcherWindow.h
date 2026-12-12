@@ -19,7 +19,7 @@ namespace Debug
 
 class CWatcherWindow: public UI::CUIWindow
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(UI::CUIWindow);
 
 public:
 

@@ -19,7 +19,7 @@ class CRenderPath;
 
 class CRenderPhase: public DEM::Core::CObject //???need? lives only in RP!
 {
-	RTTI_CLASS_DECL(Frame::CRenderPhase, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 protected:
 

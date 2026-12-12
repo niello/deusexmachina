@@ -1,12 +1,10 @@
 #include "D3D9RenderState.h"
 
 #include <Render/D3D9/D3D9Shader.h>
-#include <Core/Factory.h>
 #include "DEMD3D9.h"
 
 namespace Render
 {
-FACTORY_CLASS_IMPL(Render::CD3D9RenderState, 'RS09', Render::CRenderState);
 
 CD3D9RenderState::CD3D9RenderState() {}
 CD3D9RenderState::~CD3D9RenderState() {}

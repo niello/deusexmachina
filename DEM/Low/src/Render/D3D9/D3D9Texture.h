@@ -15,7 +15,7 @@ namespace Render
 
 class CD3D9Texture: public CTexture
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Render::CTexture);
 
 protected:
 

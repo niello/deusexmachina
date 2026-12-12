@@ -21,7 +21,7 @@ typedef Ptr<class CGameLevel> PGameLevel;
 // CRTTIBaseClass for registration in a CGameSession.
 class CGameWorld final : public DEM::Core::CRTTIBaseClass
 {
-	RTTI_CLASS_DECL(CGameWorld, DEM::Core::CRTTIBaseClass);
+	DEM_RTTI(DEM::Core::CRTTIBaseClass);
 
 protected:
 

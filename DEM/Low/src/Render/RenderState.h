@@ -34,7 +34,7 @@ namespace Render
 
 class CRenderState: public DEM::Core::CObject
 {
-	//RTTI_CLASS_DECL;
+	DEM_RTTI(DEM::Core::CObject);
 
 public:
 

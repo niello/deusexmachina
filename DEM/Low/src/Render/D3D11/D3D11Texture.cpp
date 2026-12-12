@@ -3,13 +3,11 @@
 #include <Render/D3D11/D3D11DriverFactory.h>
 #include <Render/TextureData.h>
 #include <Render/ImageUtils.h>
-#include <Core/Factory.h>
 #define WIN32_LEAN_AND_MEAN
 #include <d3d11.h>
 
 namespace Render
 {
-FACTORY_CLASS_IMPL(Render::CD3D11Texture, 'TEX1', Render::CTexture);
 
 bool CD3D11Texture::Create(PTextureData Data, D3D11_USAGE Usage, UPTR AccessFlags, ID3D11ShaderResourceView* pSRV, bool HoldRAMCopy)
 {

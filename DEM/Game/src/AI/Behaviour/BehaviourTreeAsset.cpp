@@ -1,7 +1,7 @@
 #include "BehaviourTreeAsset.h"
 #include <AI/Command.h>
 #include <Math/Math.h>
-#include <Core/RTTI.h>
+#include <Core/Factory.h>
 
 namespace DEM::AI
 {
@@ -52,7 +52,7 @@ CBehaviourTreeAsset::CBehaviourTreeAsset(std::vector<CNodeInfo>&& NodeInfo)
 	for (const auto& CurrNodeInfo : NodeInfo)
 	{
 		auto* pRTTI = CurrNodeInfo.pRTTI;
-		auto* pNodeImpl = static_cast<CBehaviourTreeNodeBase*>(pRTTI->CreateInstance(pAddr));
+		auto* pNodeImpl = static_cast<CBehaviourTreeNodeBase*>(Core::CFactory::Instance().Create(*pRTTI, pAddr));
 		pNodeImpl->Init(CurrNodeInfo.Params.Get());
 
 		pAddr += pRTTI->GetInstanceSize();

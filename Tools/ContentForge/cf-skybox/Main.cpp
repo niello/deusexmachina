@@ -224,7 +224,7 @@ public:
 
 		{
 			Data::CParams Attribute;
-			Attribute.emplace_back(CStrID("Class"), 'SKBA'); // Frame::CSkyboxAttribute
+			Attribute.emplace_back(CStrID("Class"), ClassNameHash("Frame::CSkyboxAttribute"));
 			Attribute.emplace_back(CStrID("Material"), MaterialID);
 			Attributes.push_back(std::move(Attribute));
 		}
@@ -232,7 +232,7 @@ public:
 		if (_IBL)
 		{
 			Data::CParams Attribute;
-			Attribute.emplace_back(CStrID("Class"), 'NAAL'); // Frame::CAmbientLightAttribute
+			Attribute.emplace_back(CStrID("Class"), ClassNameHash("Frame::CIBLAmbientLightAttribute"));
 			Attribute.emplace_back(CStrID("IrradianceMap"), IEMID);
 			Attribute.emplace_back(CStrID("RadianceEnvMap"), PMREMID);
 			Attributes.push_back(std::move(Attribute));

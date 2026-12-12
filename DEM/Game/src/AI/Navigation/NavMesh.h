@@ -11,7 +11,7 @@ namespace DEM::AI
 
 class CNavMesh : public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(DEM::AI::CNavMesh, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 protected:
 

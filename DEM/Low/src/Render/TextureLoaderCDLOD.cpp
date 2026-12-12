@@ -11,7 +11,7 @@ namespace Resources
 
 const DEM::Core::CRTTI& CTextureLoaderCDLOD::GetResultType() const
 {
-	return Render::CTextureData::RTTI;
+	return DEM::Core::RTTIOf<Render::CTextureData>;
 }
 //---------------------------------------------------------------------
 

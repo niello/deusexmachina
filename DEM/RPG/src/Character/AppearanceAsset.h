@@ -10,7 +10,7 @@ namespace DEM::RPG
 
 class CAppearanceAsset : public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(CAppearanceAsset, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 public:
 

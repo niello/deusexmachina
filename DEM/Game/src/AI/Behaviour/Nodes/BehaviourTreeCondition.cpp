@@ -5,11 +5,9 @@
 #include <Game/ECS/GameWorld.h>
 #include <Scripting/LogicRegistry.h>
 #include <Data/SerializeToParams.h>
-#include <Core/Factory.h>
 
 namespace DEM::AI
 {
-FACTORY_CLASS_IMPL(DEM::AI::CBehaviourTreeCondition, 'BTCO', CBehaviourTreeNodeBase);
 
 static const CStrID sidLeft("Left");
 static const CStrID sidRight("Right");

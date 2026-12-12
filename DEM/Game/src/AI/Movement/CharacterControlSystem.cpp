@@ -475,7 +475,7 @@ void CCharacterController::AvoidObstacles()
 	pActor->GetNavSystem().GetObstacles(Range, ObstacleQuery);
 
 	//???pre-filter mem facts? distance < Range, height intersects actor height etc
-	CMemFactNode It = pActor->GetMemSystem().GetFactsByType(CMemFactObstacle::RTTI);
+	CMemFactNode It = pActor->GetMemSystem().GetFactsByType(DEM::Core::RTTIOf<CMemFactObstacle>);
 	for (; It; ++It)
 	{
 		CMemFactObstacle* pObstacle = (CMemFactObstacle*)It->Get();
@@ -513,7 +513,7 @@ void CCharacterController::AvoidObstacles()
 	}
 
 #else
-	CMemFactNode It = pActor->GetMemSystem().GetFactsByType(CMemFactObstacle::RTTI);
+	CMemFactNode It = pActor->GetMemSystem().GetFactsByType(DEM::Core::RTTIOf<CMemFactObstacle>);
 
 	//!!!???dynamic obstacles - take velocity into account!?
 	//!!!read about VO & RVO!
@@ -625,7 +625,7 @@ void CMotorSystem::RenderDebug(Debug::CDebugDraw& DebugDraw)
 			vector3(DestPoint.x, DestPoint.y + 1.f, DestPoint.z),
 			pActor->MvmtState == AIMvmt_DestSet ? ColorNormal : ColorStuck);
  
-	CMemFactNode It = pActor->GetMemSystem().GetFactsByType(CMemFactObstacle::RTTI);
+	CMemFactNode It = pActor->GetMemSystem().GetFactsByType(DEM::Core::RTTIOf<CMemFactObstacle>);
 	for (; It; ++It)
 	{
 		CMemFactObstacle* pObstacle = (CMemFactObstacle*)It->Get();

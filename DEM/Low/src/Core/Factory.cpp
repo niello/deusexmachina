@@ -1,5 +1,4 @@
 #include "Factory.h"
-#include <Core/RTTI.h>
 
 namespace DEM::Core
 {
@@ -11,56 +10,54 @@ CFactory& CFactory::Instance()
 }
 //---------------------------------------------------------------------
 
-void CFactory::Register(const CRTTI& RTTI, const char* pClassName, uint32_t FourCC)
+void CFactory::Register(const CRTTI& RTTI, TCreateFunc pCreate, TCreateInplaceFunc pCreateInplace)
 {
-	n_assert2(!IsNameRegistered(pClassName), pClassName);
-	if (FourCC != 0) n_assert2(!IsFourCCRegistered(FourCC), pClassName);
-	NameToRTTI.emplace(std::string(pClassName), &RTTI);
-	if (FourCC != 0) FourCCToRTTI.emplace(FourCC, &RTTI);
+	const bool IsNew = NameHashToClass.emplace(RTTI.GetNameHash(), CClass{ &RTTI, pCreate, pCreateInplace }).second;
+	n_assert2(IsNew, "Class is already registered or its name hash collides with a registered class: {}"_format(RTTI.GetName()));
 }
 //---------------------------------------------------------------------
 
-bool CFactory::IsNameRegistered(const char* pClassName) const
+const CFactory::CClass* CFactory::FindClass(std::string_view ClassName) const
 {
-	return pClassName && NameToRTTI.contains(std::string_view(pClassName));
+	const CClass* pClass = FindClass(Utils::Hash(ClassName));
+	return (pClass && pClass->pRTTI->GetName() == ClassName) ? pClass : nullptr;
 }
 //---------------------------------------------------------------------
 
-bool CFactory::IsFourCCRegistered(uint32_t ClassFourCC) const
+const CFactory::CClass* CFactory::FindClass(uint32_t ClassNameHash) const
 {
-	return FourCCToRTTI.contains(ClassFourCC);
+	auto It = NameHashToClass.find(ClassNameHash);
+	return (It == NameHashToClass.cend()) ? nullptr : &It->second;
 }
 //---------------------------------------------------------------------
 
-const CRTTI* CFactory::GetRTTI(const char* pClassName) const
+const CRTTI* CFactory::GetRTTI(std::string_view ClassName) const
 {
-	if (!pClassName) return nullptr;
-
-	auto It = NameToRTTI.find(std::string_view(pClassName));
-	return (It == NameToRTTI.cend()) ? nullptr : It->second;
+	const CClass* pClass = FindClass(ClassName);
+	return pClass ? pClass->pRTTI : nullptr;
 }
 //---------------------------------------------------------------------
 
-const CRTTI* CFactory::GetRTTI(uint32_t ClassFourCC) const
+const CRTTI* CFactory::GetRTTI(uint32_t ClassNameHash) const
 {
-	auto It = FourCCToRTTI.find(ClassFourCC);
-	return (It == FourCCToRTTI.cend()) ? nullptr : It->second;
+	const CClass* pClass = FindClass(ClassNameHash);
+	return pClass ? pClass->pRTTI : nullptr;
 }
 //---------------------------------------------------------------------
 
-CRTTIBaseClass* CFactory::Create(const char* pClassName) const
+CRTTIBaseClass* CFactory::Create(const CRTTI& RTTI) const
 {
-	const CRTTI* pRTTI = GetRTTI(pClassName);
-	n_assert_dbg(pRTTI);
-	return pRTTI ? pRTTI->CreateInstance() : nullptr;
+	const CClass* pClass = FindClass(RTTI.GetNameHash());
+	n_assert_dbg(pClass && pClass->pRTTI == &RTTI);
+	return pClass ? pClass->pCreate() : nullptr;
 }
 //---------------------------------------------------------------------
 
-CRTTIBaseClass* CFactory::Create(uint32_t ClassFourCC) const
+CRTTIBaseClass* CFactory::Create(const CRTTI& RTTI, void* pMemAddr) const
 {
-	const CRTTI* pRTTI = GetRTTI(ClassFourCC);
-	n_assert_dbg(pRTTI);
-	return pRTTI ? pRTTI->CreateInstance() : nullptr;
+	const CClass* pClass = FindClass(RTTI.GetNameHash());
+	n_assert_dbg(pClass && pClass->pRTTI == &RTTI);
+	return pClass ? pClass->pCreateInplace(pMemAddr) : nullptr;
 }
 //---------------------------------------------------------------------
 

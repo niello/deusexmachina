@@ -14,11 +14,9 @@
 #include <Render/Effect.h>
 #include <Render/SkinInfo.h>
 #include <IO/BinaryReader.h>
-#include <Core/Factory.h>
 
 namespace Frame
 {
-FACTORY_CLASS_IMPL(Frame::CModelAttribute, 'MDLA', Frame::CRenderableAttribute);
 
 CModelAttribute::CModelAttribute(CStrID MeshUID, CStrID MaterialUID, U32 MeshGroupIndex)
 	: _MeshUID(MeshUID)

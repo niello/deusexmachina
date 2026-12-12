@@ -12,7 +12,7 @@ namespace App
 
 class CAppStateVideo: public CStateHandler
 {
-	RTTI_CLASS_DECL(App::CAppStateVideo, App::CStateHandler);
+	DEM_RTTI(App::CStateHandler);
 
 private:
 

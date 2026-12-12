@@ -6,11 +6,10 @@
 // ones for the cost of additional class declaration and no runtime flexibility.
 
 // NB: this MUST be declared in all native event classes!
-#define NATIVE_EVENT_DECL(Class, ParentClass) \
+#define NATIVE_EVENT_DECL(ParentClass) \
+	DEM_RTTI(ParentClass) \
 public: \
-	inline static const DEM::Core::CRTTI RTTI = DEM::Core::CRTTI(#Class, 0, nullptr, nullptr, &ParentClass::RTTI, 0, 0); \
-	virtual const DEM::Core::CRTTI* GetRTTI() const override { return &RTTI; } \
-	virtual ::Events::CEventID      GetID() const override { return &RTTI; } \
+	virtual ::Events::CEventID GetID() const override { return &DEM::Core::RTTIOf<std::remove_cvref_t<decltype(*this)>>; } \
 private:
 
 namespace Events
@@ -18,7 +17,7 @@ namespace Events
 
 class CEventNative: public CEventBase
 {
-	NATIVE_EVENT_DECL(CEventNative, CEventBase);
+	NATIVE_EVENT_DECL(CEventBase);
 };
 
 }

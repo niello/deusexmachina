@@ -29,6 +29,8 @@ typedef Ptr<class CGPUDriver> PGPUDriver;
 
 class CVideoDriverFactory: public DEM::Core::CObject
 {
+	DEM_RTTI(DEM::Core::CObject);
+
 public:
 
 	struct CAdapterInfo

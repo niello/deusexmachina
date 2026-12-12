@@ -11,7 +11,7 @@ namespace Render
 //!!!GPU resource, Buffer, Resource!
 class CIndexBuffer: public DEM::Core::CObject
 {
-	//RTTI_CLASS_DECL;
+	DEM_RTTI(DEM::Core::CObject);
 
 protected:
 

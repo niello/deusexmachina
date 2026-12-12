@@ -80,6 +80,7 @@ void apply_permutation(std::vector<T>& vec, const std::vector<size_t>& p)
 
 std::vector<std::string> SplitString(const std::string& Str, char Sep);
 uint32_t CalcCRC(const uint8_t* pData, size_t Size);
+int ClassNameHash(std::string_view ClassName); // Equals the engine's CRTTI::GetNameHash, the factory creates classes by it
 
 inline float ByteToNormalizedFloat(uint8_t value)
 {

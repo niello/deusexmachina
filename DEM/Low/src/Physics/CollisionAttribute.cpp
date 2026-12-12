@@ -7,11 +7,9 @@
 #include <Resources/ResourceManager.h>
 #include <Resources/Resource.h>
 #include <IO/BinaryReader.h>
-#include <Core/Factory.h>
 
 namespace Physics
 {
-FACTORY_CLASS_IMPL(Physics::CCollisionAttribute, 'COLA', Scene::CNodeAttribute);
 
 bool CCollisionAttribute::LoadDataBlocks(IO::CBinaryReader& DataReader, UPTR Count)
 {

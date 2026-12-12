@@ -14,7 +14,7 @@ namespace Frame
 
 class CIBLAmbientLightAttribute: public CLightAttribute
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Frame::CLightAttribute);
 
 protected:
 

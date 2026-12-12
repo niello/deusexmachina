@@ -1,11 +1,9 @@
 #include "DisengageFromConversationAction.h"
 #include <Conversation/ConversationManager.h>
 #include <Game/GameSession.h>
-#include <Core/Factory.h>
 
 namespace DEM::RPG
 {
-FACTORY_CLASS_IMPL(DEM::RPG::CDisengageFromConversationAction, 'DFCA', Flow::IFlowAction);
 
 static const CStrID sidActor("Actor");
 static const CStrID sidConversationOwner("ConversationOwner");

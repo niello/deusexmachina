@@ -13,6 +13,8 @@ namespace Render
 
 class CConstantBuffer: public DEM::Core::CObject
 {
+	DEM_RTTI(DEM::Core::CObject);
+
 public:
 
 	virtual bool IsValid() const = 0;

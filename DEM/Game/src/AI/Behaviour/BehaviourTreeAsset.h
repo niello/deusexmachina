@@ -38,6 +38,8 @@ struct CBehaviourTreeContext
 
 class CBehaviourTreeNodeBase : public Core::CRTTIBaseClass
 {
+	DEM_RTTI(Core::CRTTIBaseClass);
+
 public:
 
 	virtual void                      Init(const Data::CParams* pParams) {}
@@ -56,7 +58,7 @@ public:
 
 class CBehaviourTreeAsset : public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(DEM::AI::CBehaviourTreeAsset, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 public:
 

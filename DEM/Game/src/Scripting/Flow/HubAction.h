@@ -9,7 +9,7 @@ namespace DEM::Flow
 
 class CHubAction : public Flow::IFlowAction
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Flow::IFlowAction);
 
 public:
 

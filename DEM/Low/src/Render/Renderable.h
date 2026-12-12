@@ -1,4 +1,5 @@
 #pragma once
+#include <StdDEM.h>
 #include <Core/RTTIBaseClass.h>
 #include <rtm/matrix4x4f.h>
 
@@ -12,7 +13,7 @@ class IRenderer;
 // FIXME: with fields it is a base class and not an interface!
 class IRenderable: public DEM::Core::CRTTIBaseClass
 {
-	RTTI_CLASS_DECL(Render::IRenderable, DEM::Core::CRTTIBaseClass);
+	DEM_RTTI(DEM::Core::CRTTIBaseClass);
 
 protected:
 

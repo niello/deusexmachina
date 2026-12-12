@@ -1,4 +1,5 @@
 #pragma once
+#include <StdDEM.h>
 #include <Core/RTTI.h>
 #include <Data/StringID.h>
 #include <bit>

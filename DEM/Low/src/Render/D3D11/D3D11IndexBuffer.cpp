@@ -1,12 +1,10 @@
 #include "D3D11IndexBuffer.h"
 
-#include <Core/Factory.h>
 #define WIN32_LEAN_AND_MEAN
 #include <d3d11.h>
 
 namespace Render
 {
-FACTORY_CLASS_IMPL(Render::CD3D11IndexBuffer, 'IB11', Render::CIndexBuffer);
 
 //!!!???assert destroyed?!
 bool CD3D11IndexBuffer::Create(EIndexType Type, ID3D11Buffer* pIB)

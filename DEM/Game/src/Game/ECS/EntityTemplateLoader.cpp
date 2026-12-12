@@ -10,7 +10,7 @@ namespace Resources
 
 const DEM::Core::CRTTI& CEntityTemplateLoader::GetResultType() const
 {
-	return DEM::Game::CEntityTemplate::RTTI;
+	return DEM::Core::RTTIOf<DEM::Game::CEntityTemplate>;
 }
 //---------------------------------------------------------------------
 

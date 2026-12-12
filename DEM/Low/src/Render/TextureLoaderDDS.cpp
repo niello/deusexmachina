@@ -239,7 +239,7 @@ Render::EPixelFormat DDSDX10FormatToPixelFormat(U32 DDSDX10Format)
 
 const DEM::Core::CRTTI& CTextureLoaderDDS::GetResultType() const
 {
-	return Render::CTextureData::RTTI;
+	return DEM::Core::RTTIOf<Render::CTextureData>;
 }
 //---------------------------------------------------------------------
 

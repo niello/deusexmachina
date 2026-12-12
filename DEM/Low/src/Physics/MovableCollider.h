@@ -13,7 +13,7 @@ namespace Physics
 ATTRIBUTE_ALIGNED16(class)
 CMovableCollider : public CPhysicsObject
 {
-	RTTI_CLASS_DECL(Physics::CMovableCollider, Physics::CPhysicsObject);
+	DEM_RTTI(Physics::CPhysicsObject);
 
 protected:
 

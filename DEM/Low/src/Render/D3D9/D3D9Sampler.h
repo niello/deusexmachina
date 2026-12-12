@@ -16,7 +16,7 @@ namespace Render
 
 class CD3D9Sampler: public CSampler
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Render::CSampler);
 
 public:
 

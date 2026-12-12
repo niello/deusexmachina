@@ -2,11 +2,9 @@
 #include <Conversation/ConversationManager.h>
 #include <Game/GameSession.h>
 #include <Scripting/Flow/FlowAsset.h>
-#include <Core/Factory.h>
 
 namespace DEM::RPG
 {
-FACTORY_CLASS_IMPL(DEM::RPG::CEngageInConversationAction, 'EICA', Flow::IFlowAction);
 
 static const CStrID sidActor("Actor");
 static const CStrID sidDisengageFromCurrent("DisengageFromCurrent");

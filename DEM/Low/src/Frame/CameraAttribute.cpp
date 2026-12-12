@@ -2,11 +2,9 @@
 #include <Scene/SceneNode.h>
 #include <Debug/DebugDraw.h>
 #include <Math/CameraMath.h>
-#include <Core/Factory.h>
 
 namespace Frame
 {
-FACTORY_CLASS_IMPL(Frame::CCameraAttribute, 'CAMR', Scene::CNodeAttribute);
 
 PCameraAttribute CCameraAttribute::CreatePerspective(float Aspect, float FOV, float NearPlane, float FarPlane)
 {

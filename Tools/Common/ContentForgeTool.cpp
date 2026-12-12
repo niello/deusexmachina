@@ -49,6 +49,9 @@ int CContentForgeTool::Execute(int argc, const char** argv)
 	if (!_OutDir.empty() && _OutDir.back() != '/' && _OutDir.back() != '\\')
 		_OutDir.push_back('/');
 
+	// Tools write resource IDs as Data: + path relative to the root and must resolve them back
+	_PathAliases.try_emplace("Data", _RootDir);
+
 	// Run custom initialization code
 
 	{

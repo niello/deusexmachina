@@ -14,7 +14,7 @@ namespace DEM::AI
 
 class Navigate : public CCommand
 {
-	RTTI_CLASS_DECL(DEM::AI::Navigate, CCommand);
+	DEM_RTTI(CCommand);
 
 public:
 

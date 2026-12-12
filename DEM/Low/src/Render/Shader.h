@@ -10,6 +10,8 @@ namespace Render
 
 class CShader: public DEM::Core::CObject
 {
+	DEM_RTTI(DEM::Core::CObject);
+
 protected:
 
 	EShaderType       _Type = ShaderType_Invalid;

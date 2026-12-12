@@ -23,7 +23,7 @@ enum class EAbilityExecutionStage : U8
 
 class ExecuteAbility : public AI::CCommand
 {
-	RTTI_CLASS_DECL(DEM::Game::ExecuteAbility, AI::CCommand);
+	DEM_RTTI(AI::CCommand);
 
 public:
 

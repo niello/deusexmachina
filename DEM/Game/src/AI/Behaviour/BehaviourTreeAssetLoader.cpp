@@ -22,8 +22,8 @@ static bool DFSUnwrapAndPrepareNodes(const Data::CData& CurrNodeData, std::vecto
 		//???store all basic nodes in one header? implementations can be very simple and defined right in headers
 		//???register basic nodes with easy to read IDs like basic conditions are registered in RegisterCondition? First try them, then the factory.
 		// TODO: (de)serialization for RTTI? From string or int hash/FourCC.
-		CurrNodeInfo.pRTTI = DEM::Core::CFactory::Instance().GetRTTI(CurrNodeInfo.ClassName.CStr()); // TODO: use CStrID in factory
-		if (!CurrNodeInfo.pRTTI || !CurrNodeInfo.pRTTI->IsDerivedFrom(DEM::AI::CBehaviourTreeNodeBase::RTTI))
+		CurrNodeInfo.pRTTI = DEM::Core::CFactory::Instance().GetRTTI(CurrNodeInfo.ClassName.ToStringView()); // TODO: use CStrID in factory
+		if (!CurrNodeInfo.pRTTI || !CurrNodeInfo.pRTTI->IsDerivedFrom(DEM::Core::RTTIOf<DEM::AI::CBehaviourTreeNodeBase>))
 		{
 			::Sys::Error("Behaviour tree node class is not found or is not a subclass of CBehaviourTreeNodeBase");
 			return false;
@@ -52,7 +52,7 @@ static bool DFSUnwrapAndPrepareNodes(const Data::CData& CurrNodeData, std::vecto
 
 const DEM::Core::CRTTI& CBehaviourTreeAssetLoader::GetResultType() const
 {
-	return DEM::AI::CBehaviourTreeAsset::RTTI;
+	return DEM::Core::RTTIOf<DEM::AI::CBehaviourTreeAsset>;
 }
 //---------------------------------------------------------------------
 

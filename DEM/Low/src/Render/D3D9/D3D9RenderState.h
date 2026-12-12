@@ -25,7 +25,7 @@ typedef Ptr<class CD3D9Shader> PD3D9Shader;
 
 class CD3D9RenderState: public CRenderState
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Render::CRenderState);
 
 public:
 

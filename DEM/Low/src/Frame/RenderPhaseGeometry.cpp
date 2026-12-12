@@ -8,11 +8,9 @@
 #include <Render/DepthStencilBuffer.h>
 #include <Data/Params.h>
 #include <Data/DataArray.h>
-#include <Core/Factory.h>
 
 namespace Frame
 {
-FACTORY_CLASS_IMPL(Frame::CRenderPhaseGeometry, 'PHGE', Frame::CRenderPhase);
 
 bool CRenderPhaseGeometry::Render(CView& View)
 {

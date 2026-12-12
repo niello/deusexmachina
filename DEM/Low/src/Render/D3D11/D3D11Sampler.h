@@ -10,7 +10,7 @@ namespace Render
 
 class CD3D11Sampler: public CSampler
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Render::CSampler);
 
 protected:
 

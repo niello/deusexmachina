@@ -11,6 +11,8 @@ namespace Events
 
 class CEventBase : public DEM::Core::CRTTIBaseClass
 {
+	DEM_RTTI(DEM::Core::CRTTIBaseClass);
+
 protected:
 
 	mutable UPTR UniqueNumber = 0;

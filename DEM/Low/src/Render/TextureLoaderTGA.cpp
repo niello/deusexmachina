@@ -76,7 +76,7 @@ constexpr const char ReferenceSignature[] = "TRUEVISION-XFILE";
 
 const DEM::Core::CRTTI& CTextureLoaderTGA::GetResultType() const
 {
-	return Render::CTextureData::RTTI;
+	return DEM::Core::RTTIOf<Render::CTextureData>;
 }
 //---------------------------------------------------------------------
 

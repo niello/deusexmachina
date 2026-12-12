@@ -4,11 +4,9 @@
 #include <AI/Navigation/NavAgentComponent.h>
 #include <AI/CommandStackComponent.h>
 #include <Math/SIMDMath.h>
-#include <Core/Factory.h>
 
 namespace DEM::AI
 {
-FACTORY_CLASS_IMPL(DEM::AI::CSteerAction, 'STRA', CTraversalAction);
 
 bool CSteerAction::GenerateAction(Game::CGameSession& Session, CNavAgentComponent& Agent, Game::HEntity Actor, Game::HEntity Controller,
 	const rtm::vector4f& Pos, CCommandStackComponent& CmdStack, Navigate& NavigateCmd)
@@ -58,7 +56,7 @@ bool CSteerAction::GenerateAction(Game::CGameSession& Session, CNavAgentComponen
 		// Get the next edge traversal action
 		Game::HEntity Controller;
 		auto pNextAction = Agent.Settings->FindAction(*pWorld, Agent, AreaType, PolyRef, &Controller);
-		ActionChanged = (!pNextAction || &CSteerAction::RTTI != pNextAction->GetRTTI());
+		ActionChanged = (!pNextAction || &DEM::Core::RTTIOf<CSteerAction> != pNextAction->GetRTTI());
 		if (ActionChanged)
 		{
 			// Action changed, we must finish processing. If we are close enough to the next edge start, let the
@@ -122,7 +120,7 @@ bool CSteerAction::GenerateAction(Game::CGameSession& Session, CNavAgentComponen
 				// Stop if action changes at Curr
 				Game::HEntity Controller;
 				auto pNextAction = Agent.Settings->FindAction(*pWorld, Agent, AreaType, PolyRef, &Controller);
-				if (!pNextAction || &CSteerAction::RTTI != pNextAction->GetRTTI()) break;
+				if (!pNextAction || &DEM::Core::RTTIOf<CSteerAction> != pNextAction->GetRTTI()) break;
 
 				// Get end point of the next edge with the same action
 				vector3 Point;

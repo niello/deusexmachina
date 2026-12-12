@@ -13,7 +13,7 @@ namespace DEM::Anim
 
 class CBlendProfile : public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(DEM::Anim::CBlendProfile, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 public:
 

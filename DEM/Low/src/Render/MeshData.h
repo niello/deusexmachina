@@ -21,7 +21,7 @@ namespace Render
 
 class CMeshData: public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(Render::CMeshData, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 protected:
 

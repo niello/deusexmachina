@@ -17,7 +17,7 @@ namespace Debug
 
 class CLuaConsole: public UI::CUIWindow
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(UI::CUIWindow);
 
 protected:
 

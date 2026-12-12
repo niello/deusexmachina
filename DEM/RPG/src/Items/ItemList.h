@@ -60,7 +60,7 @@ struct CItemStackData
 
 class CItemList : public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(DEM::RPG::CItemList, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 protected:
 

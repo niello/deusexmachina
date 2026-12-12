@@ -8,7 +8,7 @@ namespace Render
 
 class CSampler: public DEM::Core::CObject
 {
-	//RTTI_CLASS_DECL;
+	DEM_RTTI(DEM::Core::CObject);
 
 public:
 

@@ -8,7 +8,7 @@ namespace DEM::Flow
 
 class CLuaStringAction : public Flow::IFlowAction
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Flow::IFlowAction);
 
 public:
 

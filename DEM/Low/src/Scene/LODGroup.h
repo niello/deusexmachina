@@ -14,7 +14,7 @@ namespace Scene
 
 class CLODGroup: public CNodeAttribute
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Scene::CNodeAttribute);
 
 protected:
 

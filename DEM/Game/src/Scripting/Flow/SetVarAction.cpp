@@ -2,11 +2,9 @@
 #include <Scripting/Flow/FlowAsset.h>
 #include <Game/GameSession.h>
 #include <Game/SessionVars.h>
-#include <Core/Factory.h>
 
 namespace DEM::Flow
 {
-FACTORY_CLASS_IMPL(DEM::Flow::CSetVarAction, 'SVRA', Flow::IFlowAction);
 
 static const CStrID sidName("Name");
 static const CStrID sidValue("Value");

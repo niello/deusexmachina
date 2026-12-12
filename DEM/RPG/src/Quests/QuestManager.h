@@ -32,7 +32,7 @@ enum class EQuestState : U8
 
 class CQuestManager : public DEM::Core::CRTTIBaseClass
 {
-	RTTI_CLASS_DECL(CQuestManager, DEM::Core::CRTTIBaseClass);
+	DEM_RTTI(DEM::Core::CRTTIBaseClass);
 
 public:
 

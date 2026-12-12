@@ -632,7 +632,7 @@ public:
 				// Write terrain attribute
 				{
 					Data::CParams Attribute;
-					Attribute.emplace_back(CStrID("Class"), 'TRNA'); // Frame::CTerrainAttribute
+					Attribute.emplace_back(CStrID("Class"), ClassNameHash("Frame::CTerrainAttribute"));
 					if (!CDLODID.empty())
 						Attribute.emplace_back(CStrID("CDLODFile"), CDLODID);
 					if (!MaterialID.empty())
@@ -648,7 +648,7 @@ public:
 				if (_NeedCollision && !CDLODID.empty())
 				{
 					Data::CParams Attribute;
-					Attribute.emplace_back(CStrID("Class"), 'COLA'); // Physics::CCollisionAttribute
+					Attribute.emplace_back(CStrID("Class"), ClassNameHash("Physics::CCollisionAttribute"));
 					Attribute.emplace_back(CStrID("Shape"), CDLODID + "#Collision");
 					Attribute.emplace_back(CStrID("Static"), true);
 					Attributes.push_back(std::move(Attribute));

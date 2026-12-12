@@ -11,7 +11,7 @@ namespace Render
 
 class CD3D9IndexBuffer: public CIndexBuffer
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Render::CIndexBuffer);
 
 protected:
 

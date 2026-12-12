@@ -1,10 +1,8 @@
 #include "HubAction.h"
 #include <Scripting/Flow/FlowAsset.h>
-#include <Core/Factory.h>
 
 namespace DEM::Flow
 {
-FACTORY_CLASS_IMPL(DEM::Flow::CHubAction, 'HUBA', Flow::IFlowAction);
 
 static const CStrID sidRandomNext("RandomNext");
 

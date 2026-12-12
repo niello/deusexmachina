@@ -9,7 +9,7 @@ namespace Resources
 
 const DEM::Core::CRTTI& CScriptAssetLoader::GetResultType() const
 {
-	return DEM::Scripting::CScriptAsset::RTTI;
+	return DEM::Core::RTTIOf<DEM::Scripting::CScriptAsset>;
 }
 //---------------------------------------------------------------------
 

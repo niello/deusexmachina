@@ -29,6 +29,9 @@
 #include <Debug/RenderPhaseDebugDraw.h>
 //
 #include <Render/Model.h>
+#include <Render/Material.h>
+#include <Render/Effect.h>
+#include <Render/Mesh.h>
 #include <Render/ModelRenderer.h>
 #include <Render/Skybox.h>
 #include <Render/SkyboxRenderer.h>
@@ -43,6 +46,11 @@
 #include <Frame/Lights/PointLightAttribute.h>
 #include <Frame/Lights/SpotLightAttribute.h>
 #include <Frame/Lights/IBLAmbientLightAttribute.h>
+#include <Frame/SkinAttribute.h>
+#include <Frame/SkinProcessorAttribute.h>
+#include <Frame/CameraAttribute.h>
+#include <Scene/LODGroup.h>
+#include <Core/Factory.h>
 #include <Render/SkinInfo.h>
 #include <Render/SkinInfoLoaderSKN.h>
 #include <Render/MeshData.h>
@@ -57,6 +65,8 @@
 #include <Physics/CollisionLoaderCDLOD.h>
 #include <Physics/CollisionLoaderHRD.h>
 #include <Physics/CollisionAttribute.h>
+#include <Physics/PhysicsLevel.h>
+#include <Physics/PhysicsObject.h>
 #include <Animation/AnimationClip.h>
 #include <Animation/AnimationLoaderANM.h>
 #include <Physics/CollisionShape.h>
@@ -615,22 +625,14 @@ Frame::PGraphicsResourceManager CApplication::BootstrapGraphics(Render::PVideoDr
 {
 	ZoneScoped;
 
-	// Register render path classes in the factory
+	// Register render path and scene node attribute classes in the factory
 
-	Frame::CRenderPhaseGUI::ForceFactoryRegistration();
-	Frame::CRenderPhaseGeometry::ForceFactoryRegistration();
-	Frame::CRenderPhaseDebugDraw::ForceFactoryRegistration();
-	Frame::CModelAttribute::ForceFactoryRegistration();
-	Frame::CTerrainAttribute::ForceFactoryRegistration();
-	Frame::CSkyboxAttribute::ForceFactoryRegistration();
-	Frame::CIBLAmbientLightAttribute::ForceFactoryRegistration();
-	Physics::CCollisionAttribute::ForceFactoryRegistration();
-	Render::CModel::ForceFactoryRegistration();
-	Render::CModelRenderer::ForceFactoryRegistration();
-	Render::CSkybox::ForceFactoryRegistration();
-	Render::CSkyboxRenderer::ForceFactoryRegistration();
-	Render::CTerrain::ForceFactoryRegistration();
-	Render::CTerrainRenderer::ForceFactoryRegistration();
+	CFactory::Instance().Register<
+		Frame::CRenderPhaseGUI, Frame::CRenderPhaseGeometry, Frame::CRenderPhaseDebugDraw,
+		Render::CModel, Render::CModelRenderer, Render::CSkybox, Render::CSkyboxRenderer, Render::CTerrain, Render::CTerrainRenderer,
+		Frame::CModelAttribute, Frame::CTerrainAttribute, Frame::CSkyboxAttribute, Frame::CSkinAttribute, Frame::CCameraAttribute,
+		Frame::CDirectionalLightAttribute, Frame::CPointLightAttribute, Frame::CSpotLightAttribute, Frame::CIBLAmbientLightAttribute,
+		Physics::CCollisionAttribute, Scene::CLODGroup>();
 
 	// Initialize the default graphics device
 
@@ -649,18 +651,18 @@ Frame::PGraphicsResourceManager CApplication::BootstrapGraphics(Render::PVideoDr
 
 	// Register resource loaders
 
-	ResMgr->RegisterDefaultCreator("scn", &Scene::CSceneNode::RTTI, n_new(Resources::CSceneNodeLoaderSCN(*ResMgr)));
-	ResMgr->RegisterDefaultCreator("anm", &DEM::Anim::CAnimationClip::RTTI, n_new(Resources::CAnimationLoaderANM(*ResMgr)));
-	ResMgr->RegisterDefaultCreator("cdlod", &Render::CCDLODData::RTTI, n_new(Resources::CCDLODDataLoader(*ResMgr)));
-	ResMgr->RegisterDefaultCreator("cdlod", &Render::CTextureData::RTTI, n_new(Resources::CTextureLoaderCDLOD(*ResMgr)));
-	ResMgr->RegisterDefaultCreator("cdlod", &Physics::CCollisionShape::RTTI, n_new(Resources::CCollisionLoaderCDLOD(*ResMgr)));
-	ResMgr->RegisterDefaultCreator("hrd", &Physics::CCollisionShape::RTTI, n_new(Resources::CCollisionLoaderHRD(*ResMgr)));
-	ResMgr->RegisterDefaultCreator("nvx2", &Render::CMeshData::RTTI, n_new(Resources::CMeshLoaderNVX2(*ResMgr)));
-	ResMgr->RegisterDefaultCreator("msh", &Render::CMeshData::RTTI, n_new(Resources::CMeshLoaderMSH(*ResMgr)));
-	ResMgr->RegisterDefaultCreator("skn", &Render::CSkinInfo::RTTI, n_new(Resources::CSkinInfoLoaderSKN(*ResMgr)));
-	ResMgr->RegisterDefaultCreator("dds", &Render::CTextureData::RTTI, n_new(Resources::CTextureLoaderDDS(*ResMgr)));
-	ResMgr->RegisterDefaultCreator("tga", &Render::CTextureData::RTTI, n_new(Resources::CTextureLoaderTGA(*ResMgr)));
-	ResMgr->RegisterDefaultCreator("lua", &DEM::Scripting::CScriptAsset::RTTI, n_new(Resources::CScriptAssetLoader(*ResMgr)));
+	ResMgr->RegisterDefaultCreator("scn", &DEM::Core::RTTIOf<Scene::CSceneNode>, n_new(Resources::CSceneNodeLoaderSCN(*ResMgr)));
+	ResMgr->RegisterDefaultCreator("anm", &DEM::Core::RTTIOf<DEM::Anim::CAnimationClip>, n_new(Resources::CAnimationLoaderANM(*ResMgr)));
+	ResMgr->RegisterDefaultCreator("cdlod", &DEM::Core::RTTIOf<Render::CCDLODData>, n_new(Resources::CCDLODDataLoader(*ResMgr)));
+	ResMgr->RegisterDefaultCreator("cdlod", &DEM::Core::RTTIOf<Render::CTextureData>, n_new(Resources::CTextureLoaderCDLOD(*ResMgr)));
+	ResMgr->RegisterDefaultCreator("cdlod", &DEM::Core::RTTIOf<Physics::CCollisionShape>, n_new(Resources::CCollisionLoaderCDLOD(*ResMgr)));
+	ResMgr->RegisterDefaultCreator("hrd", &DEM::Core::RTTIOf<Physics::CCollisionShape>, n_new(Resources::CCollisionLoaderHRD(*ResMgr)));
+	ResMgr->RegisterDefaultCreator("nvx2", &DEM::Core::RTTIOf<Render::CMeshData>, n_new(Resources::CMeshLoaderNVX2(*ResMgr)));
+	ResMgr->RegisterDefaultCreator("msh", &DEM::Core::RTTIOf<Render::CMeshData>, n_new(Resources::CMeshLoaderMSH(*ResMgr)));
+	ResMgr->RegisterDefaultCreator("skn", &DEM::Core::RTTIOf<Render::CSkinInfo>, n_new(Resources::CSkinInfoLoaderSKN(*ResMgr)));
+	ResMgr->RegisterDefaultCreator("dds", &DEM::Core::RTTIOf<Render::CTextureData>, n_new(Resources::CTextureLoaderDDS(*ResMgr)));
+	ResMgr->RegisterDefaultCreator("tga", &DEM::Core::RTTIOf<Render::CTextureData>, n_new(Resources::CTextureLoaderTGA(*ResMgr)));
+	ResMgr->RegisterDefaultCreator("lua", &DEM::Core::RTTIOf<DEM::Scripting::CScriptAsset>, n_new(Resources::CScriptAssetLoader(*ResMgr)));
 
 	// Return graphics resource manager object, which allows to create frame views
 

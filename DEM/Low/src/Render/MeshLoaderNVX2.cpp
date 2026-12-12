@@ -156,7 +156,7 @@ static void SetupVertexComponents(U32 Mask, std::vector<Render::CVertexComponent
 
 const DEM::Core::CRTTI& CMeshLoaderNVX2::GetResultType() const
 {
-	return Render::CMeshData::RTTI;
+	return DEM::Core::RTTIOf<Render::CMeshData>;
 }
 //---------------------------------------------------------------------
 

@@ -149,16 +149,16 @@ void CInputTranslator::ConnectToDevice(IInputDevice* pDevice, U16 Priority)
 	auto& DeviceSubs = _DeviceSubs[pDevice];
 
 	if (pDevice->GetAxisCount() > 0)
-		DeviceSubs.push_back(pDevice->Subscribe(&Event::AxisMove::RTTI, this, &CInputTranslator::OnAxisMove));
+		DeviceSubs.push_back(pDevice->Subscribe(&DEM::Core::RTTIOf<Event::AxisMove>, this, &CInputTranslator::OnAxisMove));
 
 	if (pDevice->GetButtonCount() > 0)
 	{
-		DeviceSubs.push_back(pDevice->Subscribe(&Event::ButtonDown::RTTI, this, &CInputTranslator::OnButtonDown));
-		DeviceSubs.push_back(pDevice->Subscribe(&Event::ButtonUp::RTTI, this, &CInputTranslator::OnButtonUp));
+		DeviceSubs.push_back(pDevice->Subscribe(&DEM::Core::RTTIOf<Event::ButtonDown>, this, &CInputTranslator::OnButtonDown));
+		DeviceSubs.push_back(pDevice->Subscribe(&DEM::Core::RTTIOf<Event::ButtonUp>, this, &CInputTranslator::OnButtonUp));
 	}
 
 	if (pDevice->CanInputText())
-		DeviceSubs.push_back(pDevice->Subscribe(&Event::TextInput::RTTI, this, &CInputTranslator::OnTextInput));
+		DeviceSubs.push_back(pDevice->Subscribe(&DEM::Core::RTTIOf<Event::TextInput>, this, &CInputTranslator::OnTextInput));
 }
 //---------------------------------------------------------------------
 

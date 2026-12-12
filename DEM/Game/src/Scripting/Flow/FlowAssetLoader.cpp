@@ -11,7 +11,7 @@ namespace Resources
 
 const DEM::Core::CRTTI& CFlowAssetLoader::GetResultType() const
 {
-	return DEM::Flow::CFlowAsset::RTTI;
+	return DEM::Core::RTTIOf<DEM::Flow::CFlowAsset>;
 }
 //---------------------------------------------------------------------
 

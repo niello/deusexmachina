@@ -35,7 +35,7 @@ struct alignas(16) CGPULightInfo
 
 class CLight : public DEM::Core::CRTTIBaseClass
 {
-	RTTI_CLASS_DECL(Render::CLight, DEM::Core::CRTTIBaseClass);
+	DEM_RTTI(DEM::Core::CRTTIBaseClass);
 
 public:
 

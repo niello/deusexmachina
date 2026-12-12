@@ -8,7 +8,7 @@ namespace Input
 
 class CInputConditionAnyOfStates: public CInputConditionState
 {
-	RTTI_CLASS_DECL(Input::CInputConditionAnyOfStates, Input::CInputConditionState);
+	DEM_RTTI(Input::CInputConditionState);
 
 protected:
 

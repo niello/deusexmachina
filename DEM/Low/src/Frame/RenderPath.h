@@ -26,7 +26,7 @@ typedef Ptr<class CRenderPhase> PRenderPhase;
 
 class CRenderPath: public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(Frame::CRenderPath, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 protected:
 

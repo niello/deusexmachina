@@ -11,7 +11,7 @@ using PTimelineTrack = Ptr<class CTimelineTrack>;
 
 class CTimelineTrack : public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(DEM::Anim::CTimelineTrack, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 protected:
 

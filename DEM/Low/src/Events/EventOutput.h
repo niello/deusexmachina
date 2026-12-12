@@ -1,5 +1,6 @@
 #pragma once
 #include <Data/Data.h>
+#include <Data/StringID.h>
 
 // Abstract output interface for incoming events. Used e.g. for firing or buffering animation events.
 

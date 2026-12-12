@@ -3,13 +3,11 @@
 #include <Render/D3D11/D3D11DriverFactory.h>
 #include <Render/D3D11/D3D11Texture.h>
 #include <Render/TextureData.h>
-#include <Core/Factory.h>
 #define WIN32_LEAN_AND_MEAN
 #include <d3d11.h>
 
 namespace Render
 {
-FACTORY_CLASS_IMPL(Render::CD3D11DepthStencilBuffer, 'DSB1', Render::CDepthStencilBuffer);
 
 //!!!???assert destroyed?!
 bool CD3D11DepthStencilBuffer::Create(ID3D11DepthStencilView* pDSV, ID3D11ShaderResourceView* pSRV)

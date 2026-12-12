@@ -66,7 +66,7 @@ DEM_META_END
 
 class CArchetype : public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(CArchetype, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 public:
 

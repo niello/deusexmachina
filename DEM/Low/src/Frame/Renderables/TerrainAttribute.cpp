@@ -17,11 +17,9 @@
 #include <Scene/SceneNode.h>
 #include <IO/BinaryReader.h>
 #include <Util/Utils.h>
-#include <Core/Factory.h>
 
 namespace Frame
 {
-FACTORY_CLASS_IMPL(Frame::CTerrainAttribute, 'TRNA', Frame::CRenderableAttribute);
 
 bool CTerrainAttribute::LoadDataBlocks(IO::CBinaryReader& DataReader, UPTR Count)
 {

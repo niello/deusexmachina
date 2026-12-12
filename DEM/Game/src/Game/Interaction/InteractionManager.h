@@ -21,7 +21,7 @@ class CGameSession;
 
 class CInteractionManager : public DEM::Core::CRTTIBaseClass
 {
-	RTTI_CLASS_DECL(CInteractionManager, DEM::Core::CRTTIBaseClass);
+	DEM_RTTI(DEM::Core::CRTTIBaseClass);
 
 protected:
 

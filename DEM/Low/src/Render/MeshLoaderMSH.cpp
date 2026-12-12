@@ -21,7 +21,7 @@ struct CMSHMeshGroup
 
 const DEM::Core::CRTTI& CMeshLoaderMSH::GetResultType() const
 {
-	return Render::CMeshData::RTTI;
+	return DEM::Core::RTTIOf<Render::CMeshData>;
 }
 //---------------------------------------------------------------------
 

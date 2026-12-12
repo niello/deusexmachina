@@ -11,7 +11,7 @@ namespace DEM::AI
 
 class Steer : public CCommand
 {
-	RTTI_CLASS_DECL(DEM::AI::Steer, CCommand);
+	DEM_RTTI(CCommand);
 
 public:
 
@@ -34,7 +34,7 @@ public:
 
 class Turn : public CCommand
 {
-	RTTI_CLASS_DECL(DEM::AI::Turn, CCommand);
+	DEM_RTTI(CCommand);
 
 public:
 
@@ -54,7 +54,7 @@ public:
 
 class CSteerAction : public CTraversalAction
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(CTraversalAction);
 
 public:
 

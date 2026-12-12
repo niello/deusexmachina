@@ -12,7 +12,7 @@ SceneNode
 SceneNodeAttr
 {
 	// Generic
-	Class			{ Type = "int" } // FourCC
+	Class			{ Type = "int" } // Hash of the class name
 	
 	// Light
 	LightType		{ FourCC = "LGHT" Type = "int" }

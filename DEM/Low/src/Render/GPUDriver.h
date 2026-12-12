@@ -34,6 +34,8 @@ namespace Render
 
 class CGPUDriver: public DEM::Core::CObject
 {
+	DEM_RTTI(DEM::Core::CObject);
+
 protected:
 
 	UPTR				AdapterID = Adapter_None;

@@ -9,7 +9,7 @@ namespace Resources
 
 const DEM::Core::CRTTI& CSkinInfoLoaderSKN::GetResultType() const
 {
-	return Render::CSkinInfo::RTTI;
+	return DEM::Core::RTTIOf<Render::CSkinInfo>;
 }
 //---------------------------------------------------------------------
 

@@ -14,7 +14,7 @@ static const CStrID sidTime("Time");
 
 const DEM::Core::CRTTI& CAnimationLoaderANM::GetResultType() const
 {
-	return DEM::Anim::CAnimationClip::RTTI;
+	return DEM::Core::RTTIOf<DEM::Anim::CAnimationClip>;
 }
 //---------------------------------------------------------------------
 

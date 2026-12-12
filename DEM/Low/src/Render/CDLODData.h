@@ -16,7 +16,7 @@ namespace Render
 
 class CCDLODData: public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(Render::CCDLODData, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 protected:
 

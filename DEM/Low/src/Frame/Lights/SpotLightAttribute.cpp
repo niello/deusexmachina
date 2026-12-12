@@ -3,13 +3,11 @@
 #include <Scene/SceneNode.h>
 #include <Math/AABB.h>
 #include <Math/CameraMath.h>
-#include <Core/Factory.h>
 #include <IO/BinaryReader.h>
 #include <Debug/DebugDraw.h>
 
 namespace Frame
 {
-FACTORY_CLASS_IMPL(Frame::CSpotLightAttribute, 'SLTA', Frame::CLightAttribute);
 
 bool CSpotLightAttribute::LoadDataBlocks(IO::CBinaryReader& DataReader, UPTR Count)
 {

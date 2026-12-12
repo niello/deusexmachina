@@ -11,7 +11,7 @@ namespace Resources
 
 const DEM::Core::CRTTI& CSceneNodeLoaderSCN::GetResultType() const
 {
-	return Scene::CSceneNode::RTTI;
+	return DEM::Core::RTTIOf<Scene::CSceneNode>;
 }
 //---------------------------------------------------------------------
 
@@ -29,9 +29,9 @@ bool LoadNode(IO::CBinaryReader& Reader, Scene::PSceneNode Node)
 		Reader.Read(DataBlockCount);
 		--DataBlockCount;
 
-		U32 ClassFourCC;
-		n_verify(Reader.Read(ClassFourCC));
-		Scene::PNodeAttribute Attr = DEM::Core::CFactory::Instance().Create<Scene::CNodeAttribute>(ClassFourCC);
+		U32 ClassNameHash;
+		n_verify(Reader.Read(ClassNameHash));
+		Scene::PNodeAttribute Attr = DEM::Core::CFactory::Instance().Create<Scene::CNodeAttribute>(ClassNameHash);
 
 		//!!!not all attrs may be saved with blocks! change SCN format?
 		if (!Attr || !Attr->LoadDataBlocks(Reader, DataBlockCount)) FAIL;

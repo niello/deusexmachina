@@ -27,7 +27,7 @@ struct CBipedLocomotionInfo
 
 class CAnimationClip: public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(DEM::Anim::CAnimationClip, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 protected:
 

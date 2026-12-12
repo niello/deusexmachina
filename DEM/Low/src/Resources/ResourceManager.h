@@ -1,4 +1,5 @@
 #pragma once
+#include <Core/RTTI.h>
 #include <Data/Ptr.h>
 #include <Data/StringID.h>
 #include <IO/IOFwd.h>
@@ -7,11 +8,6 @@
 // Resource manager controls resource loading, lifetime, uniquity, and serves as
 // a hub for accessing any types of assets in an abstract way.
 // Resource ID is either an engine path to the file or an abstract string.
-
-namespace DEM::Core
-{
-	class CRTTI;
-}
 
 namespace IO
 {
@@ -52,12 +48,12 @@ public:
 	bool				RegisterDefaultCreator(const char* pFmtExtension, const DEM::Core::CRTTI* pRsrcType, IResourceCreator* pCreator);
 	PResourceCreator	GetDefaultCreator(const char* pFmtExtension, const DEM::Core::CRTTI* pRsrcType = nullptr) const;
 	template<class TRsrc>
-	PResourceCreator	GetDefaultCreatorFor(const char* pFmtExtension) const { return GetDefaultCreator(pFmtExtension, &TRsrc::RTTI); }
+	PResourceCreator	GetDefaultCreatorFor(const char* pFmtExtension) const { return GetDefaultCreator(pFmtExtension, &DEM::Core::RTTIOf<TRsrc>); }
 
 	template<class TRsrc>
-	PResource			RegisterResource(const char* pUID) { return RegisterResource(pUID, TRsrc::RTTI); }
+	PResource			RegisterResource(const char* pUID) { return RegisterResource(pUID, DEM::Core::RTTIOf<TRsrc>); }
 	template<class TRsrc>
-	void                RegisterResource(PResource& Resource) { return RegisterResource(Resource, TRsrc::RTTI); }
+	void                RegisterResource(PResource& Resource) { return RegisterResource(Resource, DEM::Core::RTTIOf<TRsrc>); }
 	PResource			RegisterResource(const char* pUID, const DEM::Core::CRTTI& RsrcType);
 	void                RegisterResource(PResource& Resource, const DEM::Core::CRTTI& RsrcType);
 	PResource			RegisterResource(const char* pUID, IResourceCreator* pCreator);

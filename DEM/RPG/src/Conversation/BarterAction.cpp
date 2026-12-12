@@ -1,10 +1,8 @@
 #include "BarterAction.h"
 #include <Game/GameSession.h>
-#include <Core/Factory.h>
 
 namespace DEM::RPG
 {
-FACTORY_CLASS_IMPL(DEM::RPG::CBarterAction, 'BARA', Flow::IFlowAction);
 
 static const CStrID sidActor("Actor");
 

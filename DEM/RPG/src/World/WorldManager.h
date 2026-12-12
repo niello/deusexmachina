@@ -19,7 +19,7 @@ namespace RPG
 
 class CWorldManager: public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(RPG::CWorldManager, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 	__DeclareSingleton(CWorldManager);
 
 private:

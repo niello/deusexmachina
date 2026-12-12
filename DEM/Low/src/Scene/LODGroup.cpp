@@ -2,11 +2,9 @@
 
 #include <Scene/SceneNode.h>
 #include <IO/BinaryReader.h>
-#include <Core/Factory.h>
 
 namespace Scene
 {
-FACTORY_CLASS_IMPL(Scene::CLODGroup, 'LODG', Scene::CNodeAttribute);
 
 bool CLODGroup::LoadDataBlocks(IO::CBinaryReader& DataReader, UPTR Count)
 {

@@ -11,7 +11,7 @@ namespace Render
 
 class CModelRenderer: public IRenderer
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Render::IRenderer);
 
 protected:
 

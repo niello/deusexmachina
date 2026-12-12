@@ -16,7 +16,7 @@ namespace Render
 
 class CVertexLayout: public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(Render::CVertexLayout, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 protected:
 

@@ -8,7 +8,7 @@ namespace Resources
 
 const DEM::Core::CRTTI& CMeshGenerator::GetResultType() const
 {
-	return Render::CMeshData::RTTI;
+	return DEM::Core::RTTIOf<Render::CMeshData>;
 }
 //---------------------------------------------------------------------
 

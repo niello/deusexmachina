@@ -4,11 +4,9 @@
 #include <Game/ECS/GameWorld.h>
 #include <Game/Interaction/SelectableComponent.h>
 #include <Scene/SceneComponent.h>
-#include <Core/Factory.h>
 
 namespace DEM::AI
 {
-FACTORY_CLASS_IMPL(DEM::AI::CBehaviourTreeSelectClosestActor, 'BTCA', CBehaviourTreeNodeBase);
 
 //!!!TODO: move target filtering code to a separate target selection module!
 

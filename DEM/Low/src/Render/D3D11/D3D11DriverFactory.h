@@ -35,7 +35,7 @@ enum EFormatType
 
 class CD3D11DriverFactory: public CVideoDriverFactory
 {
-	RTTI_CLASS_DECL(Render::CD3D11DriverFactory, Render::CVideoDriverFactory);
+	DEM_RTTI(Render::CVideoDriverFactory);
 
 protected:
 

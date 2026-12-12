@@ -9,7 +9,7 @@ namespace Frame
 
 class CSpotLightAttribute : public CLightAttribute
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Frame::CLightAttribute);
 
 protected:
 

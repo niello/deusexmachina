@@ -17,7 +17,7 @@ class CCollisionShape;
 
 class CPhysicsObject: public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(Physics::CPhysicsObject, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 protected:
 

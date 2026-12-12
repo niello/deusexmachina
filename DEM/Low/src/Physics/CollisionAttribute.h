@@ -19,7 +19,7 @@ typedef Ptr<class CPhysicsLevel> PPhysicsLevel;
 
 class CCollisionAttribute: public Scene::CNodeAttribute
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Scene::CNodeAttribute);
 
 protected:
 

@@ -873,7 +873,7 @@ PRenderPath CGraphicsResourceManager::LoadRenderPath(CStrID UID)
 		// Find the renderer type
 		const Data::CParam& PrmRenderer = Settings.SettingsDesc->Get(sidRenderer);
 		if (PrmRenderer.IsA<int>()) Settings.pRendererType = DEM::Core::CFactory::Instance().GetRTTI(static_cast<uint32_t>(PrmRenderer.GetValue<int>()));
-		else if (PrmRenderer.IsA<std::string>()) Settings.pRendererType = DEM::Core::CFactory::Instance().GetRTTI(PrmRenderer.GetValue<std::string>().c_str());
+		else if (PrmRenderer.IsA<std::string>()) Settings.pRendererType = DEM::Core::CFactory::Instance().GetRTTI(PrmRenderer.GetValue<std::string>());
 		if (!Settings.pRendererType) continue;
 
 		// Renderer is useful only if it can render something
@@ -886,7 +886,7 @@ PRenderPath CGraphicsResourceManager::LoadRenderPath(CStrID UID)
 			if (ObjTypeData.IsA<int>())
 				pObjType = DEM::Core::CFactory::Instance().GetRTTI(static_cast<uint32_t>(ObjTypeData.GetValue<int>()));
 			else if (ObjTypeData.IsA<std::string>())
-				pObjType = DEM::Core::CFactory::Instance().GetRTTI(ObjTypeData.GetValue<std::string>().c_str());
+				pObjType = DEM::Core::CFactory::Instance().GetRTTI(ObjTypeData.GetValue<std::string>());
 
 			if (pObjType) Settings.RenderableTypes.push_back(pObjType);
 		}
@@ -910,7 +910,7 @@ PRenderPath CGraphicsResourceManager::LoadRenderPath(CStrID UID)
 
 		const std::string& PhaseType = PhaseDesc.Get<std::string>(CStrID("Type"), EmptyString); //???use FourCC in PRM?
 		std::string ClassName = "Frame::CRenderPhase" + PhaseType;
-		Frame::PRenderPhase CurrPhase = DEM::Core::CFactory::Instance().Create<Frame::CRenderPhase>(ClassName.c_str());
+		Frame::PRenderPhase CurrPhase = DEM::Core::CFactory::Instance().Create<Frame::CRenderPhase>(ClassName);
 
 		if (!CurrPhase || !CurrPhase->Init(*RP.Get(), *this, Prm.GetName(), PhaseDesc)) return nullptr;
 

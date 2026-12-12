@@ -1,11 +1,9 @@
 #include "D3D9VertexLayout.h"
 
-#include <Core/Factory.h>
 #include "DEMD3D9.h"
 
 namespace Render
 {
-FACTORY_CLASS_IMPL(Render::CD3D9VertexLayout, 'VL09', Render::CVertexLayout);
 
 //!!!???assert destroyed?!
 bool CD3D9VertexLayout::Create(const CVertexComponent* pComponents, UPTR Count, IDirect3DVertexDeclaration9* pD3DDecl)

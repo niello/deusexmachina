@@ -9,7 +9,6 @@
 
 namespace DEM::RPG
 {
-FACTORY_CLASS_IMPL(DEM::RPG::CChoiceAction, 'CHOA', Flow::IFlowAction);
 
 static const CStrID sidSpeaker("Speaker");
 static const CStrID sidText("Text");
@@ -18,9 +17,9 @@ void CChoiceAction::CollectChoicesFromLink(CChoiceAction& Root, const Flow::CFlo
 {
 	const auto* pActionData = Root._pPlayer->GetAsset()->FindAction(Link.DestID);
 	if (!pActionData) return;
-	const auto* pLinkedRTTI = DEM::Core::CFactory::Instance().GetRTTI(pActionData->ClassName.CStr());
+	const auto* pLinkedRTTI = DEM::Core::CFactory::Instance().GetRTTI(pActionData->ClassName.ToStringView());
 
-	if (CPhraseAction::RTTI.IsBaseOf(pLinkedRTTI))
+	if (DEM::Core::RTTIOf<CPhraseAction>.IsBaseOf(pLinkedRTTI))
 	{
 		// Skip answers of invalid speakers
 		auto* pWorld = Session.FindFeature<Game::CGameWorld>();
@@ -49,12 +48,12 @@ void CChoiceAction::CollectChoicesFromLink(CChoiceAction& Root, const Flow::CFlo
 		Root._ChoiceLinks.push_back(&Link);
 		Root._ChoiceValidFlags.push_back(IsPhraseValid);
 	}
-	else if (CChoiceAction::RTTI.IsBaseOf(pLinkedRTTI))
+	else if (DEM::Core::RTTIOf<CChoiceAction>.IsBaseOf(pLinkedRTTI))
 	{
 		// Collect recursively. This is useful for grouping choices under the same condition.
 		CollectChoices(Root, *pActionData, Session, DebugMode, IsValid);
 	}
-	else if (Flow::CHubAction::RTTI.IsBaseOf(pLinkedRTTI))
+	else if (DEM::Core::RTTIOf<Flow::CHubAction>.IsBaseOf(pLinkedRTTI))
 	{
 		// Process hubs transparently as if we executed through them using their rules
 		if (DebugMode)

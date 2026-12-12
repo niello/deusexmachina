@@ -17,7 +17,7 @@ namespace Render
 
 class CTextureData: public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(Render::CTextureData, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 private:
 

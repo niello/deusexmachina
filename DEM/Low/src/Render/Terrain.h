@@ -18,7 +18,7 @@ class CLight;
 
 class CTerrain : public IRenderable
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Render::IRenderable);
 
 public:
 

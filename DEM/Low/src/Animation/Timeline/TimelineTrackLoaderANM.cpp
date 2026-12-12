@@ -10,7 +10,7 @@ namespace Resources
 
 const DEM::Core::CRTTI& CTimelineTrackLoaderANM::GetResultType() const
 {
-	return DEM::Anim::CTimelineTrack::RTTI;
+	return DEM::Core::RTTIOf<DEM::Anim::CTimelineTrack>;
 }
 //---------------------------------------------------------------------
 

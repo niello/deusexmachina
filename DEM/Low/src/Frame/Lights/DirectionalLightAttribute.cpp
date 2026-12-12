@@ -2,12 +2,10 @@
 #include <Render/AnalyticalLight.h>
 #include <Scene/SceneNode.h>
 #include <Math/AABB.h>
-#include <Core/Factory.h>
 #include <IO/BinaryReader.h>
 
 namespace Frame
 {
-FACTORY_CLASS_IMPL(Frame::CDirectionalLightAttribute, 'DLTA', Frame::CLightAttribute);
 
 bool CDirectionalLightAttribute::LoadDataBlocks(IO::CBinaryReader& DataReader, UPTR Count)
 {

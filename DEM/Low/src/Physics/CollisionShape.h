@@ -13,7 +13,7 @@ using PCollisionShape = Ptr<class CCollisionShape>;
 
 class CCollisionShape : public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(Physics::CCollisionShape, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 protected:
 

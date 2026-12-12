@@ -10,7 +10,7 @@ namespace Render
 
 class CTexture: public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(Render::CTexture, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 protected:
 

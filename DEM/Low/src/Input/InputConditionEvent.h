@@ -10,7 +10,7 @@ namespace Input
 
 class CInputConditionEvent: public DEM::Core::CRTTIBaseClass
 {
-	RTTI_CLASS_DECL(Input::CInputConditionEvent, DEM::Core::CRTTIBaseClass);
+	DEM_RTTI(DEM::Core::CRTTIBaseClass);
 
 public:
 

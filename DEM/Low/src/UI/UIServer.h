@@ -73,7 +73,7 @@ public:
 	Ptr<T> CreateWindow()
 	{
 		static_assert(std::is_base_of_v<CUIWindow, T>, "CUIServer::CreateWindow() can create only CUIWindow and subclasses");
-		auto Result = FindReusableWindow(&T::RTTI);
+		auto Result = FindReusableWindow(&DEM::Core::RTTIOf<T>);
 		return Ptr<T>(Result ? static_cast<T*>(Result.Get()) : n_new(T));
 	}
 
@@ -83,7 +83,7 @@ public:
 	template<typename T>
 	void DestroyReusableWindows()
 	{
-		WindowPool.erase(&T::RTTI);
+		WindowPool.erase(&DEM::Core::RTTIOf<T>);
 	}
 };
 

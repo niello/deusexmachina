@@ -22,7 +22,7 @@
 //     DEM_FIELD(Field2)
 // DEM_META_END
 //
-// App.ResourceManager().RegisterDefaultCreator("hrd", &CAsset::RTTI, n_new(Resources::CDataAssetLoaderHRD<CAsset>(App.ResourceManager())));
+// App.ResourceManager().RegisterDefaultCreator("hrd", &DEM::Core::RTTIOf<CAsset>, n_new(Resources::CDataAssetLoaderHRD<CAsset>(App.ResourceManager())));
 
 namespace Resources
 {
@@ -37,7 +37,7 @@ public:
 
 	explicit CDataAssetLoaderHRD(Resources::CResourceManager& ResourceManager) : CResourceLoader(ResourceManager) {}
 
-	virtual const DEM::Core::CRTTI& GetResultType() const override { return T::RTTI; }
+	virtual const DEM::Core::CRTTI& GetResultType() const override { return DEM::Core::RTTIOf<T>; }
 
 	virtual DEM::Core::PObject CreateResource(CStrID UID) override
 	{

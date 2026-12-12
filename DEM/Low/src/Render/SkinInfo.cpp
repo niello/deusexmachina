@@ -1,10 +1,8 @@
 #include "SkinInfo.h"
 #include <Math/SIMDMath.h>
-#include <Core/Factory.h>
 
 namespace Render
 {
-FACTORY_CLASS_IMPL(Render::CSkinInfo, 'SKIF', DEM::Core::CObject);
 
 CSkinInfo::~CSkinInfo()
 {

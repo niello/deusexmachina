@@ -9,11 +9,9 @@
 #include <Render/Texture.h>
 #include <Render/Sampler.h>
 #include <Render/SamplerDesc.h>
-#include <Core/Factory.h>
 
 namespace Render
 {
-FACTORY_CLASS_IMPL(Render::CTerrainRenderer, 'TRNR', Render::IRenderer);
 
 CTerrainRenderer::CTerrainRenderer() = default;
 CTerrainRenderer::~CTerrainRenderer() = default;

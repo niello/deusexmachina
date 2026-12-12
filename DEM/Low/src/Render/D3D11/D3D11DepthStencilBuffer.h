@@ -12,7 +12,7 @@ typedef Ptr<class CD3D11Texture> PD3D11Texture;
 
 class CD3D11DepthStencilBuffer: public CDepthStencilBuffer
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Render::CDepthStencilBuffer);
 
 protected:
 

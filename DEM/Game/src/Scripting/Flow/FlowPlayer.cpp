@@ -188,7 +188,7 @@ void CFlowPlayer::SetCurrentAction(Game::CGameSession& Session, U32 ID)
 
 	if (auto* pActionData = _Asset->FindAction(ID))
 	{
-		_CurrAction.reset(Core::CFactory::Instance().Create<IFlowAction>(pActionData->ClassName.CStr()));
+		_CurrAction.reset(Core::CFactory::Instance().Create<IFlowAction>(pActionData->ClassName.ToStringView()));
 		if (_CurrAction)
 		{
 			_CurrAction->_pPrototype = pActionData;

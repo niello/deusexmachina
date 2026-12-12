@@ -1,4 +1,5 @@
 #pragma once
+#include <StdDEM.h>
 #include <Core/RTTIBaseClass.h>
 #include <rtm/matrix4x4f.h>
 
@@ -26,7 +27,7 @@ public:
 
 class IRenderer: public DEM::Core::CRTTIBaseClass
 {
-	RTTI_CLASS_DECL(Render::IRenderer, DEM::Core::CRTTIBaseClass);
+	DEM_RTTI(DEM::Core::CRTTIBaseClass);
 
 public:
 

@@ -8,7 +8,7 @@ namespace Frame
 
 class CPointLightAttribute : public CLightAttribute
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Frame::CLightAttribute);
 
 public:
 

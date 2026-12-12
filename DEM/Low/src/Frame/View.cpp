@@ -23,6 +23,7 @@
 #include <System/OSWindow.h>
 #include <System/SystemEvents.h>
 #include <Core/Application.h>
+#include <Core/Factory.h>
 
 namespace Frame
 {
@@ -132,7 +133,7 @@ CView::CView(CGraphicsResourceManager& GraphicsMgr, CStrID RenderPathID, int Swa
 
 	for (const auto& RendererSettings : _RenderPath->_RendererSettings)
 	{
-		Render::PRenderer Renderer(static_cast<Render::IRenderer*>(RendererSettings.pRendererType->CreateInstance()));
+		Render::PRenderer Renderer(static_cast<Render::IRenderer*>(DEM::Core::CFactory::Instance().Create(*RendererSettings.pRendererType)));
 		if (!Renderer || !Renderer->Init(*RendererSettings.SettingsDesc, *GraphicsMgr.GetGPU())) continue;
 
 		for (const auto pRTTI : RendererSettings.RenderableTypes)

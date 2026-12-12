@@ -16,7 +16,7 @@ class CLight;
 
 class CModel : public IRenderable
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Render::IRenderable);
 
 public:
 

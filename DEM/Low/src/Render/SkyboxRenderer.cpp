@@ -3,11 +3,9 @@
 #include <Render/Skybox.h>
 #include <Render/Material.h>
 #include <Render/Effect.h>
-#include <Core/Factory.h>
 
 namespace Render
 {
-FACTORY_CLASS_IMPL(Render::CSkyboxRenderer, 'SBXR', Render::IRenderer);
 
 CSkyboxRenderer::CSkyboxRenderer() = default;
 //---------------------------------------------------------------------

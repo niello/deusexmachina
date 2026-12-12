@@ -8,7 +8,6 @@
 #include <Data/DataArray.h>
 #include <Data/StringUtils.h>
 #include <Core/CoreServer.h>
-#include <Core/Factory.h>
 
 #include <CEGUI/widgets/Editbox.h>
 #include <CEGUI/widgets/MultiColumnList.h>
@@ -22,7 +21,6 @@
 
 namespace Debug
 {
-FACTORY_CLASS_IMPL(Debug::CWatcherWindow, 'DWWW', UI::CUIWindow);
 
 CWatcherWindow::CWatcherWindow()
 {

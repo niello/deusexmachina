@@ -20,7 +20,7 @@ enum EUSMBufferType;
 
 class CD3D11ConstantBuffer: public CConstantBuffer
 {
-	RTTI_CLASS_DECL(Render::CD3D11ConstantBuffer, Render::CConstantBuffer);
+	DEM_RTTI(Render::CConstantBuffer);
 
 protected:
 

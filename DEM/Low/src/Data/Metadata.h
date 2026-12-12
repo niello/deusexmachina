@@ -1,5 +1,6 @@
 #pragma once
 #include <Data/Hash.h>
+#include <Data/TypeName.h>
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -65,17 +66,6 @@ namespace DEM::Meta
 using TMemberCode = uint16_t;
 constexpr TMemberCode NO_MEMBER_CODE = std::numeric_limits<TMemberCode>::max();
 constexpr size_t NO_MEMBER_INDEX = std::numeric_limits<size_t>::max();
-
-template<size_t N>
-struct CFixedString
-{
-	char Data[N] {};
-
-	constexpr CFixedString() = default;
-	constexpr CFixedString(const char (&Str)[N]) { std::copy_n(Str, N, Data); }
-
-	constexpr std::string_view View() const { return { Data, N - 1 }; }
-};
 
 // Declaration vocabulary available unqualified inside DEM_META_BEGIN/END
 inline namespace Decl
@@ -347,59 +337,11 @@ constexpr std::string_view CollectTypeName(const TElements&... Elements)
 	return Name;
 }
 
-template<typename T>
-constexpr std::string_view RawTypeName()
-{
-#if defined(_MSC_VER) && !defined(__clang__)
-	return __FUNCSIG__;
-#else
-	return __PRETTY_FUNCTION__;
-#endif
-}
-
-// Finds a type name inside a compiler-specific function signature by probing it with a known type
-template<typename T>
-constexpr std::string_view ExtractTypeName()
-{
-	constexpr std::string_view ProbeName = "double";
-	const std::string_view Probe = RawTypeName<double>();
-	const size_t Prefix = Probe.find(ProbeName);
-	const size_t Suffix = Probe.size() - Prefix - ProbeName.size();
-
-	const std::string_view Raw = RawTypeName<T>();
-	std::string_view Name = Raw.substr(Prefix, Raw.size() - Prefix - Suffix);
-	for (const std::string_view Keyword : { "class ", "struct ", "enum ", "union " })
-	{
-		if (Name.starts_with(Keyword))
-		{
-			Name.remove_prefix(Keyword.size());
-			break;
-		}
-	}
-	return Name;
-}
-
-template<typename T>
-consteval auto MakeTypeNameStorage()
-{
-	constexpr std::string_view Name = ExtractTypeName<T>();
-	CFixedString<Name.size() + 1> Storage;
-	std::copy(Name.begin(), Name.end(), Storage.Data);
-	return Storage;
-}
-
-template<typename T> inline constexpr auto TypeNameStorage = MakeTypeNameStorage<T>();
-
-constexpr bool IsPortableTypeName(std::string_view Name)
-{
-	return Name.find_first_of("<({`'") == std::string_view::npos;
-}
-
 template<typename T, bool UseAutoName>
 consteval std::string_view ResolveTypeName(std::string_view DeclaredName)
 {
 	if constexpr (UseAutoName)
-		return TypeNameStorage<T>.View();
+		return OwnOrAutoTypeName<T>();
 	else
 		return DeclaredName;
 }
@@ -767,8 +709,11 @@ struct CMetadata
 	static constexpr std::string_view Name = Detail::ResolveTypeName<T, Desc.Name.empty()>(Desc.Name);
 	static constexpr EMetaFlags       Flags = Desc.Flags;
 
-	static_assert(!Desc.Name.empty() || Detail::IsPortableTypeName(Name), "Automatic type name differs between compilers for templates, local and anonymous namespace types, add DEM_META_NAME");
-
+	// A polymorphic object may need its name at runtime where its description is not visible, only its class
+	static constexpr bool HasDeclaredName = IsDescribed<T> && !Desc.Name.empty();
+	static_assert(!HasDeclaredName || !HasOwnTypeName<T>, "Type is named inside the class with DEM_TYPE_NAME, remove DEM_META_NAME");
+	static_assert(!HasDeclaredName || !std::is_polymorphic_v<T>, "Polymorphic classes are named inside the class with DEM_TYPE_NAME instead of DEM_META_NAME");
+	static_assert(!Desc.Name.empty() || HasOwnTypeName<T> || Detail::IsPortableTypeName(Name), "Automatic type name differs between compilers for templates, local and anonymous namespace types, add DEM_META_NAME");
 	static_assert(Detail::ReportMemberError<T, Detail::FindMemberError(Desc.Members)>());
 	static_assert(Detail::ReportMethodError<T, Detail::FindMethodNameCollision(Desc.Methods)>());
 

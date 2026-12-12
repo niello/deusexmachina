@@ -1,6 +1,5 @@
 #include "UIWindow.h"
 
-#include <Core/Factory.h>
 #include <UI/UIContext.h>
 #include <CEGUI/WindowManager.h>
 #include <CEGUI/CoordConverter.h>
@@ -9,7 +8,6 @@
 
 namespace UI
 {
-FACTORY_CLASS_IMPL(UI::CUIWindow, 'UIWN', DEM::Core::CObject);
 
 CUIWindow::~CUIWindow()
 {

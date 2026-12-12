@@ -5,11 +5,9 @@
 #include <Resources/Resource.h>
 #include <Resources/ResourceManager.h>
 #include <IO/BinaryReader.h>
-#include <Core/Factory.h>
 
 namespace Frame
 {
-FACTORY_CLASS_IMPL(Frame::CSkinAttribute, 'SKIN', Scene::CNodeAttribute);
 
 CSkinAttribute::~CSkinAttribute() = default;
 //---------------------------------------------------------------------

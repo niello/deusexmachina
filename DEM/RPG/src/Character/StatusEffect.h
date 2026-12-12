@@ -55,7 +55,7 @@ DEM_META_END
 
 class CStatusEffectData : public Core::CObject
 {
-	RTTI_CLASS_DECL(DEM::RPG::CStatusEffectData, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 public:
 

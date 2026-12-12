@@ -22,7 +22,7 @@ class Navigate;
 
 class CTraversalAction : public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(CTraversalAction, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 public:
 

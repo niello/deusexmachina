@@ -5,11 +5,9 @@
 #include <AI/AIStateComponent.h>
 #include <AI/CommandStackComponent.h>
 #include <Scene/SceneComponent.h>
-#include <Core/Factory.h>
 
 namespace DEM::AI
 {
-FACTORY_CLASS_IMPL(DEM::AI::CBehaviourTreeTurn, 'BTTR', CBehaviourTreeNodeBase);
 
 void CBehaviourTreeTurn::Init(const Data::CParams* pParams)
 {

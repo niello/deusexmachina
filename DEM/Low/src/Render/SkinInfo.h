@@ -17,7 +17,7 @@ struct CBoneInfo
 
 class CSkinInfo: public DEM::Core::CObject
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(DEM::Core::CObject);
 
 public:
 

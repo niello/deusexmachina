@@ -21,13 +21,12 @@ struct CNavControllerComponent
 
 	void SetActionID(const std::string& ActionID)
 	{
-		Action = DEM::Core::CFactory::Instance().Create<DEM::AI::CTraversalAction>(ActionID.c_str());
+		Action = DEM::Core::CFactory::Instance().Create<DEM::AI::CTraversalAction>(ActionID);
 	}
 
-	const std::string& GetActionID() const
+	std::string GetActionID() const
 	{
-		static const std::string EmptyString;
-		return Action ? Action->GetClassName() : EmptyString;
+		return Action ? std::string(Action->GetClassName()) : std::string{};
 	}
 };
 

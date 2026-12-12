@@ -16,7 +16,7 @@ class CGameSession;
 
 class CFormationManager : public DEM::Core::CRTTIBaseClass
 {
-	RTTI_CLASS_DECL(CFormationManager, DEM::Core::CRTTIBaseClass);
+	DEM_RTTI(DEM::Core::CRTTIBaseClass);
 
 protected:
 

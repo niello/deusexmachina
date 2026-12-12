@@ -28,7 +28,7 @@ using CCommand = std::function<bool(CGameSession& Session, const Data::CParams* 
 
 class CLogicRegistry final : public DEM::Core::CRTTIBaseClass
 {
-	RTTI_CLASS_DECL(CLogicRegistry, DEM::Core::CRTTIBaseClass);
+	DEM_RTTI(DEM::Core::CRTTIBaseClass);
 
 protected:
 

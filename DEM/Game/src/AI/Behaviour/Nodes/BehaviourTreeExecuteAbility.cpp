@@ -7,11 +7,9 @@
 #include <Game/Objects/SmartObject.h>
 #include <Game/Objects/SmartObjectComponent.h>
 #include <AI/AIStateComponent.h>
-#include <Core/Factory.h>
 
 namespace DEM::AI
 {
-FACTORY_CLASS_IMPL(DEM::AI::CBehaviourTreeExecuteAbility, 'BTEA', CBehaviourTreeNodeBase);
 
 void CBehaviourTreeExecuteAbility::Init(const Data::CParams* pParams)
 {

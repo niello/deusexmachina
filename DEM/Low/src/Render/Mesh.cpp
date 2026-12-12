@@ -1,10 +1,8 @@
 #include "Mesh.h"
 #include <Render/MeshData.h>
-#include <Core/Factory.h>
 
 namespace Render
 {
-FACTORY_CLASS_IMPL(Render::CMesh, 'MESH', DEM::Core::CObject);
 
 CMesh::CMesh() = default;
 

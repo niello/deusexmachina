@@ -10,7 +10,7 @@ namespace Frame
 
 class CRenderPhaseGUI: public CRenderPhase
 {
-	FACTORY_CLASS_DECL;
+	DEM_RTTI(Frame::CRenderPhase);
 
 private:
 

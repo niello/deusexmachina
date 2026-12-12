@@ -1,5 +1,6 @@
 #include "Utils.h"
 #include <Logging.h>
+#include <MurmurHash3.h>
 #include <array>
 
 static constexpr std::array<uint32_t, 256> BuildCRCTable()
@@ -50,6 +51,15 @@ uint32_t CalcCRC(const uint8_t* pData, size_t Size)
 		Checksum = (Checksum << 8) ^ CRCTable[Top];
 	}
 	return Checksum;
+}
+//---------------------------------------------------------------------
+
+int ClassNameHash(std::string_view ClassName)
+{
+	uint32_t Result = 0;
+	if (!ClassName.empty())
+		MurmurHash3_x86_32(ClassName.data(), static_cast<int>(ClassName.size()), 0xB0F57EE3, &Result);
+	return static_cast<int>(Result);
 }
 //---------------------------------------------------------------------
 

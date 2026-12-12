@@ -4,11 +4,9 @@
 #include <Scene/SceneNode.h>
 #include <IO/BinaryReader.h>
 #include <Math/CameraMath.h>
-#include <Core/Factory.h>
 
 namespace Frame
 {
-FACTORY_CLASS_IMPL(Frame::CIBLAmbientLightAttribute, 'NAAL', Frame::CLightAttribute);
 
 bool CIBLAmbientLightAttribute::LoadDataBlocks(IO::CBinaryReader& DataReader, UPTR Count)
 {

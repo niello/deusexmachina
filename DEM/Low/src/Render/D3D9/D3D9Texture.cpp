@@ -3,7 +3,6 @@
 #include <Render/D3D9/D3D9DriverFactory.h>
 #include <Render/TextureData.h>
 #include <Render/ImageUtils.h>
-#include <Core/Factory.h>
 #include "DEMD3D9.h"
 #if DEM_RENDER_DEBUG
 #include <D3Dcommon.h> // WKPDID_D3DDebugObjectName
@@ -11,7 +10,6 @@
 
 namespace Render
 {
-FACTORY_CLASS_IMPL(Render::CD3D9Texture, 'TEX9', Render::CTexture);
 
 bool CD3D9Texture::Create(PTextureData Data, UINT Usage, D3DPOOL Pool, IDirect3DBaseTexture9* pTexture, bool HoldRAMCopy)
 {

@@ -14,7 +14,7 @@ typedef Ptr<class CApplicationState> PApplicationState;
 
 class CApplicationState : public DEM::Core::CObject
 {
-	RTTI_CLASS_DECL(DEM::Core::CApplicationState, DEM::Core::CObject);
+	DEM_RTTI(DEM::Core::CObject);
 
 protected:
 

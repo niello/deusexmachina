@@ -9,7 +9,7 @@ namespace Resources
 
 const DEM::Core::CRTTI& CCDLODDataLoader::GetResultType() const
 {
-	return Render::CCDLODData::RTTI;
+	return DEM::Core::RTTIOf<Render::CCDLODData>;
 }
 //---------------------------------------------------------------------
 

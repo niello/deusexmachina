@@ -2,7 +2,6 @@
 
 #include <Events/EventServer.h>
 #include <Data/Params.h>
-#include <Core/Factory.h>
 
 #include <CEGUI/widgets/ListboxTextItem.h>
 #include <CEGUI/widgets/Editbox.h>
@@ -14,7 +13,6 @@
 
 namespace Debug
 {
-FACTORY_CLASS_IMPL(Debug::CLuaConsole, 'DLUA', DEM::Core::CObject); //UI::CUIWindow);
 
 CLuaConsole::CLuaConsole()
 	: CmdHistoryCursor(0)
