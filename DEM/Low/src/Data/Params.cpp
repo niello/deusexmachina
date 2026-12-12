@@ -2,14 +2,13 @@
 
 namespace Data
 {
-DEFINE_TYPE(PParams, PParams())
 
 void CParams::FromDataDict(const std::map<CStrID, Data::CData>& Dict)
 {
 	Params.clear();
 	Params.reserve(Dict.size());
 	for (const auto& [Key, Value] : Dict)
-		Params.push_back(CParam(Key, Value));
+		Params.emplace_back(Key, Value);
 }
 //---------------------------------------------------------------------
 

@@ -9,29 +9,21 @@
 #include <Scripting/LuaEventHandler.h>
 #include <Events/Signal.h>
 #include <Math/Vector3.h>
-#include <Data/DataArray.h>
+#include <Data/DataVisit.h>
 
 namespace DEM::Scripting
 {
 
 static sol::object MakeObjectFromData(sol::state_view& s, const Data::CData& Data)
 {
-	if (auto* pVal = Data.As<bool>())
-		return sol::make_object(s, *pVal);
-	if (auto* pVal = Data.As<int>())
-		return sol::make_object(s, *pVal);
-	if (auto* pVal = Data.As<float>())
-		return sol::make_object(s, *pVal);
-	if (auto* pVal = Data.As<std::string>())
-		return sol::make_object(s, *pVal);
-	if (auto* pVal = Data.As<CStrID>())
-		return sol::make_object(s, *pVal);
-	if (auto* pVal = Data.As<Data::PParams>())
-		return sol::make_object(s, pVal->Get());
-	if (auto* pVal = Data.As<Data::PDataArray>())
-		return sol::make_object(s, pVal->Get());
-
-	return sol::object();
+	return Data::Visit(Data, [&s](const auto& Value)
+	{
+		using T = std::remove_cvref_t<decltype(Value)>;
+		if constexpr (std::is_same_v<T, Data::CVoid>) return sol::object();
+		else if constexpr (std::is_same_v<T, Data::PParams> || std::is_same_v<T, Data::PDataArray>) return sol::make_object(s, Value.Get());
+		else if constexpr (std::is_same_v<T, vector4>) return sol::make_object(s, static_cast<rtm::vector4f>(Value));
+		else return sol::make_object(s, Value);
+	});
 }
 //---------------------------------------------------------------------
 

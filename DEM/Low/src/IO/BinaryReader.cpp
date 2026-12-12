@@ -1,8 +1,6 @@
 #include "BinaryReader.h"
 
-#include <Data/DataArray.h>
-#include <Data/Buffer.h>
-#include <Math/Matrix44.h>
+#include <Data/DataVisit.h>
 
 namespace IO
 {
@@ -83,49 +81,56 @@ bool CBinaryReader::ReadParam(Data::CParam& OutValue)
 
 bool CBinaryReader::ReadData(Data::CData& OutValue)
 {
-	char Type;
-	if (!Read(Type)) FAIL;
+	U8 Code;
+	if (!Read(Code)) FAIL;
 
-	if (Type == INVALID_TYPE_ID) OutValue.Clear();
-	else if (Type == DATA_TYPE_ID(bool)) OutValue = Read<bool>();
-	else if (Type == DATA_TYPE_ID(int)) OutValue = Read<int>();
-	else if (Type == DATA_TYPE_ID(float)) OutValue = Read<float>();
-	else if (Type == DATA_TYPE_ID(std::string)) OutValue = Read<std::string>();
-	else if (Type == DATA_TYPE_ID(CStrID)) OutValue = Read<CStrID>();
-	else if (Type == DATA_TYPE_ID(vector3)) OutValue = Read<vector3>();
-	else if (Type == DATA_TYPE_ID(vector4)) OutValue = Read<vector4>();
-	else if (Type == DATA_TYPE_ID(matrix44)) OutValue = Read<matrix44>();
-	else if (Type == DATA_TYPE_ID(Data::PParams))
+	if (Code == Data::VoidValueCode)
 	{
-		Data::PParams P = n_new(Data::CParams);
-		if (!ReadParams(*P)) FAIL;
-		OutValue = std::move(P);
+		OutValue.Clear();
+		OK;
 	}
-	else if (Type == DATA_TYPE_ID(Data::PDataArray))
-	{
-		Data::PDataArray A = n_new(Data::CDataArray);
 
-		short Count;
-		if (!Read(Count)) FAIL;
-		if (Count > 0)
+	return Data::VisitTypeByCode(Code, [this, &OutValue](auto Type)
+	{
+		using T = typename decltype(Type)::type;
+		if constexpr (std::is_same_v<T, Data::CVoid>) return false;
+		else if constexpr (std::is_same_v<T, Data::PParams>)
 		{
-			A->resize(Count);
-			for (int i = 0; i < Count; ++i)
-				if (!ReadData(A->at(i))) FAIL;
+			Data::PParams P = n_new(Data::CParams);
+			if (!ReadParams(*P)) FAIL;
+			OutValue = std::move(P);
+			OK;
 		}
+		else if constexpr (std::is_same_v<T, Data::PDataArray>)
+		{
+			Data::PDataArray A = n_new(Data::CDataArray);
 
-		OutValue = std::move(A);
-	}
-	else if (Type == DATA_TYPE_ID(Data::CBufferMalloc))
-	{
-		const auto Size = Read<int>();
-		Data::CBufferMalloc Buffer(Size);
-		Stream.Read(Buffer.GetPtr(), Size);
-		OutValue = std::move(Buffer);
-	}
-	else FAIL;
+			short Count;
+			if (!Read(Count)) FAIL;
+			if (Count > 0)
+			{
+				A->resize(Count);
+				for (int i = 0; i < Count; ++i)
+					if (!ReadData(A->at(i))) FAIL;
+			}
 
-	OK;
+			OutValue = std::move(A);
+			OK;
+		}
+		else if constexpr (std::is_same_v<T, Data::CBufferMalloc>)
+		{
+			const auto Size = Read<int>();
+			Data::CBufferMalloc Buffer(Size);
+			Stream.Read(Buffer.GetPtr(), Size);
+			OutValue = std::move(Buffer);
+			OK;
+		}
+		else
+		{
+			OutValue = Read<T>();
+			OK;
+		}
+	});
 }
 //---------------------------------------------------------------------
 

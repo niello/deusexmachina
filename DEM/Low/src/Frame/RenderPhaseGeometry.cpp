@@ -88,16 +88,16 @@ bool CRenderPhaseGeometry::Init(CRenderPath& Owner, CGraphicsResourceManager& Gf
 	if (!CRenderPhase::Init(Owner, GfxMgr, PhaseName, Desc)) FAIL;
 
 	const Data::CData& RTValue = Desc.Get(CStrID("RenderTarget")).GetRawValue();
-	if (RTValue.IsNull()) _RenderTargetIDs.SetSize(0);
+	if (RTValue.IsVoid() || RTValue == CStrID::Empty) _RenderTargetIDs.SetSize(0);
 	else if (RTValue.IsA<Data::PDataArray>())
 	{
 		Data::PDataArray RTArray = RTValue.GetValue<Data::PDataArray>();
 		_RenderTargetIDs.SetSize(RTArray->size());
 		for (UPTR i = 0; i < RTArray->size(); ++i)
 		{
-			const Data::CData& RTElm = RTArray->Get<int>(i);
-			if (RTElm.IsNull()) _RenderTargetIDs[i] = CStrID::Empty;
-			else if (RTElm.IsA<int>()) _RenderTargetIDs[i] = RTArray->Get<CStrID>(i);
+			const Data::CData& RTElm = RTArray->Get(i);
+			if (RTElm.IsVoid()) _RenderTargetIDs[i] = CStrID::Empty;
+			else if (const CStrID* pID = RTElm.As<CStrID>()) _RenderTargetIDs[i] = *pID;
 			else FAIL;
 		}
 	}
@@ -109,7 +109,7 @@ bool CRenderPhaseGeometry::Init(CRenderPath& Owner, CGraphicsResourceManager& Gf
 	else FAIL;
 
 	const Data::CData& DSValue = Desc.Get(CStrID("DepthStencilBuffer")).GetRawValue();
-	if (DSValue.IsNull()) _DepthStencilID = CStrID::Empty;
+	if (DSValue.IsVoid()) _DepthStencilID = CStrID::Empty;
 	else if (DSValue.IsA<CStrID>())
 	{
 		_DepthStencilID = DSValue.GetValue<CStrID>();
@@ -144,7 +144,7 @@ bool CRenderPhaseGeometry::Init(CRenderPath& Owner, CGraphicsResourceManager& Gf
 			else if (Key == "Other") EffectType = Render::EffectType_Other;
 			else FAIL;
 
-			EffectOverrides.emplace(EffectType, Prm.GetRawValue().IsNull() ? CStrID::Empty : Prm.GetValue<CStrID>());
+			EffectOverrides.emplace(EffectType, Prm.GetRawValue().IsVoid() ? CStrID::Empty : Prm.GetValue<CStrID>());
 		}
 
 		// _ShaderTechCacheIndex 0 is used for original effects, 1 and above are for overrides

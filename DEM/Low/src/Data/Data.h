@@ -1,289 +1,205 @@
 #pragma once
-#include <Data/Type.h>
-#include <StdDEM.h>
+#include <Data/Metadata.h>
+#include <System/System.h>
+#include <cstring>
 
-// Variant data type with compile-time extendable type list
-
-namespace Data
-{
-class CStringID;
-}
-
-using CStrID = Data::CStringID;
-
-// Std types
-//DECLARE_TYPE(void) //!!!can use struct CVoid {};
-DECLARE_TYPE(bool, 1)
-DECLARE_TYPE(int, 2)
-DECLARE_TYPE(float, 3)
-DECLARE_TYPE(std::string, 4)
-DECLARE_TYPE(CStrID, 5)
-DECLARE_TYPE(PVOID, 6)
+// Variant data type on Meta::CTypeInfo: holds any copyable and comparable type, nothing is declared or registered
 
 namespace Data
 {
+class CData;
 
-#ifdef _DEBUG
-	class CDataArray;
-	class CParams;
-	class IBuffer;
-#endif
+template<typename T>
+concept CDataValue = !std::is_same_v<T, CData> && DEM::Meta::CanCopyConstruct<T> && DEM::Meta::CanCopyAssign<T> && DEM::Meta::CanCompareEqual<T>;
 
 class CData
 {
-protected:
+private:
 
-	const CType*	Type = nullptr;
-
-#ifdef _DEBUG
-	union
+	union CStorage
 	{
-		void*							Value = nullptr;
-		bool							As_bool;
-		int								As_int;
-		float							As_float;
-		std::string*					As_String;
-		const char*						As_CStrID;
-		const CDataArray*				As_CDataArray;
-		const CParams*					As_CParams;
-		const IBuffer*				    As_PBuffer;
-		struct { float x, y, z; }*		As_vector3;
-		struct { float x, y, z, w; }*	As_vector4;
-		struct { float m[4][4]; }*		As_matrix44;
+		void*     pHeap;
+		std::byte Inline[sizeof(void*)];
 	};
-#else
-	void*			Value = nullptr;
-#endif
+
+	const DEM::Meta::CTypeInfo* _pType = nullptr;
+	CStorage                    _Value{};
+
+	// Moves copy the bytes of CData, so only values that survive it are stored inside
+	template<typename T>
+	static constexpr bool IsInline = sizeof(T) <= sizeof(void*) && DEM::Meta::IsTriviallyRelocatable<T>;
+
+	static bool IsInlineType(const DEM::Meta::CTypeInfo& Type) { return Type.Size <= sizeof(void*) && Type.IsTriviallyRelocatable; }
+
+	static void* Allocate(size_t Size, size_t Alignment)
+	{
+		return (Alignment > __STDCPP_DEFAULT_NEW_ALIGNMENT__) ? ::operator new(Size, std::align_val_t{ Alignment }) : ::operator new(Size);
+	}
+
+	static void Free(void* pObj, size_t Alignment)
+	{
+		if (Alignment > __STDCPP_DEFAULT_NEW_ALIGNMENT__) ::operator delete(pObj, std::align_val_t{ Alignment });
+		else ::operator delete(pObj);
+	}
+
+	void* GetObjectPtr() const { return IsInlineType(*_pType) ? const_cast<std::byte*>(_Value.Inline) : _Value.pHeap; }
+
+	template<typename T>
+	T* GetTypedPtr() const
+	{
+		if constexpr (IsInline<T>) return std::launder(reinterpret_cast<T*>(const_cast<std::byte*>(_Value.Inline)));
+		else return static_cast<T*>(_Value.pHeap);
+	}
+
+	template<typename T, typename... TArgs>
+	T& Construct(TArgs&&... Args)
+	{
+		T* pObj;
+		if constexpr (IsInline<T>)
+			pObj = new (_Value.Inline) T(std::forward<TArgs>(Args)...);
+		else
+		{
+			_Value.pHeap = Allocate(sizeof(T), alignof(T));
+			pObj = new (_Value.pHeap) T(std::forward<TArgs>(Args)...);
+		}
+		_pType = &DEM::Meta::TypeInfo<T>;
+		return *pObj;
+	}
+
+	void ConstructFrom(const CData& Src)
+	{
+		_pType = Src._pType;
+		if (!_pType) return;
+
+		if (IsInlineType(*_pType))
+		{
+			if (_pType->IsTriviallyCopyable) _Value = Src._Value;
+			else _pType->CopyConstruct(_Value.Inline, Src._Value.Inline);
+		}
+		else
+		{
+			_Value.pHeap = Allocate(_pType->Size, _pType->Alignment);
+			if (_pType->IsTriviallyCopyable) std::memcpy(_Value.pHeap, Src._Value.pHeap, _pType->Size);
+			else _pType->CopyConstruct(_Value.pHeap, Src._Value.pHeap);
+		}
+	}
+
+	DEM_NO_INLINE void DestroyValue()
+	{
+		const bool Inline = IsInlineType(*_pType);
+		if (_pType->Destruct) _pType->Destruct(Inline ? _Value.Inline : _Value.pHeap);
+		if (!Inline) Free(_Value.pHeap, _pType->Alignment);
+	}
+
+	// Moved-from values are void and must not cost a call. Without both macros the compiler inlines DestroyValue
+	// here and calls Destroy instead.
+	DEM_FORCE_INLINE void Destroy() { if (_pType) DestroyValue(); }
 
 public:
 
 	CData() = default;
-	CData(const CData& Src) { SetTypeValue(Src); }
-	CData(CData&& Src) noexcept;
-	template<class T> CData(const T& Val) { Type = DATA_TYPE(T); DATA_TYPE_NV(T)::NewT(&Value, &Val); }
-	explicit CData(const CType* type) : Type(type) { if (Type) Type->New(&Value); }
-	~CData() { if (Type) Type->Delete(&Value); }
+	CData(const CData& Src) { ConstructFrom(Src); }
+	CData(CData&& Src) noexcept : _pType(Src._pType), _Value(Src._Value) { Src._pType = nullptr; }
 
-	template<class T> T&		New();
-	inline void					Clear();
+	template<typename T> requires CDataValue<std::remove_cvref_t<T>>
+	CData(T&& Value) { Construct<std::remove_cvref_t<T>>(std::forward<T>(Value)); }
 
-	const CType*				GetType() const { return Type; }
-	int							GetTypeID() const { return Type ? Type->GetID() : INVALID_TYPE_ID; }
-	bool						IsA(const CType* Sample) const { return Type == Sample; }
-	template<class T> bool		IsA() const { return Type == CType::GetType<T>(); }
-	bool						IsValid() const { return Type != nullptr; }
-	bool						IsVoid() const { return !Type /*|| Type->GetID() == INVALID_TYPE_ID*/; }
-	bool						IsNull() const { return IsVoid() || (!Value && Type != DATA_TYPE(bool) && Type != DATA_TYPE(int) && Type != DATA_TYPE(float)); }
+	~CData() { Destroy(); }
 
-	// Overwrites type
-	void						SetType(const CType* SrcType);
-	template<class T> void		SetTypeValue(const T& Src);		
-	void						SetTypeValue(const CData& Src) { SetTypeValue(Src.Type, &Src.Value); }
-	void						SetTypeValue(const CType* SrcType, void* const* pSrcObj);
-	
-	// Keeps type, uses conversion
-	template<class T> void		SetValue(const T& Src);			
-	void						SetValue(const CData& Src);
-	
-	template<class T> const T*	As() const { return (Type == CType::GetType<T>()) ? GetValuePtr<T>() : nullptr; }
-	template<class T> bool		GetValue(T& Dest) const;
-	template<class T> T&		GetValue();
-	template<class T> const T&	GetValue() const;
-	template<class T> T*		GetValuePtr();
-	template<class T> const T*	GetValuePtr() const;
-	void* const*				GetValueObjectPtr() const { return &Value; }
+	CData& operator =(const CData& Src)
+	{
+		if (this == &Src) return *this;
 
-	template<typename F>
-	decltype(auto) Visit(F Visitor) const;
+		if (_pType && _pType == Src._pType)
+		{
+			if (_pType->IsTriviallyCopyable)
+			{
+				if (IsInlineType(*_pType)) _Value = Src._Value;
+				else std::memcpy(_Value.pHeap, Src._Value.pHeap, _pType->Size);
+			}
+			else _pType->CopyAssign(GetObjectPtr(), Src.GetObjectPtr());
+		}
+		else
+		{
+			// Src may live inside the current value, so copy it before destroying that
+			CData New(Src);
+			Destroy();
+			_pType = New._pType;
+			_Value = New._Value;
+			New._pType = nullptr;
+		}
+		return *this;
+	}
 
-	std::string					ToString() const { return Type ? Type->ToString(Value) : std::string{}; }
+	CData& operator =(CData&& Src) noexcept
+	{
+		// Src may live inside the current value, so take it before destroying that. Also handles self-move.
+		const DEM::Meta::CTypeInfo* pType = Src._pType;
+		const CStorage Value = Src._Value;
+		Src._pType = nullptr;
+		Destroy();
+		_pType = pType;
+		_Value = Value;
+		return *this;
+	}
 
-	CData&                      operator =(const CData& Src) { SetTypeValue(Src); return *this; }
-	CData&                      operator =(CData&& Src) noexcept;
-	template<class T> CData&	operator =(const T& Src) { SetTypeValue(Src); return *this; }
-	template<class T> CData&	operator =(T& Src) { SetTypeValue(Src); return *this; }
-	template<class T> CData&	operator =(T&& Src);
+	template<typename T> requires CDataValue<std::remove_cvref_t<T>>
+	CData& operator =(T&& Value)
+	{
+		using TValue = std::remove_cvref_t<T>;
+		if (IsA<TValue>()) *GetTypedPtr<TValue>() = std::forward<T>(Value);
+		else Emplace<TValue>(std::forward<T>(Value));
+		return *this;
+	}
 
-	bool						operator ==(const CData& Other) const;
-	template<class T> bool		operator ==(const T& Other) const;
+	template<CDataValue T, typename... TArgs>
+	T& Emplace(TArgs&&... Args)
+	{
+		// Args may refer into the current value, so construct before destroying it
+		if constexpr (IsInline<T>)
+		{
+			union CNew { T Obj; ~CNew() {} } New{ T(std::forward<TArgs>(Args)...) };
+			Destroy();
+			std::memcpy(_Value.Inline, &New.Obj, sizeof(T));
+		}
+		else
+		{
+			void* pObj = Allocate(sizeof(T), alignof(T));
+			new (pObj) T(std::forward<TArgs>(Args)...);
+			Destroy();
+			_Value.pHeap = pObj;
+		}
+		_pType = &DEM::Meta::TypeInfo<T>;
+		return *GetTypedPtr<T>();
+	}
 
-	template<class T> requires CTypeID<T>::IsDeclared operator T&() { return GetValue<T>(); }
-	template<class T> requires CTypeID<T>::IsDeclared operator const T&() { return GetValue<T>(); }
-	template<class T> requires CTypeID<T>::IsDeclared operator const T&() const { return GetValue<T>(); }
-	template<class T> requires CTypeID<T>::IsDeclared operator T*() { return GetValuePtr<T>(); }
-	template<class T> requires CTypeID<T>::IsDeclared operator const T*() { return GetValuePtr<T>(); }
-	template<class T> requires CTypeID<T>::IsDeclared operator const T*() const { return GetValuePtr<T>(); }
+	void Clear() { Destroy(); _pType = nullptr; }
+
+	const DEM::Meta::CTypeInfo* GetType() const { return _pType; }
+	bool                        IsVoid() const { return !_pType; }
+	template<typename T> bool   IsA() const { return _pType == &DEM::Meta::TypeInfo<T>; }
+
+	template<typename T> T&       GetValue() { n_assert_dbg(IsA<T>()); return *GetTypedPtr<T>(); }
+	template<typename T> const T& GetValue() const { n_assert_dbg(IsA<T>()); return *GetTypedPtr<T>(); }
+	template<typename T> T*       As() { return IsA<T>() ? GetTypedPtr<T>() : nullptr; }
+	template<typename T> const T* As() const { return IsA<T>() ? GetTypedPtr<T>() : nullptr; }
+
+	bool operator ==(const CData& Other) const
+	{
+		if (_pType != Other._pType) return false;
+		return !_pType || _pType->Equals(GetObjectPtr(), Other.GetObjectPtr());
+	}
+
+	template<CDataValue T>
+	bool operator ==(const T& Other) const { return IsA<T>() && *GetTypedPtr<T>() == Other; }
 
 	//!!!save, load!
 };
-//---------------------------------------------------------------------
 
-inline CData::CData(CData&& Src) noexcept
-	: Type(Src.Type)
-	, Value(Src.Value)
-
-{
-	Src.Type = nullptr;
-	Src.Value = nullptr;
-}
-//---------------------------------------------------------------------
-
-template<class T> inline T& CData::New()
-{
-	if (Type) Type->Delete(&Value);
-	Type = DATA_TYPE(T);
-	DATA_TYPE_NV(T)::New(&Value);
-	return GetValue<T>();
-}
-//---------------------------------------------------------------------
-
-inline void CData::Clear()
-{
-	if (Type)
-	{
-		Type->Delete(&Value);
-		Type = nullptr;
-	}
-}
-//---------------------------------------------------------------------
-
-template<class T> void CData::SetTypeValue(const T& Src)
-{
-	if (Type)
-		if (Type == DATA_TYPE(T))
-		{
-			DATA_TYPE_NV(T)::CopyT(&Value, &Src);
-			return;
-		}
-		else Type->Delete(&Value);
-
-	Type = DATA_TYPE(T);
-	DATA_TYPE_NV(T)::NewT(&Value, &Src);
-}
-//---------------------------------------------------------------------
-
-template<class T> void CData::SetValue(const T& Src)
-{
-	if (Type)
-	{
-		n_assert(Type == DATA_TYPE(T)); //!!!need conversion!
-		DATA_TYPE_NV(T)::CopyT(&Value, &Src);
-	}
-	else SetTypeValue(Src);
-}
-//---------------------------------------------------------------------
-
-template<class T> inline bool CData::GetValue(T& Dest) const
-{
-	if (!IsVoid() && Type == DATA_TYPE(T)) // no conversions now
-	{
-		Dest = *(const T*)DATA_TYPE_NV(T)::GetPtr(&Value);
-		return true;
-	}
-
-	//!!!return converted if !void!
-	return false;
-}
-//---------------------------------------------------------------------
-
-template<class T> inline T& CData::GetValue()
-{
-	n_assert(!IsVoid() && Type == DATA_TYPE(T)); // no conversions now
-	return *(T*)DATA_TYPE_NV(T)::GetPtr(&Value);
-}
-//---------------------------------------------------------------------
-
-template<class T> inline const T& CData::GetValue() const
-{
-	n_assert(!IsVoid() && Type == DATA_TYPE(T)); // no conversions now
-	return *(const T*)DATA_TYPE_NV(T)::GetPtr(&Value);
-}
-//---------------------------------------------------------------------
-
-template<class T> inline T* CData::GetValuePtr()
-{
-	n_assert(Type == DATA_TYPE(T)); // no conversions now
-	return (IsNull()) ? nullptr : (T*)DATA_TYPE_NV(T)::GetPtr(&Value);
-}
-//---------------------------------------------------------------------
-
-template<class T> inline const T* CData::GetValuePtr() const
-{
-	n_assert(Type == DATA_TYPE(T)); // no conversions now
-	return (IsNull()) ? nullptr : (const T*)DATA_TYPE_NV(T)::GetPtr(&Value);
-}
-//---------------------------------------------------------------------
-
-inline bool CData::operator ==(const CData& Other) const
-{
-	//!!!compare by comparator & return IsEqual!
-	if (Type != Other.Type)	return false;
-	return (IsVoid() || Type->IsEqual(&Value, &Other.Value));
-}
-//---------------------------------------------------------------------
-
-template<class T> inline bool CData::operator ==(const T& Other) const
-{
-	//!!!compare by comparator & return IsEqual!
-	if (Type != DATA_TYPE(T)) return false;
-	return (IsVoid() || Type->IsEqualT(&Value, &Other));
-}
-//---------------------------------------------------------------------
-
-template<class T> inline CData& CData::operator =(T&& Src)
-{
-	if (Type)
-	{
-		if (Type == DATA_TYPE(T))
-		{
-			DATA_TYPE_NV(T)::MoveT(&Value, std::move(Src));
-			return *this;
-		}
-		else Type->Delete(&Value);
-	}
-
-	Type = DATA_TYPE(T);
-	DATA_TYPE_NV(T)::NewMoveT(&Value, std::move(Src));
-
-	return *this;
-}
-//---------------------------------------------------------------------
-
-//template<> inline CData& CData::operator =(const CData& Src)
-//{
-//	SetTypeValue(Src);
-//	return *this;
-//}
-////---------------------------------------------------------------------
-
-template<> inline CData& CData::operator =(CData& Src)
-{
-	SetTypeValue(Src);
-	return *this;
-}
-//---------------------------------------------------------------------
-
-inline CData& CData::operator =(CData&& Src) noexcept
-{
-	Clear();
-	Type = Src.Type;
-	Value = Src.Value;
-	Src.Type = nullptr;
-	Src.Value = nullptr;
-	return *this;
-}
-//---------------------------------------------------------------------
-
-};
-
-namespace Data
-{
-
-inline std::string ToString(const CData& Value)
-{
-	return Value.ToString();
-}
-//---------------------------------------------------------------------
+// Empty for a void value, params, arrays, buffers and types not listed in Data/ValueTypes.h.
+// A template, so that StringUtils::ToString doesn't accept any type by converting it to CData.
+template<std::same_as<CData> T> std::string ToString(const T& Value);
+template<> std::string ToString(const CData& Value);
 
 }
 

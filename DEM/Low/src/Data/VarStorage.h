@@ -260,7 +260,7 @@ public:
 
 	HVar TrySet(CStrID ID, const Data::CData& Value)
 	{
-		return Value.Visit([this, ID](auto&& TypedValue) { return TrySet(ID, std::forward<decltype(TypedValue)>(TypedValue)); });
+		return Data::Visit(Value, [this, ID](auto&& TypedValue) { return TrySet(ID, std::forward<decltype(TypedValue)>(TypedValue)); });
 	}
 
 	template<typename F>
@@ -314,7 +314,7 @@ public:
 				using TVarType = std::tuple_element_t<i, std::tuple<TVarTypes...>>;
 				using THRDType = Data::THRDType<TVarType>;
 
-				if constexpr (Data::CTypeID<THRDType>::IsDeclared)
+				if constexpr (Data::IsValueType<THRDType>)
 				{
 					if constexpr (std::is_convertible_v<TVarType, THRDType>)
 						Params.Set(ID, static_cast<THRDType>(Get<TVarType>(Handle)));

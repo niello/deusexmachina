@@ -1,32 +1,21 @@
 #include "BinaryWriter.h"
 
-#include <Data/DataArray.h>
+#include <Data/DataVisit.h>
 #include <Data/DataScheme.h>
-#include <Data/Buffer.h>
-#include <Math/Matrix44.h>
 
 namespace IO
 {
 
 bool CBinaryWriter::WriteData(const Data::CData& Value)
 {
-	if (!Write<U8>(Value.GetTypeID())) FAIL;
-
-	if (Value.IsVoid()) OK;
-	else if (Value.IsA<bool>()) return Write<bool>(Value);
-	else if (Value.IsA<int>()) return Write<int>(Value);
-	else if (Value.IsA<float>()) return Write<float>(Value);
-	else if (Value.IsA<std::string>()) return Write<std::string>(Value);
-	else if (Value.IsA<CStrID>()) return Write<CStrID>(Value);
-	else if (Value.IsA<vector3>()) return Write<vector3>(Value);
-	else if (Value.IsA<vector4>()) return Write<vector4>(Value);
-	else if (Value.IsA<matrix44>()) return Write<matrix44>(Value);
-	else if (Value.IsA<Data::PParams>()) return Write<Data::PParams>(Value);
-	else if (Value.IsA<Data::PDataArray>()) return Write<Data::PDataArray>(Value);
-	else if (Value.IsA<Data::CBufferMalloc>())  return Write<Data::CBufferMalloc>(Value);
-	else FAIL;
-
-	OK;
+	return Data::Visit(Value, [this, &Value](const auto& TypedValue)
+	{
+		using T = std::remove_cvref_t<decltype(TypedValue)>;
+		if constexpr (std::is_same_v<T, Data::CVoid>)
+			return Value.IsVoid() && Write<U8>(Data::VoidValueCode);
+		else
+			return Write<U8>(Data::ValueTypeCode<T>) && Write<T>(TypedValue);
+	});
 }
 //---------------------------------------------------------------------
 
@@ -59,7 +48,7 @@ bool CBinaryWriter::WriteParamsByScheme(const Data::CParams& Value,
 		const Data::CData* PrmValue;
 		if (!Value.TryGet(PrmValue, Rec.ID))
 		{
-			if (Rec.Default.IsValid()) PrmValue = &Rec.Default;
+			if (!Rec.Default.IsVoid()) PrmValue = &Rec.Default;
 			else continue;
 		}
 
@@ -79,7 +68,7 @@ bool CBinaryWriter::WriteParamsByScheme(const Data::CParams& Value,
 		if (!PrmValue->IsA<Data::PParams>() && !PrmValue->IsA<Data::PDataArray>())
 		{
 			// Data (self) is not {} or [], write as of type
-			if (!WriteDataAsOfType(*PrmValue, Rec.TypeID, Rec.Flags)) FAIL;
+			if (!WriteDataAsOfType(*PrmValue, Rec.pType, Rec.Flags)) FAIL;
 		}
 		else 
 		{
@@ -160,7 +149,7 @@ bool CBinaryWriter::WriteParamsByScheme(const Data::CParams& Value,
 								Stream.Seek(CurrPos, IO::Seek_Begin);
 							}
 						}
-						else if (!WriteDataAsOfType(SubPrm.GetRawValue(), Rec.TypeID, Rec.Flags)) FAIL;
+						else if (!WriteDataAsOfType(SubPrm.GetRawValue(), Rec.pType, Rec.Flags)) FAIL;
 					}
 					else if (SubPrm.IsA<Data::PDataArray>())
 					{
@@ -173,9 +162,9 @@ bool CBinaryWriter::WriteParamsByScheme(const Data::CParams& Value,
 
 						// Write array elements one-by-one
 						for (UPTR k = 0; k < SubPrmArray.size(); ++k)
-							if (!WriteDataAsOfType(SubPrmArray[k], Rec.TypeID, Rec.Flags)) FAIL;
+							if (!WriteDataAsOfType(SubPrmArray[k], Rec.pType, Rec.Flags)) FAIL;
 					}
-					else if (!WriteDataAsOfType(SubPrm.GetRawValue(), Rec.TypeID, Rec.Flags)) FAIL;
+					else if (!WriteDataAsOfType(SubPrm.GetRawValue(), Rec.pType, Rec.Flags)) FAIL;
 				}
 			}
 			else // PDataArray
@@ -204,7 +193,7 @@ bool CBinaryWriter::WriteParamsByScheme(const Data::CParams& Value,
 						// If element is {} and subscheme is declared, save element by subscheme
 						if (!WriteParams(SubPrmParams, *SubScheme, Schemes)) FAIL;
 					}
-					else if (!WriteDataAsOfType(Element, Rec.TypeID, Rec.Flags)) FAIL;
+					else if (!WriteDataAsOfType(Element, Rec.pType, Rec.Flags)) FAIL;
 				}
 			}
 		}
@@ -214,37 +203,33 @@ bool CBinaryWriter::WriteParamsByScheme(const Data::CParams& Value,
 }
 //---------------------------------------------------------------------
 
-bool CBinaryWriter::WriteDataAsOfType(const Data::CData& Value, int TypeID, Data::CFlags Flags)
+bool CBinaryWriter::WriteDataAsOfType(const Data::CData& Value, const DEM::Meta::CTypeInfo* pType, Data::CFlags Flags)
 {
-	if (TypeID == INVALID_TYPE_ID) return Write(Value);
-	else
-	{
-		if (Value.GetTypeID() != TypeID)
-		{
-			// Conversion cases //!!!Need CType conversion!
-			if (TypeID == DATA_TYPE_ID(float) && Value.IsA<int>())
-				return Write((float)Value.GetValue<int>());
-			else if (TypeID == DATA_TYPE_ID(int) && Value.IsA<float>())
-				return Write((int)Value.GetValue<float>());
-			else if (TypeID == DATA_TYPE_ID(int) && Value.IsA<bool>())
-				return Write((int)Value.GetValue<bool>());
-			else if (TypeID == DATA_TYPE_ID(CStrID) && Value.IsA<std::string>())
-				return Write(Value.GetValue<std::string>());
-			else if (TypeID == DATA_TYPE_ID(std::string) && Value.IsA<CStrID>())
-				return Write(Value.GetValue<CStrID>());
-			else FAIL;
-		}
+	if (!pType) return Write(Value);
 
-		if (TypeID == DATA_TYPE_ID(bool)) return Write(Value.GetValue<bool>());
-		else if (TypeID == DATA_TYPE_ID(int)) return Write(Value.GetValue<int>());
-		else if (TypeID == DATA_TYPE_ID(float)) return Write(Value.GetValue<float>());
-		else if (TypeID == DATA_TYPE_ID(std::string)) return Write(Value.GetValue<std::string>());
-		else if (TypeID == DATA_TYPE_ID(CStrID)) return Write(Value.GetValue<CStrID>());
-		else if (TypeID == DATA_TYPE_ID(vector3)) return Write(Value.GetValue<vector3>());
-		else if (TypeID == DATA_TYPE_ID(vector4)) return Write(Value.GetValue<vector4>());
+	if (Value.GetType() != pType)
+	{
+		// Conversion cases //!!!Need CTypeInfo conversion!
+		using DEM::Meta::TypeInfo;
+		if (pType == &TypeInfo<float> && Value.IsA<int>())
+			return Write((float)Value.GetValue<int>());
+		else if (pType == &TypeInfo<int> && Value.IsA<float>())
+			return Write((int)Value.GetValue<float>());
+		else if (pType == &TypeInfo<int> && Value.IsA<bool>())
+			return Write((int)Value.GetValue<bool>());
+		else if (pType == &TypeInfo<CStrID> && Value.IsA<std::string>())
+			return Write(Value.GetValue<std::string>());
+		else if (pType == &TypeInfo<std::string> && Value.IsA<CStrID>())
+			return Write(Value.GetValue<CStrID>());
+		else FAIL;
 	}
 
-	FAIL;
+	return Data::Visit(Value, [this](const auto& TypedValue)
+	{
+		using T = std::remove_cvref_t<decltype(TypedValue)>;
+		if constexpr (std::is_same_v<T, Data::CVoid>) return false;
+		else return Write<T>(TypedValue);
+	});
 }
 //---------------------------------------------------------------------
 

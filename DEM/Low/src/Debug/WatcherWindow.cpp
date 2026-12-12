@@ -284,11 +284,6 @@ bool CWatcherWindow::OnUIUpdate(Events::CEventDispatcher* pDispatcher, const Eve
 					It->pTypeItem->setText("Lua vector4");
 					It->pValueItem->setText(StringUtils::ToString(Output).c_str());
 				}
-				else if (Output.IsA<PVOID>())
-				{
-					It->pTypeItem->setText("Lua userdata");
-					It->pValueItem->setText(StringUtils::ToString((int)Output.GetValue<PVOID>()).c_str());
-				}
 				else if (Output.IsA<Data::PDataArray>())
 				{
 					It->pTypeItem->setText("Lua array");

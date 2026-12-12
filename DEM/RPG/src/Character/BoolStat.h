@@ -63,7 +63,7 @@ struct ParamsFormat<RPG::CBoolStat>
 
 	static inline void Deserialize(const Data::CData& Input, RPG::CBoolStat& Value)
 	{
-		Value.SetBaseValue(Input);
+		Value.SetBaseValue(Input.GetValue<bool>());
 	}
 };
 

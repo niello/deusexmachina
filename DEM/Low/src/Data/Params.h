@@ -1,6 +1,7 @@
 #pragma once
 #include <Data/RefCounted.h>
 #include <Data/Param.h>
+#include <Data/ValueTypes.h>
 #include <map>
 
 // Array of named variant variables
@@ -85,10 +86,7 @@ public:
 	bool						TryGet(CParam*& Dest, CStrID Name) const;
 	template<class T> bool		TryGet(T& Dest, CStrID Name) const;
 	void						Set(const CParam& Param);
-	void						Set(CStrID Name, const CData& Value);
-	void						Set(CStrID Name, CData&& Value);
-	template<class T> void		Set(CStrID Name, const T& Value) { Set(Name, CData(Value)); }
-	template<class T> void		Set(CStrID Name, T&& Value) { Set(Name, CData(std::move(Value))); }
+	template<class T> void		Set(CStrID Name, T&& Value);
 	bool						Remove(CStrID Name);
 	void						Clear() { Params.clear(); }
 
@@ -180,7 +178,12 @@ template<class T> inline bool CParams::TryGet(T& Dest, CStrID Name) const
 	{
 		const CParam& Param = Params[i];
 		if (Param.GetName() == Name)
-			return Param.GetRawValue().GetValue<T>(Dest);
+		{
+			const T* pValue = Param.GetRawValue().As<T>();
+			if (!pValue) FAIL;
+			Dest = *pValue;
+			OK;
+		}
 	}
 	FAIL;
 }
@@ -233,19 +236,11 @@ inline void CParams::Set(const CParam& Param)
 }
 //---------------------------------------------------------------------
 
-inline void CParams::Set(CStrID Name, const CData& Value)
+// A value of any type is assigned or constructed in place, without a temporary CData
+template<class T> inline void CParams::Set(CStrID Name, T&& Value)
 {
-	IPTR Idx = IndexOf(Name);
-	if (Idx != INVALID_INDEX) Params[Idx].SetValue(Value);
-	else Params.push_back(CParam(Name, Value)); //???can avoid tmp obj creation?
-}
-//---------------------------------------------------------------------
-
-inline void CParams::Set(CStrID Name, CData&& Value)
-{
-	IPTR Idx = IndexOf(Name);
-	if (Idx != INVALID_INDEX) Params[Idx].SetValue(std::move(Value));
-	else Params.push_back(CParam(Name, std::move(Value))); //???can avoid tmp obj creation?
+	if (CParam* pParam = Find(Name)) pParam->SetValue(std::forward<T>(Value));
+	else Params.emplace_back(Name, std::forward<T>(Value));
 }
 //---------------------------------------------------------------------
 
@@ -270,8 +265,6 @@ inline float GetFloat(const Data::CParams& P, CStrID Name, float Default = 0.f)
 }
 //---------------------------------------------------------------------
 
-DECLARE_TYPE(PParams, 11)
-
 namespace Data
 {
 
@@ -280,7 +273,7 @@ template<typename T, typename Enable = void>
 struct hrd_type { using type = void; };
 
 template<typename T>
-struct hrd_type<T, typename std::enable_if_t<CTypeID<T>::IsDeclared>> { using type = T; };
+struct hrd_type<T, typename std::enable_if_t<IsValueType<T>>> { using type = T; };
 
 // Lossy conversion, remove when extend HRD types to 64 bits
 template<typename T>

@@ -1,6 +1,5 @@
 #pragma once
 #include <Data/Ptr.h>
-#include <Data/Type.h>
 #include <Data/Hash.h>
 
 // Different RAM data holders. All store raw memory pointers, but differently
@@ -141,5 +140,3 @@ public:
 };
 
 }
-
-DECLARE_TYPE(Data::CBufferMalloc, 9)

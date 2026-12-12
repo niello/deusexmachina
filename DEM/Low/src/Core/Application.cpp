@@ -396,7 +396,7 @@ void CApplication::ParseCommandLine(const char* pCmdLine)
 	if (!strcmp(pCmdLine, "-O TestFloat=999.0"))
 	{
 		OverrideSettings = n_new(Data::CParams(1));
-		OverrideSettings->Set<float>(CStrID("TestFloat"), 999.f);
+		OverrideSettings->Set(CStrID("TestFloat"), 999.f);
 
 		Data::PParams Params = n_new(Data::CParams(2));
 		Params->Set(CStrID("UserID"), CStrID::Empty);

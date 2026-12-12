@@ -217,7 +217,7 @@ bool CInputTranslator::OnAxisMove(Events::CEventDispatcher* pDispatcher, const E
 					Events::CEvent NewEvent;
 					NewEvent.ID = Rec.OutEventID;
 					NewEvent.Params = n_new(Data::CParams(1));
-					NewEvent.Params->Set<float>(CStrID("Amount"), Ev.Amount);
+					NewEvent.Params->Set(CStrID("Amount"), Ev.Amount);
 					for (UPTR i = 0; i < Count; ++i)
 						Handled += FireEvent(NewEvent, Events::Event_TermOnHandled);
 				}

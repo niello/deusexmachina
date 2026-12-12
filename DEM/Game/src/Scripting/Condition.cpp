@@ -53,7 +53,7 @@ static inline bool CompareVarData(HVar Left, CStrID Op, const Data::CData& Right
 	Vars.Visit(Left, [&Right, Op, &Result](auto&& LeftValue)
 	{
 		using THRDType = Data::THRDType<std::decay_t<decltype(LeftValue)>>;
-		if constexpr (Data::CTypeID<THRDType>::IsDeclared)
+		if constexpr (Data::IsValueType<THRDType>)
 		{
 			if (const THRDType* pRightValue = Right.As<THRDType>()) //???TODO: compare HRD null to monostate?!
 			{
@@ -225,7 +225,7 @@ void CVarCmpConstCondition::GetText(std::string& Out, const CConditionContext& C
 	Out.append(Params->Get<CStrID>(sidLeft).ToStringView());
 	Out.append(Params->Get<CStrID>(sidOp).ToStringView());
 	if (const auto* pRightParam = Params->Find(sidRight))
-		Out.append(pRightParam->GetRawValue().ToString());
+		Out.append(Data::ToString(pRightParam->GetRawValue()));
 	else
 		Out.append("<MISSING>");
 }

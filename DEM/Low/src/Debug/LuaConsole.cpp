@@ -83,7 +83,7 @@ bool CLuaConsole::OnLogMsg(Events::CEventDispatcher* pDispatcher, const Events::
 {
 	Data::PParams P = ((const Events::CEvent&)Event).Params;
 	U32 ColorARGB = (P->Get<int>(CStrID("Type")) == Sys::MsgType_Error) ? 0xfff0c0c0 : 0xffb0b0b0;
-	Print((const char*)P->Get<PVOID>(CStrID("pMsg")), ColorARGB);
+	Print(P->Get<const char*>(CStrID("pMsg")), ColorARGB);
 	OK;
 }
 //---------------------------------------------------------------------

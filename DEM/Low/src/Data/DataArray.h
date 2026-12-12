@@ -29,5 +29,3 @@ bool operator >=(const CDataArray&, const CDataArray&) = delete;
 using PDataArray = Ptr<CDataArray>;
 
 }
-
-DECLARE_TYPE(PDataArray, 10)

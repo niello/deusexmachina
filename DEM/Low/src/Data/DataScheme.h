@@ -29,7 +29,7 @@ public:
 	{
 		CStrID			ID;
 		CFourCC			FourCC;
-		int				TypeID; //???or type ptr?
+		const DEM::Meta::CTypeInfo* pType; // Null to write values with their type tags
 		CStrID			SchemeID;
 		PDataScheme		Scheme;
 		CFlags			Flags;

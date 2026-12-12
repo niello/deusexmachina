@@ -36,6 +36,9 @@ constexpr bool is_simd_type = false
 template<typename T>
 constexpr bool should_pass_by_value = (std::is_trivially_copyable_v<std::decay_t<T>> && sizeof(std::decay_t<T>) <= 2 * sizeof(void*)) || is_simd_type<std::decay_t<T>>;
 
+// Moving an object by copying its bytes and then forgetting the source is valid. Specialize for such non-trivial types.
+template<typename T> constexpr bool IsTriviallyRelocatable = std::is_trivially_copyable_v<T>;
+
 // https://stackoverflow.com/questions/27338428/variadic-template-that-determines-the-best-conversion
 // NB: yields 'void' for ambiguous conversions. Numeric conversions are frequently ambiguous, e.g. integral vs float.
 template <typename T, typename... E>

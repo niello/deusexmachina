@@ -514,14 +514,14 @@ namespace Serialization
 {
 
 template<typename T>
-struct ParamsFormat<T, typename std::enable_if_t<Data::CTypeID<T>::IsDeclared>>
+struct ParamsFormat<T, typename std::enable_if_t<Data::IsValueType<T>>>
 {
 	static inline void Serialize(Data::CData& Output, const T& Value) { Output = Value; }
 	static inline void Deserialize(const Data::CData& Input, T& Value) { Value = Input.GetValue<T>(); }
 };
 
 template<typename T>
-struct ParamsFormat<T, typename std::enable_if_t<std::is_integral_v<T> && !Data::CTypeID<T>::IsDeclared>>
+struct ParamsFormat<T, typename std::enable_if_t<std::is_integral_v<T> && !Data::IsValueType<T>>>
 {
 	static inline void Serialize(Data::CData& Output, const T& Value)
 	{
@@ -533,7 +533,7 @@ struct ParamsFormat<T, typename std::enable_if_t<std::is_integral_v<T> && !Data:
 };
 
 template<typename T>
-struct ParamsFormat<T, typename std::enable_if_t<std::is_floating_point_v<T> && !Data::CTypeID<T>::IsDeclared>>
+struct ParamsFormat<T, typename std::enable_if_t<std::is_floating_point_v<T> && !Data::IsValueType<T>>>
 {
 	static inline void Serialize(Data::CData& Output, const T& Value)
 	{

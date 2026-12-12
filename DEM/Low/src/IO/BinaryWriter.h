@@ -23,7 +23,7 @@ protected:
 	IStream& Stream;
 
 	bool WriteParamsByScheme(const Data::CParams& Value, const Data::CDataScheme& Scheme, const std::map<CStrID, Data::PDataScheme>& Schemes, UPTR& Written);
-	bool WriteDataAsOfType(const Data::CData& Value, int TypeID, Data::CFlags Flags);
+	bool WriteDataAsOfType(const Data::CData& Value, const DEM::Meta::CTypeInfo* pType, Data::CFlags Flags);
 
 public:
 
@@ -35,7 +35,7 @@ public:
 	bool				WriteParams(const Data::CParams& Value, const Data::CDataScheme& Scheme, const std::map<CStrID, Data::PDataScheme>& Schemes) { UPTR Dummy; return WriteParamsByScheme(Value, Scheme, Schemes, Dummy); }
 	bool				WriteParam(const Data::CParam& Value) { return Write(Value.GetName()) && Write(Value.GetRawValue()); }
 	bool				WriteData(const Data::CData& Value);
-	bool				WriteVoidData() { return Write<U8>(INVALID_TYPE_ID); }
+	bool				WriteVoidData() { return Write<U8>(Data::VoidValueCode); }
 
 	template<class T>
 	bool				Write(const T& Value) { return Stream.Write(&Value, sizeof(T)) == sizeof(T); }

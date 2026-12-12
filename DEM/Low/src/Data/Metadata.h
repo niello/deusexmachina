@@ -1,10 +1,13 @@
 #pragma once
 #include <Data/Hash.h>
 #include <Data/TypeName.h>
+#include <Data/TypeTraits.h>
 #include <algorithm>
 #include <array>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <limits>
 #include <new>
 #include <ranges>
@@ -64,8 +67,8 @@
 namespace DEM::Meta
 {
 using TMemberCode = uint16_t;
-constexpr TMemberCode NO_MEMBER_CODE = std::numeric_limits<TMemberCode>::max();
-constexpr size_t NO_MEMBER_INDEX = std::numeric_limits<size_t>::max();
+constexpr TMemberCode NO_MEMBER_CODE = (std::numeric_limits<TMemberCode>::max)();
+constexpr size_t NO_MEMBER_INDEX = (std::numeric_limits<size_t>::max)();
 
 // Declaration vocabulary available unqualified inside DEM_META_BEGIN/END
 inline namespace Decl
@@ -283,7 +286,7 @@ constexpr auto CollectAttributes(const TExtras&... Extras)
 	return SelectItems<MakeSelectedIndices<!IsMemberExtra<TExtras>...>()>(Extras...);
 }
 
-inline constexpr size_t NO_ATTR_INDEX = std::numeric_limits<size_t>::max();
+inline constexpr size_t NO_ATTR_INDEX = (std::numeric_limits<size_t>::max)();
 
 template<bool... Values>
 consteval size_t FindFirstTrue()
@@ -914,12 +917,80 @@ template<typename T> consteval CTypeInfo MakeTypeInfo();
 // Fields of T with value type V, sorted by name. Properties are not included.
 template<typename T, typename V> inline constexpr auto FieldKeys = Detail::MakeFieldKeys<T, V>();
 
+namespace Detail
+{
+enum class EOp { CopyConstruct, CopyAssign, CompareEqual };
+
+template<typename T> concept IsContainer = requires { typename T::value_type; std::begin(std::declval<T&>()); };
+template<typename T> concept IsOptional = !IsContainer<T> && requires(const T& Value) { typename T::value_type; Value.has_value(); *Value; };
+template<typename T> concept IsTupleLike = !IsContainer<T> && requires { std::tuple_size<T>::value; };
+
+template<EOp Op, typename T> constexpr bool IsDeclared =
+	(Op == EOp::CopyConstruct) ? std::is_copy_constructible_v<T> :
+	(Op == EOp::CopyAssign) ? std::is_copy_assignable_v<T> :
+	std::equality_comparable<T>;
+
+// Containers, optional, pair, tuple and implicit copies of described types are declared even when their parts lack
+// the operation, so look at the parts too
+template<EOp Op, typename T> constexpr bool Supports = IsDeclared<Op, T>;
+
+// Ordered associative containers copy by constructing elements, others also assign over existing ones.
+// MSVC unordered maps assign their pairs with the const removed from the key.
+template<typename T> struct CAssignedElement { using TType = typename T::value_type; };
+template<typename T> requires requires { typename T::mapped_type; }
+struct CAssignedElement<T> { using TType = std::pair<typename T::key_type, typename T::mapped_type>; };
+
+template<EOp Op, IsContainer T> constexpr bool Supports<Op, T> =
+	IsDeclared<Op, T> && Supports<(Op == EOp::CopyAssign) ? EOp::CopyConstruct : Op, typename T::value_type> &&
+	(Op != EOp::CopyAssign || requires { typename T::key_compare; } || Supports<EOp::CopyAssign, typename CAssignedElement<T>::TType>);
+
+// Assigning a value to an empty optional constructs it
+template<EOp Op, IsOptional T> constexpr bool Supports<Op, T> =
+	IsDeclared<Op, T> && Supports<Op, typename T::value_type> && (Op != EOp::CopyAssign || Supports<EOp::CopyConstruct, typename T::value_type>);
+
+template<EOp Op, typename T, size_t... I>
+consteval bool ElementsSupport(std::index_sequence<I...>) { return (Supports<Op, std::tuple_element_t<I, T>> && ...); }
+
+template<EOp Op, IsTupleLike T> constexpr bool Supports<Op, T> =
+	IsDeclared<Op, T> && ElementsSupport<Op, T>(std::make_index_sequence<std::tuple_size_v<T>>{});
+
+template<EOp Op, typename T>
+consteval bool FieldsSupport()
+{
+	bool Result = true;
+	ForEachMember<T>([&Result](auto Member)
+	{
+		if constexpr (Member.IsField) Result = Result && Supports<Op, typename decltype(Member)::TValue>;
+	});
+	return Result;
+}
+
+// Defaulted == is already deleted when a field lacks it. A described type containing itself, e.g. in a vector, can't
+// be checked this way.
+template<EOp Op, IsDescribed T> requires (Op != EOp::CompareEqual)
+constexpr bool Supports<Op, T> = IsDeclared<Op, T> && FieldsSupport<Op, T>();
+}
+
+template<typename T> constexpr bool CanCopyConstruct = Detail::Supports<Detail::EOp::CopyConstruct, T>;
+template<typename T> constexpr bool CanCopyAssign = Detail::Supports<Detail::EOp::CopyAssign, T>;
+template<typename T> constexpr bool CanCompareEqual = Detail::Supports<Detail::EOp::CompareEqual, T>;
+
+// Runtime view of any type. Members are listed only for described types.
 struct CTypeInfo
 {
-	std::string_view                Name;
+	std::string_view                Name; // Compiler-specific for undescribed templates, local and anonymous namespace types, don't save these
 	uint32_t                        Size;
 	uint32_t                        Alignment;
 	EMetaFlags                      Flags;
+	bool                            IsTriviallyCopyable;
+	bool                            IsTriviallyRelocatable;
+
+	// Null when the type has no such operation
+	void (*CopyConstruct)(void* pDest, const void* pSrc);
+	void (*CopyAssign)(void* pDest, const void* pSrc);
+	void (*Destruct)(void* pObj); // Also null when destruction is trivial
+	bool (*Equals)(const void* pA, const void* pB);
+
 	std::span<const CMemberInfo>    Members;
 	std::span<const CNameKey>       MemberNameKeys;
 	std::span<const CMemberCodeKey> MemberCodeKeys;
@@ -959,10 +1030,41 @@ consteval auto MakeMemberInfos()
 
 template<typename T> inline constexpr auto MemberInfos = MakeMemberInfos<T>();
 
+// Laundered, because objects may live in a byte array, e.g. inside CData
+template<typename T> T& ObjectAt(void* pObj) { return *std::launder(static_cast<T*>(pObj)); }
+template<typename T> const T& ObjectAt(const void* pObj) { return *std::launder(static_cast<const T*>(pObj)); }
+
+template<typename T> void CopyConstructOp(void* pDest, const void* pSrc) { new (pDest) T(ObjectAt<T>(pSrc)); }
+template<typename T> void CopyAssignOp(void* pDest, const void* pSrc) { ObjectAt<T>(pDest) = ObjectAt<T>(pSrc); }
+template<typename T> void DestructOp(void* pObj) { ObjectAt<T>(pObj).~T(); }
+template<typename T> bool EqualsOp(const void* pA, const void* pB) { return ObjectAt<T>(pA) == ObjectAt<T>(pB); }
+
 template<typename T>
 consteval CTypeInfo MakeTypeInfo()
 {
-	return { CMetadata<T>::Name, sizeof(T), alignof(T), CMetadata<T>::Flags, MemberInfos<T>, MemberNameKeys<T>, MemberCodeKeys<T> };
+	CTypeInfo Info{};
+	if constexpr (IsDescribedOrDerived<T>)
+	{
+		Info.Name = CMetadata<T>::Name;
+		Info.Members = MemberInfos<T>;
+		Info.MemberNameKeys = MemberNameKeys<T>;
+		Info.MemberCodeKeys = MemberCodeKeys<T>;
+	}
+	else
+	{
+		Info.Name = OwnOrAutoTypeName<T>();
+	}
+
+	Info.Size = sizeof(T);
+	Info.Alignment = alignof(T);
+	Info.Flags = TypeFlags<T>;
+	Info.IsTriviallyCopyable = std::is_trivially_copyable_v<T>;
+	Info.IsTriviallyRelocatable = Meta::IsTriviallyRelocatable<T>;
+	if constexpr (CanCopyConstruct<T>) Info.CopyConstruct = &CopyConstructOp<T>;
+	if constexpr (CanCopyAssign<T>) Info.CopyAssign = &CopyAssignOp<T>;
+	if constexpr (std::is_destructible_v<T> && !std::is_trivially_destructible_v<T>) Info.Destruct = &DestructOp<T>;
+	if constexpr (CanCompareEqual<T>) Info.Equals = &EqualsOp<T>;
+	return Info;
 }
 
 }
@@ -1194,25 +1296,8 @@ const T& DefaultValue()
 	}
 }
 
-namespace Detail
-{
-
 template<typename T>
-consteval bool AreFieldsCopyable()
-{
-	bool Result = true;
-	ForEachMember<T>([&Result](auto Member)
-	{
-		if constexpr (Member.IsField)
-			Result = Result && std::is_copy_assignable_v<typename decltype(Member)::TValue>;
-	});
-	return Result;
-}
-
-}
-
-template<typename T>
-concept IsCopyable = IsDescribed<T> && Detail::AreFieldsCopyable<T>();
+concept IsCopyable = IsDescribed<T> && Detail::FieldsSupport<Detail::EOp::CopyAssign, T>();
 
 template<IsCopyable T>
 void CopyMembers(const T& From, T& To)

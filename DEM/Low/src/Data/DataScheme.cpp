@@ -1,5 +1,5 @@
 #include "DataScheme.h"
-#include <Math/Matrix44.h>
+#include <Data/DataVisit.h>
 
 namespace Data
 {
@@ -27,28 +27,22 @@ bool CDataScheme::Init(const CParams& Desc)
 			Rec.FourCC.FromString(FourCC.c_str());
 		else Rec.FourCC = 0;
 
+		Rec.pType = nullptr;
 		CData* TypeIDVal;
 		if (Value.TryGet(TypeIDVal, CStrID("Type")))
 		{
-			if (TypeIDVal->IsA<int>()) Rec.TypeID = *TypeIDVal;
-			else if (TypeIDVal->IsA<std::string>())
+			if (TypeIDVal->IsA<int>())
 			{
-				const char* pTypeString = TypeIDVal->GetValue<std::string>().c_str();
-
-				//???move somewhere as common? or even store map of string-to-ID
-				if (!n_stricmp(pTypeString, "bool")) Rec.TypeID = DATA_TYPE_ID(bool);
-				else if (!n_stricmp(pTypeString, "int")) Rec.TypeID = DATA_TYPE_ID(int);
-				else if (!n_stricmp(pTypeString, "float")) Rec.TypeID = DATA_TYPE_ID(float);
-				else if (!n_stricmp(pTypeString, "string")) Rec.TypeID = DATA_TYPE_ID(std::string);
-				else if (!n_stricmp(pTypeString, "strid")) Rec.TypeID = DATA_TYPE_ID(CStrID);
-				else if (!n_stricmp(pTypeString, "vector3")) Rec.TypeID = DATA_TYPE_ID(vector3);
-				else if (!n_stricmp(pTypeString, "vector4")) Rec.TypeID = DATA_TYPE_ID(vector4);
-				else if (!n_stricmp(pTypeString, "matrix")) Rec.TypeID = DATA_TYPE_ID(matrix44);
-				else Rec.TypeID = -1;
+				Rec.pType = VisitTypeByCode(static_cast<uint8_t>(TypeIDVal->GetValue<int>()), [](auto Type) -> const DEM::Meta::CTypeInfo*
+				{
+					using T = typename decltype(Type)::type;
+					if constexpr (std::is_same_v<T, CVoid>) return nullptr;
+					else return &DEM::Meta::TypeInfo<T>;
+				});
 			}
+			else if (TypeIDVal->IsA<std::string>()) Rec.pType = FindValueType(TypeIDVal->GetValue<std::string>());
 			else Sys::Error("CDataScheme::Init -> Wrong type of TypeID param. Must be int or string.");
 		}
-		else Rec.TypeID = -1;
 
 		CData* SchemeVal;
 		if (Value.TryGet(SchemeVal, CStrID("Scheme")))

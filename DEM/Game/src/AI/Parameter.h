@@ -166,7 +166,7 @@ private:
 	{
 		if (!pValue) return false;
 
-		pValue->Visit([this](auto&& TypedValue)
+		Data::Visit(*pValue, [this](auto&& TypedValue)
 		{
 			using TArg = decltype(TypedValue);
 			if constexpr (Supports<TArg>())

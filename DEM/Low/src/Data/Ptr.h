@@ -1,5 +1,6 @@
 #pragma once
 #include <System/System.h>
+#include <Data/TypeTraits.h>
 
 // Intrusive smart pointer class.
 // Can be used like a normal C++ pointer in most cases.
@@ -74,6 +75,11 @@ template<class T> inline bool operator ==(Ptr<T> const& p, std::nullptr_t) noexc
 template<class T> inline bool operator <(Ptr<T> const& a, Ptr<T> const& b) noexcept
 {
 	return std::less<T*>()(a.Get(), b.Get());
+}
+
+namespace DEM::Meta
+{
+template<class T> constexpr bool IsTriviallyRelocatable<::Ptr<T>> = true;
 }
 
 template<typename T, typename... TArgs>

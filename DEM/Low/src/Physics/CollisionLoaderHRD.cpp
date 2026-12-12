@@ -71,7 +71,7 @@ DEM::Core::PObject CCollisionLoaderHRD::CreateResource(CStrID UID)
 		const auto VertexCount = VerticesData->size();
 		std::unique_ptr<vector3[]> Vertices(new vector3[VertexCount]);
 		for (size_t i = 0; i < VertexCount; ++i)
-			Vertices[i] = (*VerticesData)[i];
+			Vertices[i] = VerticesData->Get<vector3>(i);
 
 		return Physics::CCollisionShape::CreateConvexHull(Vertices.get(), VertexCount, Offset, Scaling);
 	}

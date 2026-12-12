@@ -83,7 +83,7 @@ public:
 	{
 		auto It = Globals.find(Name);
 		if (It == Globals.cend()) return false;
-		It->second.GetValue<T>(OutValue);
+		if (const T* pValue = It->second.As<T>()) OutValue = *pValue;
 		return true;
 	}
 

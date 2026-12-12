@@ -3,7 +3,6 @@
 
 namespace Data
 {
-DEFINE_TYPE(CBufferMalloc, CBufferMalloc(0))
 
 int IBuffer::Compare(const void* pOtherData, UPTR OtherSize) const
 {

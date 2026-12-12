@@ -107,8 +107,6 @@ public:
     vector3 mult_divw(const vector3& v) const;
 };
 
-DECLARE_TYPE(matrix44, 8)
-
 //------------------------------------------------------------------------------
 /**
 */

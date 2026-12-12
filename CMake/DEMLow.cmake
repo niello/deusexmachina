@@ -88,9 +88,9 @@ set(DEM_L1_LOW_HEADERS
 	DEM/Low/src/Data/StringUtils.h
 	DEM/Low/src/Data/SuperFastHash.h
 	DEM/Low/src/Data/TextResolver.h
-	DEM/Low/src/Data/Type.h
 	DEM/Low/src/Data/TypeName.h
 	DEM/Low/src/Data/TypeTraits.h
+	DEM/Low/src/Data/ValueTypes.h
 	DEM/Low/src/Data/VarStorage.h
 	DEM/Low/src/Data/VarStorageTextResolver.h
 	DEM/Low/src/Data/XMLDocument.h
@@ -391,7 +391,6 @@ set(DEM_L1_LOW_SOURCES
 	DEM/Low/src/Core/TimeSource.cpp
 	DEM/Low/src/Data/Buffer.cpp
 	DEM/Low/src/Data/Data.cpp
-	DEM/Low/src/Data/DataArray.cpp
 	DEM/Low/src/Data/DataScheme.cpp
 	DEM/Low/src/Data/HRDParser.cpp
 	DEM/Low/src/Data/LuaTextResolver.cpp

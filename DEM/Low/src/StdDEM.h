@@ -119,7 +119,6 @@ typedef uint32_t			U32;	// Unsigned 32-bit integer
 typedef int64_t				I64;	// Signed 64-bit integer
 typedef uint64_t			U64;	// Unsigned 64-bit integer
 
-typedef void*				PVOID;
 typedef double				CTime;
 
 const UPTR HalfRegisterBits	= sizeof(UPTR) << 2; // Bytes * 8 / 2
