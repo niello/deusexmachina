@@ -31,9 +31,8 @@ message(STATUS "DEM_CPU_ARCH = ${DEM_CPU_ARCH}")
 include(CMake/DEMCMakeUtils.cmake)
 
 if(MSVC)
-	# Template-heavy code (sol2 etc) exceeds the default COFF section limit, especially on x64.
-	# Set for the directory, so it applies to all targets defined below, including dependencies.
-	add_compile_options(/bigobj)
+	# Set for the directory, so it applies to all targets defined below, including dependencies
+	add_compile_options(/bigobj /MP)
 endif()
 
 # CPU instruction set. Applied to everything built here including dependencies, and passed to engine users

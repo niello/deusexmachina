@@ -20,6 +20,10 @@ endif()
 
 include(../CMake/DEMCMakeUtils.cmake)
 
+if(MSVC)
+	add_compile_options(/MP)
+endif()
+
 #???run python script to update cmake src lists?
 
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/Common" "${CMAKE_CURRENT_BINARY_DIR}/Common")
