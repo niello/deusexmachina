@@ -10,7 +10,6 @@
 #include <iterator>
 #include <limits>
 #include <new>
-#include <ranges>
 #include <span>
 #include <string_view>
 #include <type_traits>
@@ -1244,6 +1243,11 @@ consteval auto MakeAccessors(std::index_sequence<I...>)
 template<typename T>
 inline constexpr auto MemberAccessors = Detail::MakeAccessors<T>(std::make_index_sequence<CMetadata<T>::MemberCount>{});
 
+namespace Detail
+{
+template<typename T> using TRangeValue = std::remove_cvref_t<decltype(*std::begin(std::declval<const T&>()))>;
+}
+
 template<typename T, typename U>
 bool IsEqualByValue(const T& a, const U& b)
 {
@@ -1257,13 +1261,13 @@ bool IsEqualByValue(const T& a, const U& b)
 		});
 		return Result;
 	}
-	else if constexpr (std::is_same_v<T, U> && (std::is_array_v<T> || requires { requires IsDescribed<std::ranges::range_value_t<T>>; }))
+	else if constexpr (std::is_same_v<T, U> && (std::is_array_v<T> || requires { requires IsDescribed<Detail::TRangeValue<T>>; }))
 	{
-		using TElement = std::ranges::range_value_t<T>;
+		using TElement = Detail::TRangeValue<T>;
 		if constexpr (std::is_array_v<TElement> || IsDescribed<TElement>)
-			return std::ranges::equal(a, b, IsEqualByValue<TElement, TElement>);
+			return std::equal(std::begin(a), std::end(a), std::begin(b), std::end(b), IsEqualByValue<TElement, TElement>);
 		else
-			return std::ranges::equal(a, b); // The STL uses memcmp where it gives the same result
+			return std::equal(std::begin(a), std::end(a), std::begin(b), std::end(b)); // The STL uses memcmp where it gives the same result
 	}
 	else
 	{

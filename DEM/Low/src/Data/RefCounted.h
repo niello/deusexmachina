@@ -15,6 +15,9 @@ private:
 
 public:
 
+	CRefCounted() = default;
+	CRefCounted(const CRefCounted&) noexcept {}
+	CRefCounted& operator =(const CRefCounted&) noexcept { return *this; }
 	virtual ~CRefCounted() { n_assert_dbg(!RefCount); }
 
 	void	AddRef() { ++RefCount; }

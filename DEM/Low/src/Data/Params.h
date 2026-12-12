@@ -33,8 +33,6 @@ public:
 	using value_type = CParam;
 
 	CParams() = default;
-	CParams(const CParams& Other) = default;
-	CParams(CParams&& Other) noexcept = default;
 	CParams(size_t InitialCapacity) { Params.reserve(InitialCapacity); }
 
 	IPTR						IndexOf(CStrID Name) const;
@@ -107,9 +105,6 @@ public:
 	const CParam&				operator [](IPTR Idx) const { return Params[Idx]; }
 	//CParam&				        operator [](CStrID Name) { return Get(Name); }
 	//CParam&				        operator [](IPTR Idx) { return Params[Idx]; }
-
-	CParams& operator =(const CParams& Other) { Params = Other.Params; return *this; }
-	CParams& operator =(CParams&& Other) noexcept { Params = std::move(Other.Params); return *this; }
 };
 //---------------------------------------------------------------------
 

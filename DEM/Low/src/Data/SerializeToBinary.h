@@ -382,23 +382,26 @@ struct BinaryFormat
 			auto Code = Input.Read<DEM::Meta::TMemberCode>();
 			while (Code != DEM::Meta::NO_MEMBER_CODE)
 			{
-				DEM::Meta::WithMember<T>(Code, [&Input, &Value](auto Member)
+				// The size of an unloaded member is unknown, the rest of the stream can't be read
+				bool IsLoaded = false;
+				DEM::Meta::WithMember<T>(Code, [&Input, &Value, &IsLoaded](auto Member)
 				{
-					if constexpr (Member.Has(DEM::Meta::NoSave))
+					if constexpr (!Member.Has(DEM::Meta::NoSave))
 					{
-						return;
-					}
-					else if constexpr (Member.IsField)
-					{
-						DeserializeChange<Member.Has(DEM::Meta::NoDiff)>(Input, Member.Ref(Value));
-					}
-					else
-					{
-						DEM::Meta::TMemberValue<decltype(Member)> FieldValue = Member.Get(Value);
-						DeserializeChange<Member.Has(DEM::Meta::NoDiff)>(Input, FieldValue);
-						Member.Set(Value, std::move(FieldValue));
+						IsLoaded = true;
+						if constexpr (Member.IsField)
+						{
+							DeserializeChange<Member.Has(DEM::Meta::NoDiff)>(Input, Member.Ref(Value));
+						}
+						else
+						{
+							DEM::Meta::TMemberValue<decltype(Member)> FieldValue = Member.Get(Value);
+							DeserializeChange<Member.Has(DEM::Meta::NoDiff)>(Input, FieldValue);
+							Member.Set(Value, std::move(FieldValue));
+						}
 					}
 				});
+				if (!IsLoaded) ::Sys::Error("Diff of {} has member code {:04X}, which is unknown or not saved"_format(DEM::Meta::CMetadata<T>::Name, Code));
 
 				Code = Input.Read<DEM::Meta::TMemberCode>();
 			}
