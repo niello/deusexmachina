@@ -1,5 +1,6 @@
 #pragma once
 #include <Resources/ResourceLoader.h>
+#include <Resources/ResolveResources.h>
 #include <IO/Stream.h>
 #include <Data/Buffer.h>
 #include <Data/HRDParser.h>
@@ -52,15 +53,14 @@ public:
 		if (!Buffer) return nullptr;
 
 		// Read params from resource HRD
-		// FIXME: add an ability to create CData from CParams instead of PParams?
-		//Data::CParams Params;
-		Data::PParams Params(n_new(Data::CParams)());
+		Data::CParams Params;
 		Data::CHRDParser Parser;
-		if (!Parser.ParseBuffer(static_cast<const char*>(Buffer->GetConstPtr()), Buffer->GetSize(), *Params)) return nullptr;
+		if (!Parser.ParseBuffer(static_cast<const char*>(Buffer->GetConstPtr()), Buffer->GetSize(), Params)) return nullptr;
 
 		// Deserialize HRD to the C++ object using metadata
 		Ptr<T> NewObject(n_new(T()));
-		DEM::ParamsFormat::Deserialize(Data::CData(Params), *NewObject);
+		DEM::ParamsFormat::Deserialize(Params, *NewObject);
+		ResolveResources(*NewObject, _ResMgr);
 
 		// Do optional postprocessing
 		if constexpr (has_method_with_signature_OnPostLoad_v<T, void()>)

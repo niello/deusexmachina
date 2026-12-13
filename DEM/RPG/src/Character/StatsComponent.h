@@ -7,6 +7,11 @@
 
 // A set of creature stats for Shantara2 role system
 
+namespace DEM::RPG
+{
+	class CArchetype;
+}
+
 namespace DEM::Sh2
 {
 
@@ -41,7 +46,7 @@ struct CStatsComponent
 };
 
 DEM_META_BEGIN(CStatsComponent)
-	DEM_FIELD(Archetype)
+	DEM_FIELD(Archetype, Resources::CResourceType<RPG::CArchetype>{})
 	DEM_FIELD(Strength)
 	DEM_FIELD(Constitution)
 	DEM_FIELD(Dexterity)

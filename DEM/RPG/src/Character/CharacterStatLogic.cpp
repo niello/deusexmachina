@@ -69,11 +69,10 @@ static void SetStatDescs(Sh2::CStatsComponent& Stats, const CArchetype& Archetyp
 }
 //---------------------------------------------------------------------
 
-void InitStats(Game::CGameWorld& World, Game::CGameSession& Session, Resources::CResourceManager& ResMgr)
+void InitStats(Game::CGameWorld& World, Game::CGameSession& Session)
 {
-	World.ForEachComponent<Sh2::CStatsComponent>([&ResMgr, &World, &Session](auto EntityID, Sh2::CStatsComponent& Stats)
+	World.ForEachComponent<Sh2::CStatsComponent>([&World, &Session](auto EntityID, Sh2::CStatsComponent& Stats)
 	{
-		ResMgr.RegisterResource<CArchetype>(Stats.Archetype);
 		if (!Stats.Archetype) return;
 
 		if (auto* pArchetype = Stats.Archetype->ValidateObject<CArchetype>())

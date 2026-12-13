@@ -2,6 +2,7 @@
 
 #include <Data/DataVisit.h>
 #include <Data/DataScheme.h>
+#include <Resources/Resource.h>
 
 namespace IO
 {
@@ -31,6 +32,12 @@ template<> bool CBinaryWriter::Write<Data::CDataArray>(const Data::CDataArray& V
 template<> bool CBinaryWriter::Write<Data::CBufferMalloc>(const Data::CBufferMalloc& Value)
 {
 	return Write<U32>(Value.GetSize()) && (!Value.GetSize() || Stream.Write(Value.GetConstPtr(), Value.GetSize()));
+}
+//---------------------------------------------------------------------
+
+template<> bool CBinaryWriter::Write<Resources::PResource>(const Resources::PResource& Value)
+{
+	return Write(Value ? Value->GetUID() : CStrID{});
 }
 //---------------------------------------------------------------------
 
@@ -65,7 +72,9 @@ bool CBinaryWriter::WriteParamsByScheme(const Data::CParams& Value,
 		}
 
 		// Write data (self)
-		if (!PrmValue->IsA<Data::PParams>() && !PrmValue->IsA<Data::PDataArray>())
+		const auto* pPrmParams = PrmValue->As<Data::PParams>();
+		const auto* pPrmArray = pPrmParams ? nullptr : PrmValue->As<Data::PDataArray>();
+		if (!pPrmParams && !pPrmArray)
 		{
 			// Data (self) is not {} or [], write as of type
 			if (!WriteDataAsOfType(*PrmValue, Rec.pType, Rec.Flags)) FAIL;
@@ -83,10 +92,10 @@ bool CBinaryWriter::WriteParamsByScheme(const Data::CParams& Value,
 			}
 			else SubScheme = Rec.Scheme;
 			
-			if (PrmValue->IsA<Data::PParams>())
+			if (pPrmParams)
 			{
 				// Data (self) is {}
-				const Data::CParams& PrmParams = *PrmValue->GetValue<Data::PParams>();
+				const Data::CParams& PrmParams = **pPrmParams;
 
 				// Write element count of self
 				U64 CountPos;
@@ -122,10 +131,10 @@ bool CBinaryWriter::WriteParamsByScheme(const Data::CParams& Value,
 						if (!Write(SubPrm.GetName())) FAIL;
 
 					// Save data of current child
-					if (SubPrm.IsA<Data::PParams>())
+					if (const auto* pSubPrmParams = SubPrm.GetRawValue().As<Data::PParams>())
 					{
 						// Current child is {}
-						const Data::CParams& SubPrmParams = *SubPrm.GetValue<Data::PParams>();
+						const Data::CParams& SubPrmParams = **pSubPrmParams;
 
 						// Write element count of current child
 						if (Rec.Flags.Is(Data::CDataScheme::WRITE_CHILD_COUNT))
@@ -151,10 +160,10 @@ bool CBinaryWriter::WriteParamsByScheme(const Data::CParams& Value,
 						}
 						else if (!WriteDataAsOfType(SubPrm.GetRawValue(), Rec.pType, Rec.Flags)) FAIL;
 					}
-					else if (SubPrm.IsA<Data::PDataArray>())
+					else if (const auto* pSubPrmArray = SubPrm.GetRawValue().As<Data::PDataArray>())
 					{
 						// Current child is []
-						const Data::CDataArray& SubPrmArray = *SubPrm.GetValue<Data::PDataArray>();
+						const Data::CDataArray& SubPrmArray = **pSubPrmArray;
 
 						// Write element count of current child
 						if (Rec.Flags.Is(Data::CDataScheme::WRITE_CHILD_COUNT))
@@ -170,7 +179,7 @@ bool CBinaryWriter::WriteParamsByScheme(const Data::CParams& Value,
 			else // PDataArray
 			{
 				// Data (self) is []
-				const Data::CDataArray& PrmArray = *PrmValue->GetValue<Data::PDataArray>();
+				const Data::CDataArray& PrmArray = **pPrmArray;
 
 				// Write element count of self
 				if (Rec.Flags.Is(Data::CDataScheme::WRITE_COUNT))
@@ -180,9 +189,10 @@ bool CBinaryWriter::WriteParamsByScheme(const Data::CParams& Value,
 				for (UPTR j = 0; j < PrmArray.size(); ++j)
 				{
 					const Data::CData& Element = PrmArray[j];
-					if (SubScheme.IsValidPtr() && Element.IsA<Data::PParams>())
+					const auto* pElementParams = SubScheme.IsValidPtr() ? Element.As<Data::PParams>() : nullptr;
+					if (pElementParams)
 					{
-						Data::CParams& SubPrmParams = *Element.GetValue<Data::PParams>();
+						Data::CParams& SubPrmParams = **pElementParams;
 
 						// Write element count of current child
 						//!!!
@@ -207,28 +217,37 @@ bool CBinaryWriter::WriteDataAsOfType(const Data::CData& Value, const DEM::Meta:
 {
 	if (!pType) return Write(Value);
 
-	if (Value.GetType() != pType)
-	{
-		// Conversion cases //!!!Need CTypeInfo conversion!
-		using DEM::Meta::TypeInfo;
-		if (pType == &TypeInfo<float> && Value.IsA<int>())
-			return Write((float)Value.GetValue<int>());
-		else if (pType == &TypeInfo<int> && Value.IsA<float>())
-			return Write((int)Value.GetValue<float>());
-		else if (pType == &TypeInfo<int> && Value.IsA<bool>())
-			return Write((int)Value.GetValue<bool>());
-		else if (pType == &TypeInfo<CStrID> && Value.IsA<std::string>())
-			return Write(Value.GetValue<std::string>());
-		else if (pType == &TypeInfo<std::string> && Value.IsA<CStrID>())
-			return Write(Value.GetValue<CStrID>());
-		else FAIL;
-	}
-
-	return Data::Visit(Value, [this](const auto& TypedValue)
+	return Data::Visit(Value, [this, pType](const auto& TypedValue)
 	{
 		using T = std::remove_cvref_t<decltype(TypedValue)>;
-		if constexpr (std::is_same_v<T, Data::CVoid>) return false;
-		else return Write<T>(TypedValue);
+		using DEM::Meta::TypeInfo;
+		if constexpr (std::is_same_v<T, Data::CVoid>)
+		{
+			return false;
+		}
+		else
+		{
+			if (pType == &TypeInfo<T>) return Write<T>(TypedValue);
+
+			// Conversion cases //!!!Need CTypeInfo conversion!
+			if constexpr (std::is_same_v<T, int>)
+			{
+				if (pType == &TypeInfo<float>) return Write(static_cast<float>(TypedValue));
+			}
+			else if constexpr (std::is_same_v<T, float> || std::is_same_v<T, bool>)
+			{
+				if (pType == &TypeInfo<int>) return Write(static_cast<int>(TypedValue));
+			}
+			else if constexpr (std::is_same_v<T, std::string>)
+			{
+				if (pType == &TypeInfo<CStrID>) return Write(TypedValue);
+			}
+			else if constexpr (std::is_same_v<T, CStrID>)
+			{
+				if (pType == &TypeInfo<std::string>) return Write(TypedValue);
+			}
+			return false;
+		}
 	});
 }
 //---------------------------------------------------------------------

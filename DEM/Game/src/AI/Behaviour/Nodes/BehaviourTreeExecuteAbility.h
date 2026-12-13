@@ -16,6 +16,11 @@ protected:
 	CParameter<CStrID>                         _AbilityID;
 	CParameterEx<Game::HEntity, rtm::vector4f> _Target; // TODO: support an array of targets? for multi-target abilities
 
+	DEM_META_INTRUSIVE_BEGIN(CBehaviourTreeExecuteAbility)
+		DEM_FIELD(_AbilityID, Name("Ability"))
+		DEM_FIELD(_Target, Name("Target"))
+	DEM_META_END
+
 public:
 
 	virtual void                      Init(const Data::CParams* pParams) override;

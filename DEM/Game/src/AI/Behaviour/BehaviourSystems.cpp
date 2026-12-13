@@ -6,11 +6,10 @@
 namespace DEM::AI
 {
 
-void InitCharacterAIThinking(Game::CGameWorld& World, Game::CGameSession& Session, Resources::CResourceManager& ResMgr)
+void InitCharacterAIThinking(Game::CGameWorld& World, Game::CGameSession& Session)
 {
-	World.ForEachComponent<CBehaviourTreeComponent>([&ResMgr, &World, &Session](auto EntityID, CBehaviourTreeComponent& Component)
+	World.ForEachComponent<CBehaviourTreeComponent>([&Session](auto EntityID, CBehaviourTreeComponent& Component)
 	{
-		ResMgr.RegisterResource<CBehaviourTreeAsset>(Component.Asset);
 		if (!Component.Asset) return;
 
 		if (auto* pBTAsset = Component.Asset->ValidateObject<CBehaviourTreeAsset>())

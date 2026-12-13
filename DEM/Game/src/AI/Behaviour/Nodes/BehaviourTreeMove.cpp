@@ -12,11 +12,7 @@ namespace DEM::AI
 
 void CBehaviourTreeMove::Init(const Data::CParams* pParams)
 {
-	if (!pParams) return;
-
-	ParameterFromData(_Target, *pParams, CStrID("Target"));
-	pParams->TryGet(_IgnoreNavigation, CStrID("IgnoreNavigation"));
-	pParams->TryGet(_Follow, CStrID("Follow"));
+	if (pParams) ParamsFormat::Deserialize(*pParams, *this);
 }
 //---------------------------------------------------------------------
 

@@ -48,21 +48,16 @@ void CBehaviourTreeCondition::Init(const Data::CParams* pParams)
 {
 	if (!pParams) return;
 
-	pParams->TryGet(_OverrideLowerPriority, CStrID("OverrideLowerPriority"));
+	ParamsFormat::Deserialize(*pParams, *this);
 
-	if (auto* pDesc = pParams->Find(CStrID("Condition")))
+	if (_OverrideLowerPriority && _Condition.Type)
 	{
-		ParamsFormat::Deserialize(pDesc->GetRawValue(), _Condition);
-
-		if (_OverrideLowerPriority)
-		{
-			// Gather context (blackboard) keys used by the conditon to subscribe on their changes
-			_UsedBBKeys.reserve(16);
-			EnumerateUsedContextKeys(_Condition, _UsedBBKeys);
-			std::sort(_UsedBBKeys.begin(), _UsedBBKeys.end());
-			_UsedBBKeys.erase(std::unique(_UsedBBKeys.begin(), _UsedBBKeys.end()), _UsedBBKeys.end());
-			_UsedBBKeys.shrink_to_fit();
-		}
+		// Gather context (blackboard) keys used by the conditon to subscribe on their changes
+		_UsedBBKeys.reserve(16);
+		EnumerateUsedContextKeys(_Condition, _UsedBBKeys);
+		std::sort(_UsedBBKeys.begin(), _UsedBBKeys.end());
+		_UsedBBKeys.erase(std::unique(_UsedBBKeys.begin(), _UsedBBKeys.end()), _UsedBBKeys.end());
+		_UsedBBKeys.shrink_to_fit();
 	}
 }
 //---------------------------------------------------------------------

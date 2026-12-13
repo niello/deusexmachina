@@ -5,11 +5,10 @@
 namespace DEM::RPG
 {
 
-void InitTalkable(Game::CGameWorld& World, Resources::CResourceManager& ResMgr)
+void InitTalkable(Game::CGameWorld& World)
 {
-	World.ForEachComponent<DEM::RPG::CTalkingComponent>([&ResMgr](auto EntityID, DEM::RPG::CTalkingComponent& Component)
+	World.ForEachComponent<DEM::RPG::CTalkingComponent>([](auto EntityID, DEM::RPG::CTalkingComponent& Component)
 	{
-		ResMgr.RegisterResource<DEM::Flow::CFlowAsset>(Component.Asset);
 		if (!Component.Asset) return;
 
 		if (auto pFlow = Component.Asset->ValidateObject<DEM::Flow::CFlowAsset>())

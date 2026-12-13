@@ -198,7 +198,7 @@ void CItemList::Evaluate(Game::CGameSession& Session, std::map<CStrID, CItemStac
 }
 //---------------------------------------------------------------------
 
-void CItemList::OnPostLoad(Resources::CResourceManager& ResMgr)
+void CItemList::OnPostLoad()
 {
 	// Random list must be limited. Default case is a single record.
 	if (Random && !RecordLimit && !ItemLimit.Count && !ItemLimit.Cost && !ItemLimit.Weight && !ItemLimit.Volume)
@@ -209,12 +209,8 @@ void CItemList::OnPostLoad(Resources::CResourceManager& ResMgr)
 		if (Record.MinCount > Record.MaxCount)
 			std::swap(Record.MinCount, Record.MaxCount);
 
-		// Recursively load sub-lists
-		ResMgr.RegisterResource<CItemList>(Record.SubList);
 		if (Record.SubList)
 		{
-			Record.SubList->ValidateObject<CItemList>();
-
 			// Can't generate both item and sub-list from the single record
 			n_assert(!Record.ItemTemplateID);
 			Record.ItemTemplateID = {};

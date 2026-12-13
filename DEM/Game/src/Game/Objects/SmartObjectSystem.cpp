@@ -286,11 +286,10 @@ void UpdateSmartObjects(CGameWorld& World, CGameSession& Session, float dt)
 //---------------------------------------------------------------------
 
 // FIXME: how to init SO created in runtime?
-void InitSmartObjects(CGameWorld& World, CGameSession& Session, Resources::CResourceManager& ResMgr)
+void InitSmartObjects(CGameWorld& World, CGameSession& Session)
 {
-	World.ForEachComponent<CSmartObjectComponent>([&World, &Session, &ResMgr](auto EntityID, CSmartObjectComponent& SOComponent)
+	World.ForEachComponent<CSmartObjectComponent>([&World, &Session](auto EntityID, CSmartObjectComponent& SOComponent)
 	{
-		ResMgr.RegisterResource<CSmartObject>(SOComponent.Asset);
 		if (!SOComponent.Asset) return;
 
 		if (auto pSmart = SOComponent.Asset->ValidateObject<CSmartObject>())

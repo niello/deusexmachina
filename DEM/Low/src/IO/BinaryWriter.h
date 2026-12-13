@@ -13,6 +13,11 @@ namespace Data
 	typedef Ptr<class CDataScheme> PDataScheme;
 }
 
+namespace Resources
+{
+	typedef Ptr<class CResource> PResource;
+}
+
 namespace IO
 {
 
@@ -50,12 +55,14 @@ public:
 	template<> bool		Write<Data::CDataArray>(const Data::CDataArray& Value);
 	template<> bool		Write<Data::PDataArray>(const Data::PDataArray& Value) { return !Value || Write<Data::CDataArray>(*Value); }
 	template<> bool		Write<Data::CBufferMalloc>(const Data::CBufferMalloc& Value);
+	template<> bool		Write<Resources::PResource>(const Resources::PResource& Value);
 
 	// Must list each specialization above that writes a value dependent size
 	template<typename T>
 	static constexpr bool HasVariableWriteSize = std::is_same_v<T, char*> || std::is_same_v<T, const char*> || std::is_same_v<T, std::string> ||
 		std::is_same_v<T, CStrID> || std::is_same_v<T, Data::CParams> || std::is_same_v<T, Data::PParams> || std::is_same_v<T, Data::CParam> ||
-		std::is_same_v<T, Data::CData> || std::is_same_v<T, Data::CDataArray> || std::is_same_v<T, Data::PDataArray> || std::is_same_v<T, Data::CBufferMalloc>;
+		std::is_same_v<T, Data::CData> || std::is_same_v<T, Data::CDataArray> || std::is_same_v<T, Data::PDataArray> || std::is_same_v<T, Data::CBufferMalloc> ||
+		std::is_same_v<T, Resources::PResource>;
 
 	/*
 	template<typename U>

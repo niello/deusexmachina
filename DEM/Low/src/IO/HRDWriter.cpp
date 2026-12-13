@@ -1,14 +1,52 @@
 #include "HRDWriter.h"
 
-#include <Data/DataArray.h>
-#include <Data/Params.h>
+#include <Data/DataVisit.h>
 #include <Data/StringUtils.h>
+#include <algorithm>
+#include <charconv>
+#include <cmath>
+#include <span>
 
 #define WRITE_STATIC_STRING(s) { if (Stream.Write(s, sizeof(s) - 1) != (sizeof(s) - 1)) FAIL; }
 #define WRITE_NSTRING(s) { const auto& __Tmp = s; if (Stream.Write(__Tmp.c_str(), __Tmp.size()) != __Tmp.size()) FAIL; }
 
 namespace IO
 {
+
+// The shortest text that reads back exactly. No exponent, which HRD lacks, and always a dot, so it isn't read as int.
+static bool WriteFloat(IStream& Stream, float Value)
+{
+	char Buffer[64];
+	char* pEnd = std::to_chars(std::begin(Buffer), std::end(Buffer) - 2, Value, std::chars_format::fixed).ptr;
+	if (std::isfinite(Value) && std::find(Buffer, pEnd, '.') == pEnd)
+	{
+		*pEnd++ = '.';
+		*pEnd++ = '0';
+	}
+	const auto Size = static_cast<UPTR>(pEnd - Buffer);
+	return Stream.Write(Buffer, Size) == Size;
+}
+//---------------------------------------------------------------------
+
+static bool WriteFloats(IStream& Stream, std::span<const float> Values)
+{
+	for (size_t i = 0; i < Values.size(); ++i)
+	{
+		if (i) WRITE_STATIC_STRING(", ")
+		if (!WriteFloat(Stream, Values[i])) FAIL;
+	}
+	OK;
+}
+//---------------------------------------------------------------------
+
+static bool WriteFloatTuple(IStream& Stream, std::span<const float> Values)
+{
+	WRITE_STATIC_STRING("(")
+	if (!WriteFloats(Stream, Values)) FAIL;
+	WRITE_STATIC_STRING(")")
+	OK;
+}
+//---------------------------------------------------------------------
 
 bool CHRDWriter::WriteParams(const Data::CParams& Value)
 {
@@ -34,131 +72,132 @@ bool CHRDWriter::WriteParam(const Data::CParam& Value)
 }
 //---------------------------------------------------------------------
 
+template<> bool CHRDWriter::WriteValue(const Data::CVoid&)
+{
+	WRITE_STATIC_STRING("null")
+	OK;
+}
+//---------------------------------------------------------------------
+
+template<> bool CHRDWriter::WriteValue(const bool& Value)
+{
+	if (Value) WRITE_STATIC_STRING("true")
+	else WRITE_STATIC_STRING("false")
+	OK;
+}
+//---------------------------------------------------------------------
+
+template<> bool CHRDWriter::WriteValue(const int& Value)
+{
+	WRITE_NSTRING(StringUtils::ToString(Value))
+	OK;
+}
+//---------------------------------------------------------------------
+
+template<> bool CHRDWriter::WriteValue(const float& Value)
+{
+	return WriteFloat(Stream, Value);
+}
+//---------------------------------------------------------------------
+
+template<> bool CHRDWriter::WriteValue(const std::string& Value)
+{
+	//!!!correctly serialize \n, \t etc!
+	WRITE_STATIC_STRING("\"")
+	WRITE_NSTRING(Value)
+	WRITE_STATIC_STRING("\"")
+	OK;
+}
+//---------------------------------------------------------------------
+
+template<> bool CHRDWriter::WriteValue(const CStrID& Value)
+{
+	//!!!correctly serialize \n, \t etc!
+	WRITE_STATIC_STRING("'")
+	if (!WriteCharString(Value.CStr())) FAIL;
+	WRITE_STATIC_STRING("'")
+	OK;
+}
+//---------------------------------------------------------------------
+
+template<> bool CHRDWriter::WriteValue(const vector3& Value)
+{
+	return WriteFloatTuple(Stream, Value.v);
+}
+//---------------------------------------------------------------------
+
+template<> bool CHRDWriter::WriteValue(const vector4& Value)
+{
+	return WriteFloatTuple(Stream, Value.v);
+}
+//---------------------------------------------------------------------
+
+template<> bool CHRDWriter::WriteValue(const matrix44& Value)
+{
+	WRITE_STATIC_STRING("(")
+	for (size_t Row = 0; Row < 4; ++Row)
+	{
+		if (Row)
+		{
+			WRITE_STATIC_STRING(", \n\t")
+			if (!WriteIndent()) FAIL;
+		}
+		if (!WriteFloats(Stream, Value.m[Row])) FAIL;
+	}
+	WRITE_STATIC_STRING(")")
+	OK;
+}
+//---------------------------------------------------------------------
+
+// HRD has no form for binary data
+template<> bool CHRDWriter::WriteValue(const Data::CBufferMalloc&)
+{
+	FAIL;
+}
+//---------------------------------------------------------------------
+
+template<> bool CHRDWriter::WriteValue(const Data::PDataArray& Value)
+{
+	if (!WriteIndent()) FAIL;
+	WRITE_STATIC_STRING("[\n")
+	++CurrTabLevel;
+	const Data::CDataArray& A = *Value;
+	for (UPTR i = 0; i < A.size(); ++i)
+	{
+		const Data::CData& Elm = A[i];
+		if (!Elm.IsA<Data::PParams>() && !Elm.IsA<Data::PDataArray>())
+			if (!WriteIndent()) FAIL;
+		if (!WriteData(Elm)) FAIL;
+		if (i < A.size() - 1) WRITE_STATIC_STRING(",\n")
+		else WRITE_STATIC_STRING("\n")
+	}
+	--CurrTabLevel;
+	if (!WriteIndent()) FAIL;
+	WRITE_STATIC_STRING("]")
+	OK;
+}
+//---------------------------------------------------------------------
+
+template<> bool CHRDWriter::WriteValue(const Data::PParams& Value)
+{
+	if (!WriteIndent()) FAIL;
+	WRITE_STATIC_STRING("{\n")
+	++CurrTabLevel;
+	for (UPTR i = 0; i < Value->GetCount(); ++i)
+	{
+		if (!WriteIndent()) FAIL;
+		if (!WriteParam(Value->Get(i))) FAIL;
+	}
+	--CurrTabLevel;
+	if (!WriteIndent()) FAIL;
+	WRITE_STATIC_STRING("}")
+	OK;
+}
+//---------------------------------------------------------------------
+
 bool CHRDWriter::WriteData(const Data::CData& Value)
 {
-	if (Value.IsVoid()) WRITE_STATIC_STRING("null")
-	else if (Value.IsA<bool>())
-	{
-		if (Value.GetValue<bool>()) WRITE_STATIC_STRING("true")
-		else WRITE_STATIC_STRING("false")
-	}
-	else if (Value.IsA<int>()) WRITE_NSTRING(StringUtils::ToString(Value))
-	else if (Value.IsA<float>()) WRITE_NSTRING(StringUtils::ToString(Value))
-	else if (Value.IsA<std::string>())
-	{
-		//!!!correctly serialize \n, \t etc!
-		WRITE_STATIC_STRING("\"")
-		WRITE_NSTRING(Value.GetValue<std::string>())
-		WRITE_STATIC_STRING("\"")
-	}
-	else if (Value.IsA<CStrID>())
-	{
-		//!!!correctly serialize \n, \t etc!
-		WRITE_STATIC_STRING("'")
-		if (!WriteCharString(Value.GetValue<CStrID>().CStr())) FAIL;
-		WRITE_STATIC_STRING("'")
-	}
-	else if (Value.IsA<vector3>())
-	{
-		const vector3& V = Value.GetValue<vector3>();
-		WRITE_STATIC_STRING("(")
-		WRITE_NSTRING(StringUtils::ToString(V.x))
-		WRITE_STATIC_STRING(", ")
-		WRITE_NSTRING(StringUtils::ToString(V.y))
-		WRITE_STATIC_STRING(", ")
-		WRITE_NSTRING(StringUtils::ToString(V.z))
-		WRITE_STATIC_STRING(")")
-	}
-	else if (Value.IsA<vector4>())
-	{
-		const vector4& V = Value.GetValue<vector4>();
-		WRITE_STATIC_STRING("(")
-		WRITE_NSTRING(StringUtils::ToString(V.x))
-		WRITE_STATIC_STRING(", ")
-		WRITE_NSTRING(StringUtils::ToString(V.y))
-		WRITE_STATIC_STRING(", ")
-		WRITE_NSTRING(StringUtils::ToString(V.z))
-		WRITE_STATIC_STRING(", ")
-		WRITE_NSTRING(StringUtils::ToString(V.w))
-		WRITE_STATIC_STRING(")")
-	}
-	else if (Value.IsA<matrix44>())
-	{
-		const matrix44& M = Value.GetValue<matrix44>();
-		WRITE_STATIC_STRING("(")
-		WRITE_NSTRING(StringUtils::ToString(M.m[0][0]))
-		WRITE_STATIC_STRING(", ")
-		WRITE_NSTRING(StringUtils::ToString(M.m[0][1]))
-		WRITE_STATIC_STRING(", ")
-		WRITE_NSTRING(StringUtils::ToString(M.m[0][2]))
-		WRITE_STATIC_STRING(", ")
-		WRITE_NSTRING(StringUtils::ToString(M.m[0][3]))
-		WRITE_STATIC_STRING(", \n\t")
-		if (!WriteIndent()) FAIL;
-		WRITE_NSTRING(StringUtils::ToString(M.m[1][0]))
-		WRITE_STATIC_STRING(", ")
-		WRITE_NSTRING(StringUtils::ToString(M.m[1][1]))
-		WRITE_STATIC_STRING(", ")
-		WRITE_NSTRING(StringUtils::ToString(M.m[1][2]))
-		WRITE_STATIC_STRING(", ")
-		WRITE_NSTRING(StringUtils::ToString(M.m[1][3]))
-		WRITE_STATIC_STRING(", \n\t")
-		if (!WriteIndent()) FAIL;
-		WRITE_NSTRING(StringUtils::ToString(M.m[2][0]))
-		WRITE_STATIC_STRING(", ")
-		WRITE_NSTRING(StringUtils::ToString(M.m[2][1]))
-		WRITE_STATIC_STRING(", ")
-		WRITE_NSTRING(StringUtils::ToString(M.m[2][2]))
-		WRITE_STATIC_STRING(", ")
-		WRITE_NSTRING(StringUtils::ToString(M.m[2][3]))
-		WRITE_STATIC_STRING(", \n\t")
-		if (!WriteIndent()) FAIL;
-		WRITE_NSTRING(StringUtils::ToString(M.m[3][0]))
-		WRITE_STATIC_STRING(", ")
-		WRITE_NSTRING(StringUtils::ToString(M.m[3][1]))
-		WRITE_STATIC_STRING(", ")
-		WRITE_NSTRING(StringUtils::ToString(M.m[3][2]))
-		WRITE_STATIC_STRING(", ")
-		WRITE_NSTRING(StringUtils::ToString(M.m[3][3]))
-		WRITE_STATIC_STRING(")")
-	}
-	else if (Value.IsA<Data::PDataArray>())
-	{
-		if (!WriteIndent()) FAIL;
-		WRITE_STATIC_STRING("[\n")
-		++CurrTabLevel;
-		const Data::CDataArray& A = *Value.GetValue<Data::PDataArray>();
-		for (UPTR i = 0; i < A.size(); ++i)
-		{
-			const Data::CData& Elm = A[i];
-			if (!Elm.IsA<Data::PParams>() && !Elm.IsA<Data::PDataArray>())
-				if (!WriteIndent()) FAIL;
-			if (!WriteData(A[i])) FAIL;
-			if (i < A.size() - 1) WRITE_STATIC_STRING(",\n")
-			else WRITE_STATIC_STRING("\n")
-		}
-		--CurrTabLevel;
-		if (!WriteIndent()) FAIL;
-		WRITE_STATIC_STRING("]")
-	}
-	else if (Value.IsA<Data::PParams>())
-	{
-		if (!WriteIndent()) FAIL;
-		WRITE_STATIC_STRING("{\n")
-		++CurrTabLevel;
-		Data::PParams P = Value.GetValue<Data::PParams>();
-		for (UPTR i = 0; i < P->GetCount(); ++i)
-		{
-			if (!WriteIndent()) FAIL;
-			if (!WriteParam(P->Get(i))) FAIL;
-		}
-		--CurrTabLevel;
-		if (!WriteIndent()) FAIL;
-		WRITE_STATIC_STRING("}")
-	}
-	//else FAIL; //???
-
-	OK;
+	return Data::Visit(Value, [this](const auto& TypedValue) { return WriteValue(TypedValue); });
 }
 //---------------------------------------------------------------------
 

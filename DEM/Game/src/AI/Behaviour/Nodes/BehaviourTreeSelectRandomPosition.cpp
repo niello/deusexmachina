@@ -11,11 +11,7 @@ namespace DEM::AI
 
 void CBehaviourTreeSelectRandomPosition::Init(const Data::CParams* pParams)
 {
-	if (!pParams) return;
-
-	ParameterFromData(_From, *pParams, CStrID("From"));
-	ParameterFromData(_Radius, *pParams, CStrID("Radius"));
-	pParams->TryGet(_DestBBKey, CStrID("DestBBKey"));
+	if (pParams) ParamsFormat::Deserialize(*pParams, *this);
 }
 //---------------------------------------------------------------------
 

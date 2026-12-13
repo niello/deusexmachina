@@ -9,8 +9,9 @@ bool CDataScheme::Init(const CParams& Desc)
 	for (UPTR i = 0; i < Desc.GetCount(); ++i)
 	{
 		const CParam& Prm = Desc.Get(i);
-		if (!Prm.IsA<PParams>()) FAIL;
-		const CParams& Value = *Prm.GetValue<PParams>();
+		const auto* pValue = Prm.GetRawValue().As<PParams>();
+		if (!pValue) FAIL;
+		const CParams& Value = **pValue;
 		
 		CRecord Rec;
 
@@ -31,28 +32,28 @@ bool CDataScheme::Init(const CParams& Desc)
 		CData* TypeIDVal;
 		if (Value.TryGet(TypeIDVal, CStrID("Type")))
 		{
-			if (TypeIDVal->IsA<int>())
+			if (const auto* pTypeCode = TypeIDVal->As<int>())
 			{
-				Rec.pType = VisitTypeByCode(static_cast<uint8_t>(TypeIDVal->GetValue<int>()), [](auto Type) -> const DEM::Meta::CTypeInfo*
+				Rec.pType = VisitTypeByCode(static_cast<uint8_t>(*pTypeCode), [](auto Type) -> const DEM::Meta::CTypeInfo*
 				{
 					using T = typename decltype(Type)::type;
 					if constexpr (std::is_same_v<T, CVoid>) return nullptr;
 					else return &DEM::Meta::TypeInfo<T>;
 				});
 			}
-			else if (TypeIDVal->IsA<std::string>()) Rec.pType = FindValueType(TypeIDVal->GetValue<std::string>());
+			else if (const auto* pTypeName = TypeIDVal->As<std::string>()) Rec.pType = FindValueType(*pTypeName);
 			else Sys::Error("CDataScheme::Init -> Wrong type of TypeID param. Must be int or string.");
 		}
 
 		CData* SchemeVal;
 		if (Value.TryGet(SchemeVal, CStrID("Scheme")))
 		{
-			if (SchemeVal->IsA<PParams>())
+			if (const auto* pSchemeDesc = SchemeVal->As<PParams>())
 			{
 				Rec.Scheme = n_new(CDataScheme);
-				if (!Rec.Scheme->Init(*SchemeVal->GetValue<PParams>())) FAIL;
+				if (!Rec.Scheme->Init(**pSchemeDesc)) FAIL;
 			}
-			else if (SchemeVal->IsA<CStrID>()) Rec.SchemeID = SchemeVal->GetValue<CStrID>();
+			else if (const auto* pSchemeID = SchemeVal->As<CStrID>()) Rec.SchemeID = *pSchemeID;
 			else Sys::Error("CDataScheme::Init -> Wrong type of Scheme param. Must be params or strid.");
 		}
 

@@ -16,19 +16,6 @@
 namespace DEM::RPG
 {
 
-void InitVendors(Game::CGameWorld& World, Resources::CResourceManager& ResMgr)
-{
-	World.ForEachComponent<CVendorComponent>([&ResMgr](auto EntityID, CVendorComponent& Component)
-	{
-		ResMgr.RegisterResource<CItemList>(Component.ItemGeneratorAsset);
-		if (Component.ItemGeneratorAsset) Component.ItemGeneratorAsset->ValidateObject<CItemList>();
-
-		ResMgr.RegisterResource<CItemList>(Component.CurrencyListAsset);
-		if (Component.CurrencyListAsset) Component.CurrencyListAsset->ValidateObject<CItemList>();
-	});
-}
-//---------------------------------------------------------------------
-
 // TODO: pass RNG instance or RNG seed in
 void RegenerateGoods(Game::CGameSession& Session, Game::HEntity VendorID, bool Force)
 {

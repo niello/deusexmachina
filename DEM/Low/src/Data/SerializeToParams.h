@@ -294,6 +294,13 @@ struct ParamsFormat
 	}
 	//---------------------------------------------------------------------
 
+	template<typename T> requires Meta::IsDescribed<T>
+	static inline void Deserialize(const Data::CParams& Input, T& Value)
+	{
+		Serialization::ParamsFormat<T>::Deserialize(Input, Value);
+	}
+	//---------------------------------------------------------------------
+
 	template<typename T, typename std::enable_if_t<Meta::is_fixed_single_collection_v<T>>* = nullptr>
 	static inline void Deserialize(const Data::CData& Input, T& Vector)
 	{
@@ -561,20 +568,31 @@ struct ParamsFormat<T, typename std::enable_if_t<Meta::is_not_collection_v<T> &&
 	static inline void Deserialize(const Data::CData& Input, T& Value)
 	{
 		if (auto pParamsPtr = Input.As<Data::PParams>())
+			Deserialize(*pParamsPtr->Get(), Value);
+	}
+
+	static inline void Deserialize(const Data::CParams& Input, T& Value)
+	{
+		DEM::Meta::ForEachMember<T>([&Input, &Value](auto Member)
 		{
-			DEM::Meta::ForEachMember<T>([pParams = pParamsPtr->Get(), &Value](auto Member)
+			if constexpr (!Member.Has(DEM::Meta::NoSave))
 			{
-				if constexpr (!Member.Has(DEM::Meta::NoSave))
+				if (auto pParam = Input.Find(CStrID(Member.Name)))
 				{
-					if (auto pParam = pParams->Find(CStrID(Member.Name)))
+					// In place, so that parts absent in data keep their current values, e.g. defaults from the constructor
+					if constexpr (Member.IsField)
 					{
-						DEM::Meta::TMemberValue<decltype(Member)> FieldValue;
+						DEM::ParamsFormat::Deserialize(pParam->GetRawValue(), Member.Ref(Value));
+					}
+					else
+					{
+						DEM::Meta::TMemberValue<decltype(Member)> FieldValue = Member.Get(Value);
 						DEM::ParamsFormat::Deserialize(pParam->GetRawValue(), FieldValue);
 						Member.Set(Value, std::move(FieldValue));
 					}
 				}
-			});
-		}
+			}
+		});
 	}
 
 	static inline bool SerializeDiff(Data::CData& Output, const T& Value, const T& BaseValue)

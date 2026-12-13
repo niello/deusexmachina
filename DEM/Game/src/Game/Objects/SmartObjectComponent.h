@@ -11,12 +11,13 @@
 
 namespace DEM::Game
 {
+class CSmartObject;
 
 struct CSmartObjectComponent
 {
 	DEM::Anim::CTimelinePlayer Player;
 
-	Resources::PResource       Asset; // CSmartObject
+	Resources::PResource       Asset;
 	CFixedArray<CZone>         Zones; // Per-entity interaction zones
 
 	CStrID                     CurrState;
@@ -41,7 +42,7 @@ struct CSmartObjectComponent
 };
 
 DEM_META_BEGIN(CSmartObjectComponent)
-	DEM_FIELD(Asset)
+	DEM_FIELD(Asset, Resources::CResourceType<CSmartObject>{})
 	DEM_FIELD(Zones)
 	DEM_FIELD(CurrState)
 DEM_META_END

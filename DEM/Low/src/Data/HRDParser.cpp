@@ -3,6 +3,7 @@
 #include <Data/DataArray.h>
 #include <Data/Params.h>
 #include <Data/StringUtils.h>
+#include <charconv>
 #include <ctype.h>
 
 namespace Data
@@ -584,7 +585,14 @@ void CHRDParser::AddConst(std::vector<CToken>& Tokens, const std::string& Const,
 	{
 		case T_INT:		Data = StringUtils::ToInt(Const.c_str()); break;
 		case T_INT_HEX:	Data = (int)strtoul(Const.c_str(), nullptr, 16); break; //!!!can use 0 base to autodetect radix
-		case T_FLOAT:	Data = StringUtils::ToFloat(Const.c_str()); break;
+		case T_FLOAT:
+		{
+			// Not atof: rounds directly to float and ignores the locale, so written floats read back exactly
+			float Value = 0.f;
+			std::from_chars(Const.data(), Const.data() + Const.size(), Value);
+			Data = Value;
+			break;
+		}
 		case T_STRING:	Data = std::string(Const); break;
 		case T_STRID:	Data = CStrID(Const); break;
 		default:		Sys::Error("Unknown data type\n");

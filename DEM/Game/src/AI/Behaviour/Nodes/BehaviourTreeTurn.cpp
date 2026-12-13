@@ -11,10 +11,7 @@ namespace DEM::AI
 
 void CBehaviourTreeTurn::Init(const Data::CParams* pParams)
 {
-	if (!pParams) return;
-
-	ParameterFromData(_Target, *pParams, CStrID("Target"));
-	pParams->TryGet(_Follow, CStrID("Follow"));
+	if (pParams) ParamsFormat::Deserialize(*pParams, *this);
 }
 //---------------------------------------------------------------------
 

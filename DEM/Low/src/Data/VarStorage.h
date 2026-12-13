@@ -38,7 +38,7 @@ class CVarStorage
 public:
 
 	template<typename T>
-	using TEffective = std::conditional_t<DEM::Meta::contains_type<T, TVarTypes...>(), T, DEM::Meta::best_match_t<T, TVarTypes...>>;
+	using TEffective = DEM::Meta::best_match_t<T, TVarTypes...>;
 
 protected:
 
@@ -130,7 +130,7 @@ public:
 		{
 			static_assert(Supports<T>(), "Requested type is not supported by this storage");
 			n_assert_dbg(Handle.TypeIdx == TypeIndex<T>);
-			return std::get<std::vector<TEffective<T>>>(_Storages)[Handle.VarIdx];
+			return static_cast<T>(std::get<std::vector<TEffective<T>>>(_Storages)[Handle.VarIdx]);
 		}
 	}
 
@@ -154,7 +154,7 @@ public:
 		{
 			static_assert(Supports<T>(), "Requested type is not supported by this storage");
 			const auto& Storage = std::get<std::vector<TEffective<T>>>(_Storages);
-			return (Handle.TypeIdx == TypeIndex<T> && Handle.VarIdx < Storage.size()) ? Storage[Handle.VarIdx] : Default;
+			return (Handle.TypeIdx == TypeIndex<T> && Handle.VarIdx < Storage.size()) ? static_cast<T>(Storage[Handle.VarIdx]) : Default;
 		}
 	}
 

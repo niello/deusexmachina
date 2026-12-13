@@ -1,5 +1,9 @@
 #pragma once
 #include <rtm/math.h>
+#include <cstddef>
+#include <iterator>
+#include <memory>
+#include <new>
 #include <type_traits>
 #include <utility>
 
@@ -39,60 +43,56 @@ constexpr bool should_pass_by_value = (std::is_trivially_copyable_v<std::decay_t
 // Moving an object by copying its bytes and then forgetting the source is valid. Specialize for such non-trivial types.
 template<typename T> constexpr bool IsTriviallyRelocatable = std::is_trivially_copyable_v<T>;
 
-// https://stackoverflow.com/questions/27338428/variadic-template-that-determines-the-best-conversion
-// NB: yields 'void' for ambiguous conversions. Numeric conversions are frequently ambiguous, e.g. integral vs float.
-template <typename T, typename... E>
-struct best_conversion
+namespace Detail
 {
-	template <typename...> struct overloads {};
 
-	template <typename U, typename... Rest>
-	struct overloads<U, Rest...> : overloads<Rest...>
-	{
-		using overloads<Rest...>::call;
-		static U call(U);
-	};
+template<typename E, typename T>
+concept IsNonNarrowing = requires(T&& Value) { std::type_identity_t<E[]>{ std::forward<T>(Value) }; };
 
-	template <typename U>
-	struct overloads<U>
-	{
-		static U call(U);
-	};
-
-	template <typename... E_>
-	static decltype(overloads<E_...>::call(std::declval<T>())) best_conv(int);
-
-	template <typename...>
-	static void best_conv(...);
-
-	using type = decltype(best_conv<E...>(0));
+template<typename T, typename E>
+struct CConversionOverload
+{
+	E operator ()(E) const requires IsNonNarrowing<E, T>;
 };
 
-template <typename... T>
-using best_conversion_t = typename best_conversion<T...>::type;
-//---------------------------------------------------------------------
-
-template <typename T, typename... E>
-struct find_constructible;
-
-template <typename T, typename... E>
-using find_constructible_t = typename find_constructible<T, E...>::type;
-
-template <typename T, typename E1, typename... ERest>
-struct find_constructible<T, E1, ERest...>
+template<typename T, typename... E>
+struct CConversionOverloads : CConversionOverload<T, E>...
 {
-	using type = std::conditional_t<std::is_constructible_v<E1, T>, E1, find_constructible_t<T, ERest...>>;
+	using CConversionOverload<T, E>::operator ()...;
 };
 
-template <typename T>
-struct find_constructible<T>
-{
-	using type = void;
-};
-//---------------------------------------------------------------------
+template<typename T, typename... E>
+struct CNonNarrowingMatch { using type = void; };
 
-template <typename T, typename... E>
-using best_match_t = std::conditional_t<std::is_void_v<best_conversion_t<T, E...>>, find_constructible_t<T, E...>, best_conversion_t<T, E...>>;
+template<typename T, typename... E> requires requires { CConversionOverloads<T, E...>{}(std::declval<T>()); }
+struct CNonNarrowingMatch<T, E...> { using type = decltype(CConversionOverloads<T, E...>{}(std::declval<T>())); };
+
+template<typename T> concept IsNumber = std::is_arithmetic_v<T> && !std::is_same_v<T, bool>;
+
+template<typename T, typename E>
+constexpr bool IsSameNumberKind = IsNumber<T> && IsNumber<E> && (std::is_floating_point_v<T> == std::is_floating_point_v<E>);
+
+template<typename T, typename... E> struct CSameKindNumber { using type = void; };
+
+template<typename T, typename E1, typename... ERest>
+struct CSameKindNumber<T, E1, ERest...>
+{
+	using type = std::conditional_t<IsSameNumberKind<T, E1>, E1, typename CSameKindNumber<T, ERest...>::type>;
+};
+
+template<typename T, typename... E>
+struct CBestMatch
+{
+	using TNonNarrowing = typename CNonNarrowingMatch<T, E...>::type;
+	using type = std::conditional_t<std::is_void_v<TNonNarrowing>, typename CSameKindNumber<std::remove_cvref_t<T>, E...>::type, TNonNarrowing>;
+};
+
+}
+
+// The type from E to store T: the best non-narrowing conversion, as std::variant chooses it, or else the first number of
+// the same kind, integral or floating, e.g. U32 to int, double to float. Never bool for other types. void if none or ambiguous.
+template<typename T, typename... E>
+using best_match_t = typename Detail::CBestMatch<T, E...>::type;
 //---------------------------------------------------------------------
 
 template<typename T, typename... TTypes>
@@ -108,6 +108,51 @@ template<typename T, typename... TTypes>
 constexpr bool contains_type()
 {
 	return (std::is_same_v<T, TTypes> || ...);
+}
+//---------------------------------------------------------------------
+
+// Index of the first true value, or the count if there is none
+template<bool... Values>
+consteval size_t FindFirstTrue()
+{
+	constexpr bool IsTrue[] = { Values..., false };
+	for (size_t I = 0; I < sizeof...(Values); ++I)
+		if (IsTrue[I]) return I;
+	return sizeof...(Values);
+}
+//---------------------------------------------------------------------
+
+template<typename T> concept IsContainer = requires { typename T::value_type; std::begin(std::declval<T&>()); };
+template<typename T> concept IsMap = IsContainer<T> && requires { typename T::mapped_type; };
+template<typename T> concept IsOptional = !IsContainer<T> && requires(const T& Value) { typename T::value_type; Value.has_value(); *Value; };
+template<typename T> concept IsTupleLike = !IsContainer<T> && requires { std::tuple_size<T>::value; };
+
+template<typename T> constexpr bool IsUniquePtr = false;
+template<typename T, typename TDeleter> constexpr bool IsUniquePtr<std::unique_ptr<T, TDeleter>> = true;
+
+template<typename T> using TRangeValue = std::remove_cvref_t<decltype(*std::begin(std::declval<const T&>()))>;
+template<typename T> using TPointee = std::remove_cvref_t<decltype(*std::declval<T&>())>;
+//---------------------------------------------------------------------
+
+template<typename T>
+concept IsConstantDefault = requires { typename std::integral_constant<int, (static_cast<void>(T{}), 0)>; };
+
+// A default constructed value of T, shared by all callers
+template<typename T>
+const T& DefaultValue()
+{
+	if constexpr (IsConstantDefault<T>)
+	{
+		static constexpr T Value{};
+		return Value;
+	}
+	else
+	{
+		// Never destroyed, so that it doesn't depend on the destruction order of other statics
+		alignas(T) static std::byte Storage[sizeof(T)];
+		static const T* const pValue = new (Storage) T{};
+		return *pValue;
+	}
 }
 //---------------------------------------------------------------------
 

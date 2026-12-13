@@ -3,6 +3,7 @@
 #include <Data/SparseArray.hpp>
 #include <Data/SerializeToParams.h>
 #include <Data/SerializeToBinary.h>
+#include <Resources/ResolveResources.h>
 #include <Data/Buffer.h>
 #include <Events/Signal.h>
 #include <IO/Streams/MemStream.h>
@@ -86,10 +87,18 @@ template<typename T> struct CStorageSignals
 };
 struct CStorageNoSignals {};
 
+// Resolving needs complete resource types, so CGameWorld::RegisterComponent installs it, not every storage user
+template<typename T> struct CStorageResources
+{
+	void (*FnResolveResources)(T& Component, Resources::CResourceManager& ResMgr) = nullptr;
+};
+struct CStorageNoResources {};
+
 template<typename T, bool Signals = false>
 class CSparseComponentStorage : public IComponentStorage,
 	std::conditional_t<STORAGE_USE_DIFF_POOL<T>, CStoragePool<T>, CStorageNoPool>,
-	public std::conditional_t<Signals, CStorageSignals<T>, CStorageNoSignals>
+	public std::conditional_t<Signals, CStorageSignals<T>, CStorageNoSignals>,
+	public std::conditional_t<Resources::HasResources<T>, CStorageResources<T>, CStorageNoResources>
 {
 protected:
 
@@ -117,11 +126,20 @@ protected:
 	TInnerStorage            _Data;
 	CEntityMap<CIndexRecord> _IndexByEntity;
 
+	// Only for components stored in the world, not for temporary ones, e.g. loaded to compute a diff
+	void ResolveComponentResources(T& Component) const
+	{
+		if constexpr (Resources::HasResources<T>)
+			CStorageResources<T>::FnResolveResources(Component, _World.GetResourceManager());
+	}
+	//---------------------------------------------------------------------
+
 	void ValidateComponent(HEntity EntityID, CIndexRecord& Record)
 	{
 		n_assert_dbg(Record.Index == INVALID_INDEX && !Record.DiffDirty);
 		Record.Index = _Data.emplace(LoadComponent(EntityID, Record), EntityID);
 		n_assert_dbg(Record.Index != INVALID_INDEX);
+		ResolveComponentResources(_Data[Record.Index].first);
 	}
 	//---------------------------------------------------------------------
 
@@ -424,6 +442,7 @@ public:
 				{
 					IO::CBinaryReader Reader(Stream);
 					DEM::BinaryFormat::Deserialize(Reader, *pDst);
+					ResolveComponentResources(*pDst);
 					return true;
 				}
 
@@ -553,6 +572,7 @@ public:
 			// NB: Component must be default-created for LoadBaseComponent to work correctly.
 			LoadBaseComponent(EntityID, It->Value, Component);
 			DEM::ParamsFormat::DeserializeDiff(In, Component);
+			ResolveComponentResources(Component);
 		}
 
 		if (It->Value.Index != INVALID_INDEX)

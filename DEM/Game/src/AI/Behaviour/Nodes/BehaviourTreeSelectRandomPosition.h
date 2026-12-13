@@ -17,6 +17,12 @@ protected:
 	CParameter<float>                                  _Radius = 10.f;
 	CStrID                                             _DestBBKey;
 
+	DEM_META_INTRUSIVE_BEGIN(CBehaviourTreeSelectRandomPosition)
+		DEM_FIELD(_From, Name("From"))
+		DEM_FIELD(_Radius, Name("Radius"))
+		DEM_FIELD(_DestBBKey, Name("DestBBKey"))
+	DEM_META_END
+
 public:
 
 	virtual void      Init(const Data::CParams* pParams) override;

@@ -19,6 +19,12 @@ protected:
 
 	//???add tolerance as a parameter?
 
+	DEM_META_INTRUSIVE_BEGIN(CBehaviourTreeMove)
+		DEM_FIELD(_Target, Name("Target"))
+		DEM_FIELD(_IgnoreNavigation, Name("IgnoreNavigation"))
+		DEM_FIELD(_Follow, Name("Follow"))
+	DEM_META_END
+
 	std::optional<rtm::vector4f> GetPosition(const CBehaviourTreeContext& Ctx) const;
 
 public:

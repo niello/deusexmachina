@@ -2,8 +2,14 @@
 #include <Core/Object.h>
 #include <Data/Metadata.h>
 #include <Data/Params.h>
+#include <Resources/Resource.h>
 
 // Stores settings for building a character appearance from parts
+
+namespace Scene
+{
+	class CSceneNode;
+}
 
 namespace DEM::RPG
 {
@@ -33,7 +39,7 @@ public:
 using PAppearanceAsset = Ptr<CAppearanceAsset>;
 
 DEM_META_BEGIN(CAppearanceAsset::CVisualPartVariant)
-	DEM_FIELD(Asset)
+	DEM_FIELD(Asset, Resources::CResourceType<Scene::CSceneNode>{})
 	DEM_FIELD(Conditions)
 DEM_META_END
 

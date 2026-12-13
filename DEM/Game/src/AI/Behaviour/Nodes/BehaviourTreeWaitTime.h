@@ -15,6 +15,10 @@ protected:
 
 	CParameter<float> _Time = 1.f; // seconds
 
+	DEM_META_INTRUSIVE_BEGIN(CBehaviourTreeWaitTime)
+		DEM_FIELD(_Time, Name("Time"))
+	DEM_META_END
+
 public:
 
 	virtual void                      Init(const Data::CParams* pParams) override;

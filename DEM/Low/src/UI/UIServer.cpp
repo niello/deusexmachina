@@ -3,7 +3,7 @@
 #include <UI/UIContext.h>
 #include <Render/GPUDriver.h>
 #include <Events/EventServer.h>
-#include <Data/DataArray.h>
+#include <Data/SerializeToParams.h>
 
 #include <UI/CEGUI/DEMLogger.h>
 #include <UI/CEGUI/DEMRenderer.h>
@@ -22,6 +22,32 @@
 
 namespace UI
 {
+
+struct CUIStartupResources
+{
+	std::vector<std::string> Schemes;
+};
+
+DEM_META_BEGIN(CUIStartupResources)
+	DEM_FIELD(Schemes)
+DEM_META_END
+
+struct CUISettings
+{
+	std::vector<std::pair<CStrID, std::string>> ResourceGroups; // Group ID to directory
+	CUIStartupResources                         LoadOnStartup;
+	std::string                                 DefaultCursor;
+	std::string                                 DefaultTooltip;
+	std::string                                 DefaultFont;
+};
+
+DEM_META_BEGIN(CUISettings)
+	DEM_FIELD(ResourceGroups)
+	DEM_FIELD(LoadOnStartup)
+	DEM_FIELD(DefaultCursor)
+	DEM_FIELD(DefaultTooltip)
+	DEM_FIELD(DefaultFont)
+DEM_META_END
 
 CUIServer::CUIServer(Render::CGPUDriver& GPU, const Data::CParams* pSettings)
 {
@@ -50,15 +76,11 @@ CUIServer::CUIServer(Render::CGPUDriver& GPU, const Data::CParams* pSettings)
 	CEGUI::System::create(*Renderer, ResourceProvider, XMLParser);
 	CEGUISystem = CEGUI::System::getSingletonPtr();
 
-	Data::PParams ResourceGroups;
-	if (pSettings && pSettings->TryGet<Data::PParams>(ResourceGroups, CStrID("ResourceGroups")))
-	{
-		for (UPTR i = 0; i < ResourceGroups->GetCount(); ++i)
-		{
-			Data::CParam& Prm = ResourceGroups->Get(i);
-			ResourceProvider->setResourceGroupDirectory(Prm.GetName().CStr(), Prm.GetValue<std::string>().c_str());
-		}
-	}
+	CUISettings Settings;
+	if (pSettings) DEM::ParamsFormat::Deserialize(*pSettings, Settings);
+
+	for (const auto& [GroupID, Directory] : Settings.ResourceGroups)
+		ResourceProvider->setResourceGroupDirectory(GroupID.CStr(), Directory.c_str());
 
 	CEGUI::Font::setDefaultResourceGroup("fonts");
 	CEGUI::Scheme::setDefaultResourceGroup("schemes");
@@ -66,26 +88,17 @@ CUIServer::CUIServer(Render::CGPUDriver& GPU, const Data::CParams* pSettings)
 	CEGUI::WidgetLookManager::setDefaultResourceGroup("looknfeels");
 	CEGUI::WindowManager::setDefaultResourceGroup("layouts");
 
-	Data::PParams LoadOnStartup;
-	if (pSettings && pSettings->TryGet<Data::PParams>(LoadOnStartup, CStrID("LoadOnStartup")))
-	{
-		Data::PDataArray ResourcesToLoad;
-		if (LoadOnStartup->TryGet<Data::PDataArray>(ResourcesToLoad, CStrID("Schemes")))
-			for (UPTR i = 0; i < ResourcesToLoad->size(); ++i)
-				LoadScheme(ResourcesToLoad->Get<std::string>(i).c_str());
-	}
+	for (const auto& SchemeFile : Settings.LoadOnStartup.Schemes)
+		LoadScheme(SchemeFile.c_str());
 
-	const std::string& DefaultCursor = pSettings ? pSettings->Get<std::string>(CStrID("DefaultCursor"), EmptyString) : EmptyString;
-	if (!DefaultCursor.empty())
-		CEGUISystem->setDefaultCursorName(DefaultCursor.c_str());
+	if (!Settings.DefaultCursor.empty())
+		CEGUISystem->setDefaultCursorName(Settings.DefaultCursor.c_str());
 
-	const std::string& DefaultTooltip = pSettings ? pSettings->Get<std::string>(CStrID("DefaultTooltip"), EmptyString) : EmptyString;
-	if (!DefaultTooltip.empty())
-		CEGUISystem->setDefaultTooltipType(DefaultTooltip.c_str());
+	if (!Settings.DefaultTooltip.empty())
+		CEGUISystem->setDefaultTooltipType(Settings.DefaultTooltip.c_str());
 
-	const std::string& DefaultFont = pSettings ? pSettings->Get<std::string>(CStrID("DefaultFont"), EmptyString) : EmptyString;
-	if (!DefaultFont.empty())
-		CEGUISystem->setDefaultFontName(DefaultFont.c_str());
+	if (!Settings.DefaultFont.empty())
+		CEGUISystem->setDefaultFontName(Settings.DefaultFont.c_str());
 
 	SUBSCRIBE_PEVENT(OnRenderDeviceLost, CUIServer, OnDeviceLost);
 	SUBSCRIBE_PEVENT(OnRenderDeviceReset, CUIServer, OnDeviceReset);

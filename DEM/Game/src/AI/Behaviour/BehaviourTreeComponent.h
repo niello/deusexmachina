@@ -18,7 +18,7 @@ struct CBehaviourTreeComponent
 };
 
 DEM_META_BEGIN(CBehaviourTreeComponent)
-	DEM_FIELD(Asset)
+	DEM_FIELD(Asset, Resources::CResourceType<CBehaviourTreeAsset>{})
 DEM_META_END
 
 }

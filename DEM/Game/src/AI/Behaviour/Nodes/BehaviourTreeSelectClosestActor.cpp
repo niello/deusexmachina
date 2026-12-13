@@ -4,6 +4,7 @@
 #include <Game/ECS/GameWorld.h>
 #include <Game/Interaction/SelectableComponent.h>
 #include <Scene/SceneComponent.h>
+#include <Data/SerializeToParams.h>
 
 namespace DEM::AI
 {
@@ -126,10 +127,7 @@ static Game::HEntity FindClosestActor(const CBehaviourTreeContext& Ctx)
 
 void CBehaviourTreeSelectClosestActor::Init(const Data::CParams* pParams)
 {
-	if (!pParams) return;
-
-	pParams->TryGet(_DestBBKey, CStrID("DestBBKey"));
-	pParams->TryGet(_Period, CStrID("Period"));
+	if (pParams) ParamsFormat::Deserialize(*pParams, *this);
 }
 //---------------------------------------------------------------------
 

@@ -1,7 +1,9 @@
 #pragma once
+#include <Data/FunctionTraits.h>
 #include <Data/Hash.h>
 #include <Data/TypeName.h>
 #include <Data/TypeTraits.h>
+#include <Data/ValueList.h>
 #include <algorithm>
 #include <array>
 #include <concepts>
@@ -114,12 +116,6 @@ struct CTypeName
 	std::string_view Value;
 };
 
-template<typename TSignature, typename TClass>
-constexpr TSignature TClass::* SelectOverload(TSignature TClass::* Ptr) { return Ptr; }
-
-template<typename TSignature, typename TClass>
-constexpr TSignature* SelectOverload(TSignature* Ptr) { return Ptr; }
-
 template<typename T> struct CMetadata;
 
 constexpr TMemberCode HashMemberName(std::string_view Name)
@@ -140,21 +136,6 @@ concept IsDescribedOrDerived = IsDescribed<T> || HasDescribedAncestor<T>;
 namespace Detail
 {
 
-template<typename T> struct CMemberPtrTraits {};
-
-template<typename C, typename V>
-struct CMemberPtrTraits<V C::*>
-{
-	using TClass = C;
-	using TType = V;
-};
-
-template<typename TFn> struct CFnTraits {};
-template<typename R, typename... A> struct CFnTraits<R(A...)> { using TReturn = R; };
-template<typename R, typename... A> struct CFnTraits<R(A...) const> { using TReturn = R; };
-template<typename R, typename... A> struct CFnTraits<R(A...) noexcept> { using TReturn = R; };
-template<typename R, typename... A> struct CFnTraits<R(A...) const noexcept> { using TReturn = R; };
-
 template<typename TFnPtr>
 using TGetterValue = std::remove_cvref_t<typename CFnTraits<typename CMemberPtrTraits<TFnPtr>::TType>::TReturn>;
 
@@ -165,7 +146,7 @@ struct CFieldAccess
 {
 	static_assert(std::is_member_object_pointer_v<TPtr>, "DEM_FIELD argument must be a data member, use DEM_PROPERTY or DEM_METHOD for methods");
 
-	using TValue = typename Detail::CMemberPtrTraits<TPtr>::TType;
+	using TValue = typename CMemberPtrTraits<TPtr>::TType;
 
 	static constexpr bool IsField = true;
 	static constexpr bool CanWrite = true;
@@ -176,7 +157,7 @@ struct CFieldAccess
 template<typename TGetter, typename TSetter>
 struct CPropertyAccess
 {
-	using TClass = typename Detail::CMemberPtrTraits<TGetter>::TClass;
+	using TClass = typename CMemberPtrTraits<TGetter>::TClass;
 	using TValue = Detail::TGetterValue<TGetter>;
 
 	static_assert(std::is_invocable_v<TGetter, const TClass&>, "Getter must be callable on a const object without arguments");
@@ -191,27 +172,6 @@ struct CPropertyAccess
 
 namespace Detail
 {
-
-template<size_t I, typename T>
-struct CValueLeaf
-{
-	T Value;
-};
-
-template<typename TIndices, typename... T> struct CValueListImpl;
-
-template<size_t... I, typename... T>
-struct CValueListImpl<std::index_sequence<I...>, T...> : CValueLeaf<I, T>...
-{
-	static constexpr size_t Count = sizeof...(T);
-};
-
-// Aggregate used instead of std::tuple, which is much more expensive to instantiate in MSVC
-template<typename... T>
-using CValueList = CValueListImpl<std::index_sequence_for<T...>, T...>;
-
-template<size_t I, typename T>
-constexpr const T& GetAt(const CValueLeaf<I, T>& Leaf) { return Leaf.Value; }
 
 constexpr uint8_t AsFlags(EMetaFlags Flags) { return Flags; }
 template<typename T> constexpr uint8_t AsFlags(const T&) { return 0; }
@@ -253,32 +213,6 @@ constexpr TMemberCode CollectCode(std::string_view Name, const TExtras&... Extra
 template<typename T>
 constexpr bool IsMemberExtra = std::is_same_v<T, EMetaFlags> || std::is_same_v<T, CCode> || std::is_same_v<T, CName>;
 
-template<bool... Selected>
-consteval auto MakeSelectedIndices()
-{
-	constexpr bool IsSelected[] = { Selected..., false };
-	std::array<size_t, (size_t{ Selected } + ... + 0)> Result{};
-	size_t K = 0;
-	for (size_t I = 0; I < sizeof...(Selected); ++I)
-		if (IsSelected[I]) Result[K++] = I;
-	return Result;
-}
-
-template<auto Indices, typename TList, size_t... K>
-constexpr auto SelectAt(std::index_sequence<K...>, const TList& List)
-{
-	return CValueList<std::remove_cvref_t<decltype(GetAt<Indices[K]>(List))>...>{ { GetAt<Indices[K]>(List) }... };
-}
-
-template<auto Indices, typename... TItems>
-constexpr auto SelectItems(const TItems&... Items)
-{
-	if constexpr (Indices.empty())
-		return CValueList<>{};
-	else
-		return SelectAt<Indices>(std::make_index_sequence<Indices.size()>{}, CValueList<const TItems&...>{ { Items }... });
-}
-
 template<typename... TExtras>
 constexpr auto CollectAttributes(const TExtras&... Extras)
 {
@@ -287,20 +221,13 @@ constexpr auto CollectAttributes(const TExtras&... Extras)
 
 inline constexpr size_t NO_ATTR_INDEX = (std::numeric_limits<size_t>::max)();
 
-template<bool... Values>
-consteval size_t FindFirstTrue()
-{
-	constexpr bool IsTrue[] = { Values..., false };
-	for (size_t I = 0; I < sizeof...(Values); ++I)
-		if (IsTrue[I]) return I;
-	return NO_ATTR_INDEX;
-}
+consteval size_t AttrIndexOrNone(size_t Index, size_t Count) { return (Index < Count) ? Index : NO_ATTR_INDEX; }
 
 // Attributes are queried by kind, which is the attribute type itself or its base, e.g. CAssetTypeTag for CAssetType<T>,
 // and returned as their exact type
 template<typename TKind, typename TList> constexpr size_t AttrIndex = NO_ATTR_INDEX;
 template<typename TKind, size_t... I, typename... T>
-constexpr size_t AttrIndex<TKind, CValueListImpl<std::index_sequence<I...>, T...>> = FindFirstTrue<std::is_base_of_v<TKind, T>...>();
+constexpr size_t AttrIndex<TKind, CValueListImpl<std::index_sequence<I...>, T...>> = AttrIndexOrNone(FindFirstTrue<std::is_base_of_v<TKind, T>...>(), sizeof...(T));
 
 // Handles forward to these instead of inheriting them, because an extra base class of every member handle noticeably
 // slows down compilation
@@ -672,7 +599,7 @@ constexpr auto Describe(CStart, const TElements&... Elements)
 
 	auto Members = Detail::FlattenParts(Detail::ToMemberPart<TClass>(Elements)...);
 	auto Methods = Detail::FlattenParts(Detail::ToMethodPart<TClass>(Elements)...);
-	auto Attrs = Detail::SelectItems<Detail::MakeSelectedIndices<!Detail::IsTypeElement<TElements>...>()>(Elements...);
+	auto Attrs = SelectItems<MakeSelectedIndices<!Detail::IsTypeElement<TElements>...>()>(Elements...);
 	return CTypeDesc<decltype(Members), decltype(Methods), decltype(Attrs)>{
 		Detail::CollectTypeName(Elements...), Detail::CollectFlags(Elements...), Members, Methods, Attrs };
 }
@@ -920,18 +847,14 @@ namespace Detail
 {
 enum class EOp { CopyConstruct, CopyAssign, CompareEqual };
 
-template<typename T> concept IsContainer = requires { typename T::value_type; std::begin(std::declval<T&>()); };
-template<typename T> concept IsOptional = !IsContainer<T> && requires(const T& Value) { typename T::value_type; Value.has_value(); *Value; };
-template<typename T> concept IsTupleLike = !IsContainer<T> && requires { std::tuple_size<T>::value; };
-
 template<EOp Op, typename T> constexpr bool IsDeclared =
 	(Op == EOp::CopyConstruct) ? std::is_copy_constructible_v<T> :
 	(Op == EOp::CopyAssign) ? std::is_copy_assignable_v<T> :
 	std::equality_comparable<T>;
 
 // Containers, optional, pair, tuple and implicit copies of described types are declared even when their parts lack
-// the operation, so look at the parts too
-template<EOp Op, typename T> constexpr bool Supports = IsDeclared<Op, T>;
+// the operation, so look at the parts too. TVisited are described types whose fields are being checked.
+template<EOp Op, typename T, typename... TVisited> constexpr bool Supports = IsDeclared<Op, T>;
 
 // Ordered associative containers copy by constructing elements, others also assign over existing ones.
 // MSVC unordered maps assign their pairs with the const removed from the key.
@@ -939,35 +862,40 @@ template<typename T> struct CAssignedElement { using TType = typename T::value_t
 template<typename T> requires requires { typename T::mapped_type; }
 struct CAssignedElement<T> { using TType = std::pair<typename T::key_type, typename T::mapped_type>; };
 
-template<EOp Op, IsContainer T> constexpr bool Supports<Op, T> =
-	IsDeclared<Op, T> && Supports<(Op == EOp::CopyAssign) ? EOp::CopyConstruct : Op, typename T::value_type> &&
-	(Op != EOp::CopyAssign || requires { typename T::key_compare; } || Supports<EOp::CopyAssign, typename CAssignedElement<T>::TType>);
+template<EOp Op, IsContainer T, typename... TVisited> constexpr bool Supports<Op, T, TVisited...> =
+	IsDeclared<Op, T> && Supports<(Op == EOp::CopyAssign) ? EOp::CopyConstruct : Op, typename T::value_type, TVisited...> &&
+	(Op != EOp::CopyAssign || requires { typename T::key_compare; } || Supports<EOp::CopyAssign, typename CAssignedElement<T>::TType, TVisited...>);
 
 // Assigning a value to an empty optional constructs it
-template<EOp Op, IsOptional T> constexpr bool Supports<Op, T> =
-	IsDeclared<Op, T> && Supports<Op, typename T::value_type> && (Op != EOp::CopyAssign || Supports<EOp::CopyConstruct, typename T::value_type>);
+template<EOp Op, IsOptional T, typename... TVisited> constexpr bool Supports<Op, T, TVisited...> =
+	IsDeclared<Op, T> && Supports<Op, typename T::value_type, TVisited...> &&
+	(Op != EOp::CopyAssign || Supports<EOp::CopyConstruct, typename T::value_type, TVisited...>);
 
-template<EOp Op, typename T, size_t... I>
-consteval bool ElementsSupport(std::index_sequence<I...>) { return (Supports<Op, std::tuple_element_t<I, T>> && ...); }
+template<EOp Op, typename T, typename... TVisited, size_t... I>
+consteval bool ElementsSupport(std::index_sequence<I...>) { return (Supports<Op, std::tuple_element_t<I, T>, TVisited...> && ...); }
 
-template<EOp Op, IsTupleLike T> constexpr bool Supports<Op, T> =
-	IsDeclared<Op, T> && ElementsSupport<Op, T>(std::make_index_sequence<std::tuple_size_v<T>>{});
+template<EOp Op, IsTupleLike T, typename... TVisited> constexpr bool Supports<Op, T, TVisited...> =
+	IsDeclared<Op, T> && ElementsSupport<Op, T, TVisited...>(std::make_index_sequence<std::tuple_size_v<T>>{});
 
-template<EOp Op, typename T>
+template<EOp Op, typename T, typename... TVisited>
 consteval bool FieldsSupport()
 {
-	bool Result = true;
-	ForEachMember<T>([&Result](auto Member)
+	// Met again inside itself, e.g. in a vector, and is already being checked
+	if constexpr (contains_type<T, TVisited...>()) return true;
+	else
 	{
-		if constexpr (Member.IsField) Result = Result && Supports<Op, typename decltype(Member)::TValue>;
-	});
-	return Result;
+		bool Result = true;
+		ForEachMember<T>([&Result](auto Member)
+		{
+			if constexpr (Member.IsField) Result = Result && Supports<Op, typename decltype(Member)::TValue, T, TVisited...>;
+		});
+		return Result;
+	}
 }
 
-// Defaulted == is already deleted when a field lacks it. A described type containing itself, e.g. in a vector, can't
-// be checked this way.
-template<EOp Op, IsDescribed T> requires (Op != EOp::CompareEqual)
-constexpr bool Supports<Op, T> = IsDeclared<Op, T> && FieldsSupport<Op, T>();
+// Defaulted == is already deleted when a field lacks it
+template<EOp Op, IsDescribed T, typename... TVisited> requires (Op != EOp::CompareEqual)
+constexpr bool Supports<Op, T, TVisited...> = IsDeclared<Op, T> && FieldsSupport<Op, T, TVisited...>();
 }
 
 template<typename T> constexpr bool CanCopyConstruct = Detail::Supports<Detail::EOp::CopyConstruct, T>;
@@ -1243,11 +1171,6 @@ consteval auto MakeAccessors(std::index_sequence<I...>)
 template<typename T>
 inline constexpr auto MemberAccessors = Detail::MakeAccessors<T>(std::make_index_sequence<CMetadata<T>::MemberCount>{});
 
-namespace Detail
-{
-template<typename T> using TRangeValue = std::remove_cvref_t<decltype(*std::begin(std::declval<const T&>()))>;
-}
-
 template<typename T, typename U>
 bool IsEqualByValue(const T& a, const U& b)
 {
@@ -1261,9 +1184,9 @@ bool IsEqualByValue(const T& a, const U& b)
 		});
 		return Result;
 	}
-	else if constexpr (std::is_same_v<T, U> && (std::is_array_v<T> || requires { requires IsDescribed<Detail::TRangeValue<T>>; }))
+	else if constexpr (std::is_same_v<T, U> && (std::is_array_v<T> || requires { requires IsDescribed<TRangeValue<T>>; }))
 	{
-		using TElement = Detail::TRangeValue<T>;
+		using TElement = TRangeValue<T>;
 		if constexpr (std::is_array_v<TElement> || IsDescribed<TElement>)
 			return std::equal(std::begin(a), std::end(a), std::begin(b), std::end(b), IsEqualByValue<TElement, TElement>);
 		else
@@ -1272,31 +1195,6 @@ bool IsEqualByValue(const T& a, const U& b)
 	else
 	{
 		return a == b;
-	}
-}
-
-namespace Detail
-{
-
-template<typename T>
-concept IsConstantDefault = requires { typename std::integral_constant<int, (static_cast<void>(T{}), 0)>; };
-
-}
-
-template<typename T>
-const T& DefaultValue()
-{
-	if constexpr (Detail::IsConstantDefault<T>)
-	{
-		static constexpr T Value{};
-		return Value;
-	}
-	else
-	{
-		// Never destroyed, so that it doesn't depend on the destruction order of other statics
-		alignas(T) static std::byte Storage[sizeof(T)];
-		static const T* const pValue = new (Storage) T{};
-		return *pValue;
 	}
 }
 

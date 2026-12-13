@@ -8,13 +8,15 @@
 namespace DEM::RPG
 {
 
+class CItemList;
+
 struct CGeneratedComponent {}; // TODO: can move to a separate header, "generated" flag is pretty universal, can be reused e.g. with enemies
 
 struct CVendorComponent
 {
 	Game::HEntity        ContainerID;
-	Resources::PResource ItemGeneratorAsset; // CItemList
-	Resources::PResource CurrencyListAsset; // CItemList
+	Resources::PResource ItemGeneratorAsset;
+	Resources::PResource CurrencyListAsset;
 	CStrID               ScriptAssetID;
 	U32                  RegenerationPeriod = 0;
 	U32                  LastGenerationTimestamp = 0;
@@ -27,8 +29,8 @@ struct CVendorComponent
 
 DEM_META_BEGIN(CVendorComponent)
 	DEM_FIELD(ContainerID)
-	DEM_FIELD(ItemGeneratorAsset)
-	DEM_FIELD(CurrencyListAsset)
+	DEM_FIELD(ItemGeneratorAsset, Resources::CResourceType<CItemList>{ .Preload = true })
+	DEM_FIELD(CurrencyListAsset, Resources::CResourceType<CItemList>{ .Preload = true })
 	DEM_FIELD(ScriptAssetID)
 	DEM_FIELD(RegenerationPeriod)
 	DEM_FIELD(LastGenerationTimestamp)

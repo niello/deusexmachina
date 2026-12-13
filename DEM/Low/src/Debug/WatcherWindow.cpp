@@ -5,7 +5,7 @@
 #include "WatcherWindow.h"
 
 #include <Events/EventServer.h>
-#include <Data/DataArray.h>
+#include <Data/DataVisit.h>
 #include <Data/StringUtils.h>
 #include <Core/CoreServer.h>
 
@@ -192,6 +192,30 @@ bool CWatcherWindow::OnAddVarsClick(const CEGUI::EventArgs& e)
 }
 //---------------------------------------------------------------------
 
+static std::pair<std::string, std::string> DescribeValue(std::string_view Source, const Data::CData& Value)
+{
+	return Data::Visit(Value, [Source](const auto& TypedValue) -> std::pair<std::string, std::string>
+	{
+		using T = std::remove_cvref_t<decltype(TypedValue)>;
+		std::string Type(Source);
+		Type += ' ';
+		if constexpr (std::is_same_v<T, Data::CVoid>)
+		{
+			Type += "<unknown>";
+			return { std::move(Type), "<unknown>" };
+		}
+		else
+		{
+			Type += Data::TEntryAt<Data::TValueTypes, Data::ValueTypeIndex<T>>::Name;
+			if constexpr (Data::HasStringForm<T>) return { std::move(Type), StringUtils::ToString(TypedValue) };
+			else if constexpr (std::is_same_v<T, Data::PDataArray>) return { std::move(Type), "[...]" };
+			else if constexpr (std::is_same_v<T, Data::PParams>) return { std::move(Type), "{...}" };
+			else return { std::move(Type), "<binary>" };
+		}
+	});
+}
+//---------------------------------------------------------------------
+
 bool CWatcherWindow::OnUIUpdate(Events::CEventDispatcher* pDispatcher, const Events::CEventBase& Event)
 {
 	std::string Pattern = CEGUI::String::convertUtf32ToUtf8(pPatternEdit->getText().c_str());
@@ -208,37 +232,9 @@ bool CWatcherWindow::OnUIUpdate(Events::CEventDispatcher* pDispatcher, const Eve
 
 				if (CoreSrv->GetGlobal(It->VarName.c_str(), CurrVar))
 				{
-					if (CurrVar.IsA<bool>())
-					{
-						It->pTypeItem->setText("DEM bool");
-						It->pValueItem->setText(StringUtils::ToString(CurrVar.GetValue<bool>()).c_str());
-					}
-					else if (CurrVar.IsA<int>())
-					{
-						It->pTypeItem->setText("DEM int");
-						It->pValueItem->setText(StringUtils::ToString(CurrVar.GetValue<int>()).c_str());
-					}
-					else if (CurrVar.IsA<float>())
-					{
-						It->pTypeItem->setText("DEM float");
-						It->pValueItem->setText(StringUtils::ToString(CurrVar.GetValue<float>()).c_str());
-					}
-					else if (CurrVar.IsA<std::string>())
-					{
-						It->pTypeItem->setText("DEM string");
-						It->pValueItem->setText(CurrVar.GetValue<std::string>().c_str());
-					}
-					else if (CurrVar.IsA<vector4>())
-					{
-						It->pTypeItem->setText("DEM vector4");
-						It->pValueItem->setText(StringUtils::ToString(CurrVar.GetValue<vector4>()).c_str());
-					}
-					else
-					{
-						It->pTypeItem->setText("DEM <unknown>");
-						It->pValueItem->setText("<unknown>");
-					}
-					//}
+					const auto [Type, Text] = DescribeValue("DEM", CurrVar);
+					It->pTypeItem->setText(Type.c_str());
+					It->pValueItem->setText(Text.c_str());
 				}
 				else
 				{
@@ -259,45 +255,11 @@ bool CWatcherWindow::OnUIUpdate(Events::CEventDispatcher* pDispatcher, const Eve
 					It->pTypeItem->setText("Lua <unknown>");
 					It->pValueItem->setText("nil, not found or unsupported lua type (function, userdata)");
 				}
-				else if (Output.IsA<bool>())
-				{
-					It->pTypeItem->setText("Lua bool");
-					It->pValueItem->setText((Output == true) ? "true" : "false");
-				}
-				else if (Output.IsA<int>())
-				{
-					It->pTypeItem->setText("Lua int");
-					It->pValueItem->setText(StringUtils::ToString(Output).c_str());
-				}
-				else if (Output.IsA<float>())
-				{
-					It->pTypeItem->setText("Lua float");
-					It->pValueItem->setText(StringUtils::ToString(Output).c_str());
-				}
-				else if (Output.IsA<std::string>())
-				{
-					It->pTypeItem->setText("Lua string");
-					It->pValueItem->setText(Output.GetValue<std::string>().c_str());
-				}
-				else if (Output.IsA<vector4>())
-				{
-					It->pTypeItem->setText("Lua vector4");
-					It->pValueItem->setText(StringUtils::ToString(Output).c_str());
-				}
-				else if (Output.IsA<Data::PDataArray>())
-				{
-					It->pTypeItem->setText("Lua array");
-					It->pValueItem->setText("[...]");
-				}
-				else if (Output.IsA<Data::PParams>())
-				{
-					It->pTypeItem->setText("Lua table");
-					It->pValueItem->setText("{...}");
-				}
 				else
 				{
-					It->pTypeItem->setText("Lua <unsupported>");
-					It->pValueItem->setText("unsupported CData type");
+					const auto [Type, Text] = DescribeValue("Lua", Output);
+					It->pTypeItem->setText(Type.c_str());
+					It->pValueItem->setText(Text.c_str());
 				}
 			}
 

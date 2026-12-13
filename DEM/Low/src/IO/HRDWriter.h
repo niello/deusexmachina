@@ -28,6 +28,8 @@ protected:
 	
 	bool WriteIndent();
 
+	template<typename T> bool WriteValue(const T& Value);
+
 public:
 
 	CHRDWriter(IStream& DestStream) : Stream(DestStream) {}

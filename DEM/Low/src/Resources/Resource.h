@@ -70,6 +70,23 @@ public:
 	void                SetCreator(IResourceCreator* pNewCreator);
 };
 
+// By UID, so that a placeholder equals the resource it resolves to, e.g. in diffs. Resources without UID are unique.
+inline bool operator ==(const PResource& a, const PResource& b) noexcept
+{
+	return a.Get() == b.Get() || (a && b && a->GetUID() && a->GetUID() == b->GetUID());
+}
+
+struct CResourceTypeTag {};
+
+// Attribute of a PResource field or a container of them, see ResolveResources
+template<typename T>
+struct CResourceType : CResourceTypeTag
+{
+	using TResource = T;
+
+	bool Preload = false; // Load the resource when it is resolved
+};
+
 }
 
 namespace DEM::Serialization

@@ -96,6 +96,7 @@ public:
 	bool SaveDiff(IO::CBinaryWriter& Out);
 
 	IO::IStream* GetBaseStream(U64 Offset) const;
+	Resources::CResourceManager& GetResourceManager() const { return _ResMgr; }
 
 	CGameLevel* CreateLevel(CStrID ID, const Math::CAABB& Bounds, const Math::CAABB& InteractiveBounds = Math::EmptyAABB(), UPTR SubdivisionDepth = 0);
 	CGameLevel* LoadLevel(CStrID ID, const Data::CParams& In);
@@ -178,7 +179,10 @@ void CGameWorld::RegisterComponent(CStrID Name, UPTR InitialCapacity)
 		_StorageIDs.resize(TypeIndex + 1);
 	}
 
-	_Storages[TypeIndex] = std::make_unique<typename TComponentTraits<T>::TStorage>(*this, InitialCapacity);
+	auto Storage = std::make_unique<typename TComponentTraits<T>::TStorage>(*this, InitialCapacity);
+	if constexpr (Resources::HasResources<T>)
+		Storage->FnResolveResources = &Resources::ResolveResources<T>;
+	_Storages[TypeIndex] = std::move(Storage);
 	_StorageIDs[TypeIndex] = Name;
 	_StorageMap[Name] = _Storages[TypeIndex].get();
 

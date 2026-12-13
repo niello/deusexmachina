@@ -4,11 +4,27 @@
 #include <Game/Objects/SmartObject.h>
 #include <Game/Objects/SmartObjectComponent.h>
 #include <Game/ECS/GameWorld.h>
-#include <Data/Params.h>
-#include <Data/DataArray.h>
+#include <Data/SerializeToParams.h>
 
 namespace DEM::Game
 {
+
+struct CInteractionToolDesc
+{
+	std::string                   Icon;
+	std::string                   Name;
+	std::string                   Description;
+	std::vector<CStrID>           Interactions;
+	std::map<CStrID, std::string> Conditions; // Interaction ID to a Lua expression of Actors and Target
+};
+
+DEM_META_BEGIN(CInteractionToolDesc)
+	DEM_FIELD(Icon)
+	DEM_FIELD(Name)
+	DEM_FIELD(Description)
+	DEM_FIELD(Interactions)
+	DEM_FIELD(Conditions)
+DEM_META_END
 
 CInteractionManager::CInteractionManager(CGameSession& Owner)
 	: _Session(Owner)
@@ -52,11 +68,13 @@ bool CInteractionManager::RegisterTool(CStrID ID, CInteractionTool&& Tool)
 
 bool CInteractionManager::RegisterTool(CStrID ID, const Data::CParams& Params)
 {
-	CInteractionTool Tool;
+	CInteractionToolDesc Desc;
+	DEM::ParamsFormat::Deserialize(Params, Desc);
 
-	Tool.IconID = Params.Get(CStrID("Icon"), EmptyString);
-	Tool.Name = Params.Get(CStrID("Name"), EmptyString);
-	Tool.Description = Params.Get(CStrID("Description"), EmptyString);
+	CInteractionTool Tool;
+	Tool.IconID = std::move(Desc.Icon);
+	Tool.Name = std::move(Desc.Name);
+	Tool.Description = std::move(Desc.Description);
 
 	// FIXME: tags not here, in actor abilities?!
 	//Data::PDataArray Tags;
@@ -64,38 +82,23 @@ bool CInteractionManager::RegisterTool(CStrID ID, const Data::CParams& Params)
 	//	for (const auto& TagData : *Tags)
 	//		Tool.Tags.insert(CStrID(TagData.GetValue<std::string>().CStr()));
 
-	Data::PDataArray Actions;
-	if (Params.TryGet<Data::PDataArray>(Actions, CStrID("Interactions")))
+	for (const CStrID InteractionID : Desc.Interactions)
 	{
-		for (const auto& ActionData : *Actions)
+		// TODO: use ICondition?!
+		// TODO: pushes the compiled chunk as a Lua function on top of the stack,
+		// need to save anywhere in this Tool's table?
+		sol::function ConditionFunc;
+		auto ItCondition = Desc.Conditions.find(InteractionID);
+		if (ItCondition != Desc.Conditions.cend())
 		{
-			if (auto pActionStr = ActionData.As<std::string>())
-			{
-				Tool.Interactions.emplace_back(CStrID(pActionStr->c_str()), sol::function());
-			}
-			else if (auto pActionDesc = ActionData.As<Data::PParams>())
-			{
-				std::string ActID;
-				if ((*pActionDesc)->TryGet<std::string>(ActID, CStrID("ID")))
-				{
-					// TODO: use ICondition?!
-					// TODO: pushes the compiled chunk as a Lua function on top of the stack,
-					// need to save anywhere in this Tool's table?
-					sol::function ConditionFunc;
-					const std::string Condition((*pActionDesc)->Get(CStrID("Condition"), EmptyString));
-					if (!Condition.empty())
-					{
-						auto LoadedCondition = _Session.GetScriptState().load("local Actors, Target = ...; return " + Condition, (ID.CStr() + ActID).c_str());
-						if (LoadedCondition.valid())
-							ConditionFunc = LoadedCondition;
-						else
-							::Sys::Error(LoadedCondition.get<sol::error>().what());
-					}
-
-					Tool.Interactions.emplace_back(CStrID(ActID), std::move(ConditionFunc));
-				}
-			}
+			auto LoadedCondition = _Session.GetScriptState().load("local Actors, Target = ...; return " + ItCondition->second, (std::string(ID.CStr()) + InteractionID.CStr()).c_str());
+			if (LoadedCondition.valid())
+				ConditionFunc = LoadedCondition;
+			else
+				::Sys::Error(LoadedCondition.get<sol::error>().what());
 		}
+
+		Tool.Interactions.emplace_back(InteractionID, std::move(ConditionFunc));
 	}
 
 	return RegisterTool(ID, std::move(Tool));

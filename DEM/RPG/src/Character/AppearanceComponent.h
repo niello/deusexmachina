@@ -1,6 +1,7 @@
 #pragma once
 #include <Data/Metadata.h>
 #include <Data/Ptr.h>
+#include <Resources/Resource.h>
 
 // Character or creature appearance data for building a visual model
 
@@ -11,6 +12,7 @@ namespace Scene
 
 namespace DEM::RPG
 {
+class CAppearanceAsset;
 
 struct CAppearanceComponent
 {
@@ -30,7 +32,7 @@ struct CAppearanceComponent
 
 DEM_META_BEGIN(CAppearanceComponent)
 	DEM_FIELD(Params)
-	DEM_FIELD(AppearanceAssets)
+	DEM_FIELD(AppearanceAssets, Resources::CResourceType<CAppearanceAsset>{ .Preload = true })
 DEM_META_END
 
 }

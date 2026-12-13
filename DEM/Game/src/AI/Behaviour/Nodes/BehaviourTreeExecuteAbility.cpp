@@ -13,10 +13,7 @@ namespace DEM::AI
 
 void CBehaviourTreeExecuteAbility::Init(const Data::CParams* pParams)
 {
-	if (!pParams) return;
-
-	ParameterFromData(_AbilityID, *pParams, CStrID("Ability"));
-	ParameterFromData(_Target, *pParams, CStrID("Target"));
+	if (pParams) ParamsFormat::Deserialize(*pParams, *this);
 }
 //---------------------------------------------------------------------
 

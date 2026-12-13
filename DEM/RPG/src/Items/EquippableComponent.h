@@ -1,12 +1,14 @@
 #pragma once
 #include <Data/Metadata.h>
 #include <Data/FixedOrderMap.h>
+#include <Resources/Resource.h>
 #include <Scripting/CommandList.h>
 
 // Generic equippable settings. They override implicit equipment rules like 'all weapons can be equipped to hands'.
 
 namespace DEM::RPG
 {
+class CAppearanceAsset;
 
 struct CEquippableComponent
 {
@@ -21,7 +23,7 @@ DEM_META_BEGIN(CEquippableComponent)
 	DEM_FIELD(Slots)
 	DEM_FIELD(MaxStack)
 	DEM_FIELD(ScriptAssetID)
-	DEM_FIELD(AppearanceAssets)
+	DEM_FIELD(AppearanceAssets, Resources::CResourceType<CAppearanceAsset>{ .Preload = true })
 	DEM_FIELD(OnEquip)
 DEM_META_END
 

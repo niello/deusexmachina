@@ -1,6 +1,5 @@
 #pragma once
 #include <Resources/Resource.h>
-#include <Resources/ResourceManager.h>
 #include <Scripting/Condition.h>
 #include <Data/Metadata.h>
 
@@ -14,11 +13,12 @@ namespace DEM::Game
 namespace DEM::RPG
 {
 struct CItemComponent;
+class CItemList;
 
 struct CItemListRecord
 {
 	CStrID               ItemTemplateID;
-	Resources::PResource SubList; // CItemList //!!!TODO: need an inline asset loading support! ID vs CParams!
+	Resources::PResource SubList; //!!!TODO: need an inline asset loading support! ID vs CParams!
 	Game::CConditionData Condition;
 	U32                  RandomWeight = 1; // only for randomly evaluated lists
 	U32                  MinCount = 1;
@@ -28,7 +28,7 @@ struct CItemListRecord
 
 DEM_META_BEGIN(CItemListRecord)
 	DEM_FIELD(ItemTemplateID)
-	DEM_FIELD(SubList)
+	DEM_FIELD(SubList, Resources::CResourceType<CItemList>{ .Preload = true })
 	DEM_FIELD(Condition)
 	DEM_FIELD(RandomWeight)
 	DEM_FIELD(MinCount)
@@ -79,7 +79,7 @@ public:
 	void Evaluate(Game::CGameSession& Session, std::map<CStrID, CItemStackData>& Out, const CItemLimits& Limits, U32 Mul = 1) const;
 	void Evaluate(Game::CGameSession& Session, std::map<CStrID, CItemStackData>& Out, U32 Mul = 1) const { Evaluate(Session, Out, ItemLimit, Mul); }
 
-	void OnPostLoad(Resources::CResourceManager& ResMgr);
+	void OnPostLoad();
 };
 
 DEM_META_BEGIN(CItemList)

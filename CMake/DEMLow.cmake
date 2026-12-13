@@ -90,6 +90,7 @@ set(DEM_L1_LOW_HEADERS
 	DEM/Low/src/Data/TextResolver.h
 	DEM/Low/src/Data/TypeName.h
 	DEM/Low/src/Data/TypeTraits.h
+	DEM/Low/src/Data/ValueList.h
 	DEM/Low/src/Data/ValueTypes.h
 	DEM/Low/src/Data/VarStorage.h
 	DEM/Low/src/Data/VarStorageTextResolver.h
@@ -299,6 +300,7 @@ set(DEM_L1_LOW_HEADERS
 	DEM/Low/src/Render/D3D9/DEMD3D9.h
 	DEM/Low/src/Render/D3D9/SM30ShaderMetadata.h
 	DEM/Low/src/Resources/DataAssetLoader.h
+	DEM/Low/src/Resources/ResolveResources.h
 	DEM/Low/src/Resources/Resource.h
 	DEM/Low/src/Resources/ResourceCreator.h
 	DEM/Low/src/Resources/ResourceLoader.h

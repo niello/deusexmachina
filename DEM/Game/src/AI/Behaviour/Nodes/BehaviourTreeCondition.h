@@ -17,6 +17,11 @@ protected:
 	std::vector<CStrID>  _UsedBBKeys;
 	bool                 _OverrideLowerPriority = true;
 
+	DEM_META_INTRUSIVE_BEGIN(CBehaviourTreeCondition)
+		DEM_FIELD(_Condition, Name("Condition"))
+		DEM_FIELD(_OverrideLowerPriority, Name("OverrideLowerPriority"))
+	DEM_META_END
+
 public:
 
 	virtual void Init(const Data::CParams* pParams) override;

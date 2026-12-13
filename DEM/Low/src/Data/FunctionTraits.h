@@ -1,4 +1,5 @@
 #pragma once
+#include <tuple>
 #include <type_traits>
 
 // Compile-time function traits detection
@@ -27,6 +28,29 @@ struct function_traits<ReturnType(*)(Arguments...)>
 
 	static constexpr std::size_t arity = sizeof...(Arguments);
 };
+
+template<typename T> struct CMemberPtrTraits {};
+
+template<typename C, typename V>
+struct CMemberPtrTraits<V C::*>
+{
+	using TClass = C;
+	using TType = V;
+};
+
+// For function types, e.g. CMemberPtrTraits<decltype(&CFoo::Method)>::TType
+template<typename TFn> struct CFnTraits {};
+template<typename R, typename... A> struct CFnTraits<R(A...)> { using TReturn = R; };
+template<typename R, typename... A> struct CFnTraits<R(A...) const> { using TReturn = R; };
+template<typename R, typename... A> struct CFnTraits<R(A...) noexcept> { using TReturn = R; };
+template<typename R, typename... A> struct CFnTraits<R(A...) const noexcept> { using TReturn = R; };
+
+// Picks an overload by signature, of a method or a static function: SelectOverload<void(int), CFoo>(&CFoo::Add)
+template<typename TSignature, typename TClass>
+constexpr TSignature TClass::* SelectOverload(TSignature TClass::* Ptr) { return Ptr; }
+
+template<typename TSignature, typename TClass>
+constexpr TSignature* SelectOverload(TSignature* Ptr) { return Ptr; }
 
 #define HAS_METHOD_TRAIT(method_name) \
 template<typename T> \

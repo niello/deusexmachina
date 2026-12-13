@@ -9,6 +9,11 @@ namespace Data
 	typedef Ptr<class CDataArray> PDataArray;
 }
 
+namespace Resources
+{
+	typedef Ptr<class CResource> PResource;
+}
+
 namespace IO
 {
 
@@ -43,6 +48,7 @@ public:
 	//template<> bool		Read<PParams>(const PParams& OutValue) { return OutValue.IsValid() ? Read(*OutValue) : true; }
 	//template<> bool		Read<CParam>(const CParam& OutValue) { return WriteParam(OutValue); }
 	template<> bool		Read<Data::CData>(Data::CData& OutValue) { return ReadData(OutValue); }
+	template<> bool		Read<Resources::PResource>(Resources::PResource& OutValue); // An unregistered placeholder, see ResolveResources
 
 	/*
 	template<typename U>

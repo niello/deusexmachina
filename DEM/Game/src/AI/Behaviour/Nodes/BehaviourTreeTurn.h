@@ -18,6 +18,11 @@ protected:
 
 	//???add tolerance as a parameter?
 
+	DEM_META_INTRUSIVE_BEGIN(CBehaviourTreeTurn)
+		DEM_FIELD(_Target, Name("Target"))
+		DEM_FIELD(_Follow, Name("Follow"))
+	DEM_META_END
+
 	std::optional<rtm::vector4f> GetDirection(const CBehaviourTreeContext& Ctx) const;
 
 public:

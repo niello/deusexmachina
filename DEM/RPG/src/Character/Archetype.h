@@ -98,7 +98,7 @@ public:
 using PArchetype = Ptr<CArchetype>;
 
 DEM_META_BEGIN(CArchetype)
-	DEM_FIELD(BaseArchetype)
+	DEM_FIELD(BaseArchetype, Resources::CResourceType<CArchetype>{ .Preload = true })
 	DEM_FIELD(Strength)
 	DEM_FIELD(Constitution)
 	DEM_FIELD(Dexterity)

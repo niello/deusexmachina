@@ -21,6 +21,11 @@ protected:
 	CStrID _DestBBKey;
 	float  _Period = 1.5f; // seconds between updates
 
+	DEM_META_INTRUSIVE_BEGIN(CBehaviourTreeSelectClosestActor)
+		DEM_FIELD(_DestBBKey, Name("DestBBKey"))
+		DEM_FIELD(_Period, Name("Period"))
+	DEM_META_END
+
 	void DoSelection(const CBehaviourTreeContext& Ctx, CInstanceData& Data) const;
 
 public:

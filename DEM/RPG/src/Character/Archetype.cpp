@@ -20,9 +20,6 @@ static void LoadFormulaScript(CNumericStatDefinition* pDesc, sol::state& ScriptS
 
 void CArchetype::OnPostLoad(const Resources::CDataAssetLoaderHRD<DEM::RPG::CArchetype>& Loader)
 {
-	Loader.GetResourceManager().RegisterResource<CArchetype>(BaseArchetype);
-	if (BaseArchetype) BaseArchetype->ValidateObject<CArchetype>();
-
 	auto* pSession = static_cast<const Resources::CArchetypeLoader&>(Loader).GetSession();
 	auto& ScriptState = pSession->GetScriptState();
 

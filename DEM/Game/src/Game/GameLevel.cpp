@@ -12,13 +12,51 @@
 #include <AI/AILevel.h>
 #include <Resources/ResourceManager.h>
 #include <Resources/Resource.h>
-#include <Data/DataArray.h>
+#include <Data/SerializeToParams.h>
 #include <BulletDynamics/Dynamics/btDiscreteDynamicsWorld.h>
 #include <BulletCollision/CollisionShapes/btSphereShape.h>
 
 namespace DEM::Game
 {
 bool GetTargetFromPhysicsObject(const Physics::CPhysicsObject& Object, CTargetInfo& OutTarget);
+
+struct CNavMapDesc
+{
+	std::string NavMesh;
+	float       AgentRadius = 0.f;
+	float       AgentHeight = 0.f;
+	bool        Preload = false;
+};
+
+DEM_META_BEGIN(CNavMapDesc)
+	DEM_FIELD(NavMesh)
+	DEM_FIELD(AgentRadius)
+	DEM_FIELD(AgentHeight)
+	DEM_FIELD(Preload)
+DEM_META_END
+
+struct CGameLevelDesc
+{
+	vector3                                     Center = vector3::Zero;
+	vector3                                     Size{ 512.f, 128.f, 512.f };
+	std::optional<vector3>                      InteractiveCenter;
+	std::optional<vector3>                      InteractiveSize;
+	U32                                         SubdivisionDepth = 0;
+	std::vector<std::pair<CStrID, std::string>> StaticScene; // Scene root child ID to scene resource path
+	bool                                        StaticSceneIsUnique = true;
+	std::vector<CNavMapDesc>                    Navigation;
+};
+
+DEM_META_BEGIN(CGameLevelDesc)
+	DEM_FIELD(Center)
+	DEM_FIELD(Size)
+	DEM_FIELD(InteractiveCenter)
+	DEM_FIELD(InteractiveSize)
+	DEM_FIELD(SubdivisionDepth)
+	DEM_FIELD(StaticScene)
+	DEM_FIELD(StaticSceneIsUnique)
+	DEM_FIELD(Navigation)
+DEM_META_END
 
 CGameLevel::CGameLevel(CStrID ID, const Math::CAABB& Bounds, const Math::CAABB& InteractiveBounds, UPTR SubdivisionDepth)
 	: _ID(ID)
@@ -41,79 +79,64 @@ CGameLevel::~CGameLevel()
 
 PGameLevel CGameLevel::LoadFromDesc(CStrID ID, const Data::CParams& In, Resources::CResourceManager& ResMgr)
 {
-	vector3 Center(vector3::Zero);
-	vector3 Size(512.f, 128.f, 512.f);
-	int SubdivisionDepth = 0;
+	CGameLevelDesc Desc;
+	DEM::ParamsFormat::Deserialize(In, Desc);
 
-	In.TryGet(Center, CStrID("Center"));
-	In.TryGet(Size, CStrID("Size"));
-	In.TryGet(SubdivisionDepth, CStrID("SubdivisionDepth"));
-	vector3 InteractiveCenter = In.Get(CStrID("InteractiveCenter"), Center);
-	vector3 InteractiveExtents = In.Get(CStrID("InteractiveSize"), Size) * 0.5f;
-	vector3 Extents = Size * 0.5f;
+	const vector3 InteractiveCenter = Desc.InteractiveCenter.value_or(Desc.Center);
+	const vector3 InteractiveExtents = Desc.InteractiveSize.value_or(Desc.Size) * 0.5f;
+	const vector3 Extents = Desc.Size * 0.5f;
 
 	PGameLevel Level = new CGameLevel(
 		ID,
-		Math::CAABB{ Math::ToSIMD(Center), Math::ToSIMD(Extents) },
+		Math::CAABB{ Math::ToSIMD(Desc.Center), Math::ToSIMD(Extents) },
 		Math::CAABB{ Math::ToSIMD(InteractiveCenter), Math::ToSIMD(InteractiveExtents) },
-		SubdivisionDepth);
+		Desc.SubdivisionDepth);
 
 	// Load optional scene with static graphics, collision and other attributes. No entity is associated with it.
-	const bool StaticSceneIsUnique = In.Get(CStrID("StaticSceneIsUnique"), true);
-	if (auto StaticScene = In.Get(CStrID("StaticScene"), Data::PParams()))
+	for (const auto& [NodeID, ScenePath] : Desc.StaticScene)
 	{
-		for (const auto& Param : *StaticScene)
+		// This resource can be unloaded by the client code when reloading it in the near future is not expected.
+		// The most practical way is to check resources with refcount = 1, they are held by a resource manager only.
+		// Use StaticSceneIsUnique = false if you expect to use the scene in multuple level instances and you
+		// plan to modify it in the runtime (which is not recommended nor typical for _static_ scenes).
+		auto Rsrc = ResMgr.RegisterResource<Scene::CSceneNode>(ScenePath.c_str());
+		if (auto StaticSceneNode = Rsrc->ValidateObject<Scene::CSceneNode>())
 		{
-			// This resource can be unloaded by the client code when reloading it in the near future is not expected.
-			// The most practical way is to check resources with refcount = 1, they are held by a resource manager only.
-			// Use StaticSceneIsUnique = false if you expect to use the scene in multuple level instances and you
-			// plan to modify it in the runtime (which is not recommended nor typical for _static_ scenes).
-			auto Rsrc = ResMgr.RegisterResource<Scene::CSceneNode>(Param.GetValue<std::string>().c_str());
-			if (auto StaticSceneNode = Rsrc->ValidateObject<Scene::CSceneNode>())
+			// If no reuse allowed, ensure it or fall back to shared resource
+			// Rsrc is referenced here and in a resource manager.
+			// StaticSceneNode is referenced inside Rsrc, raw pointer is used here.
+			if (Desc.StaticSceneIsUnique && Rsrc->GetRefCount() <= 2 && StaticSceneNode->GetRefCount() <= 1)
 			{
-				// If no reuse allowed, ensure it or fall back to shared resource
-				// Rsrc is referenced here and in a resource manager.
-				// StaticSceneNode is referenced inside Rsrc, raw pointer is used here.
-				if (StaticSceneIsUnique && Rsrc->GetRefCount() <= 2 && StaticSceneNode->GetRefCount() <= 1)
-				{
-					// Unregister unique scene from resources to prevent unintended reuse which can cause huge problems
-					Level->GetSceneRoot().AddChild(Param.GetName(), StaticSceneNode);
-					ResMgr.UnregisterResource(Rsrc->GetUID());
-				}
-				else
-				{
-					Level->GetSceneRoot().AddChild(Param.GetName(), StaticSceneNode->Clone());
-				}
+				// Unregister unique scene from resources to prevent unintended reuse which can cause huge problems
+				Level->GetSceneRoot().AddChild(NodeID, StaticSceneNode);
+				ResMgr.UnregisterResource(Rsrc->GetUID());
+			}
+			else
+			{
+				Level->GetSceneRoot().AddChild(NodeID, StaticSceneNode->Clone());
 			}
 		}
 	}
 
 	// Load navigation meshes, if present
-	if (auto Navigation = In.Get(CStrID("Navigation"), Data::PDataArray()))
+	for (const auto& NavDesc : Desc.Navigation)
 	{
-		for (const auto& Elm : *Navigation)
-		{
-			const auto& NavDesc = Elm.GetValue<Data::PParams>();
-			const float AgentRadius = NavDesc->Get(CStrID("AgentRadius"), -0.f);
-			const float AgentHeight = NavDesc->Get(CStrID("AgentHeight"), -0.f);
-			const auto NavigationMapID = NavDesc->Get(CStrID("NavMesh"), EmptyString);
-			auto Rsrc = ResMgr.RegisterResource<DEM::AI::CNavMesh>(NavigationMapID.c_str());
-			if (AgentRadius <= 0.f || AgentHeight <= 0.f || !Rsrc) continue;
+		auto Rsrc = ResMgr.RegisterResource<DEM::AI::CNavMesh>(NavDesc.NavMesh.c_str());
+		if (NavDesc.AgentRadius <= 0.f || NavDesc.AgentHeight <= 0.f || !Rsrc) continue;
 
-			if (NavDesc->Get(CStrID("Preload"), false))
-				Rsrc->ValidateObject<DEM::AI::CNavMesh>();
+		if (NavDesc.Preload)
+			Rsrc->ValidateObject<DEM::AI::CNavMesh>();
 
-			Level->_NavMaps.push_back(n_new(AI::CNavMap)(AgentRadius, AgentHeight, Rsrc));
-		}
-
-		std::sort(Level->_NavMaps.begin(), Level->_NavMaps.end(),
-			[](const AI::PNavMap& a, const AI::PNavMap& b)
-		{
-			// Sort by radius, then by height ascending
-			return a->GetAgentRadius() < b->GetAgentRadius() ||
-				(a->GetAgentRadius() == b->GetAgentRadius() && a->GetAgentHeight() < b->GetAgentHeight());
-		});
+		Level->_NavMaps.push_back(n_new(AI::CNavMap)(NavDesc.AgentRadius, NavDesc.AgentHeight, Rsrc));
 	}
+
+	std::sort(Level->_NavMaps.begin(), Level->_NavMaps.end(),
+		[](const AI::PNavMap& a, const AI::PNavMap& b)
+	{
+		// Sort by radius, then by height ascending
+		return a->GetAgentRadius() < b->GetAgentRadius() ||
+			(a->GetAgentRadius() == b->GetAgentRadius() && a->GetAgentHeight() < b->GetAgentHeight());
+	});
 
 	return std::move(Level);
 }

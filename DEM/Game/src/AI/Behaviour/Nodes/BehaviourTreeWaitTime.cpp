@@ -9,9 +9,7 @@ namespace DEM::AI
 
 void CBehaviourTreeWaitTime::Init(const Data::CParams* pParams)
 {
-	if (!pParams) return;
-
-	ParameterFromData(_Time, *pParams, CStrID("Time"));
+	if (pParams) ParamsFormat::Deserialize(*pParams, *this);
 }
 //---------------------------------------------------------------------
 

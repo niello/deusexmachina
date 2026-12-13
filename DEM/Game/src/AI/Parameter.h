@@ -1,6 +1,7 @@
 #pragma once
 #include <AI/Blackboard.h>
 #include <Data/DataVisit.h>
+#include <Data/SerializeToParams.h>
 
 // An AI agent's parameter that can be set directly or read from a blackboard key
 // CParameter   - a simple mandatory (non-optional) strictly typed parameter. Has better memory footprint for sizeof(BBKey) == sizeof(T) cases.
@@ -19,6 +20,8 @@ class CParameter
 {
 protected:
 
+	friend struct DEM::Serialization::ParamsFormat<CParameter<T>>;
+
 	using TPass = std::conditional_t<DEM::Meta::should_pass_by_value<T>, T, const T&>;
 
 	// NB: sizeof(CParameter<T>) == sizeof(std::variant<BBKey, T>), so we chose to keep both side
@@ -35,38 +38,6 @@ public:
 	CParameter(CStrID BBKey) : _BBKey(BBKey) {}
 	CParameter(CStrID BBKey, TPass Default) : _BBKey(BBKey), _Value(Default) {}
 	CParameter(CStrID BBKey, T&& Default) requires (!DEM::Meta::should_pass_by_value<T>) : _BBKey(BBKey), _Value(std::move(Default)) {}
-
-	CParameter(const Data::CData& Data)
-	{
-		if (auto* pBBKey = Data.As<CStrID>())
-		{
-			// For consistency CStrID is always interpreted as a BB key, even if it is also T
-			_BBKey = *pBBKey;
-		}
-		else 
-		{
-			bool IsFullForm = false;
-			if (auto* pParams = Data.As<Data::PParams>())
-			{
-				// Read a full non-ambiguous form { BBKey='Key' Default=10 } or { Value=10 }
-				auto& Params = **pParams;
-				IsFullForm = Params.TryGet(_BBKey, sidBBKey);
-				if (IsFullForm)
-				{
-					if (auto* pSubData = Params.FindValue(sidDefault))
-						ParamsFormat::Deserialize(*pSubData, _Value);
-				}
-				else if (auto* pSubData = Params.FindValue(sidValue))
-				{
-					ParamsFormat::Deserialize(*pSubData, _Value);
-					IsFullForm = true;
-				}
-			}
-
-			// Try reading a value directly from an argument
-			if (!IsFullForm) ParamsFormat::Deserialize(Data, _Value);
-		}
-	}
 
 	CParameter& operator =(TPass Value)
 	{
@@ -96,9 +67,11 @@ class CParameterEx final
 public:
 
 	template<typename T>
-	using TEffective = std::conditional_t<DEM::Meta::contains_type<T, TVarTypes...>(), T, DEM::Meta::best_match_t<T, TVarTypes...>>;
+	using TEffective = DEM::Meta::best_match_t<T, TVarTypes...>;
 
 private:
+
+	friend struct DEM::Serialization::ParamsFormat<CParameterEx<TVarTypes...>>;
 
 	template<typename T>
 	using TPass = std::conditional_t<DEM::Meta::should_pass_by_value<T>, T, const T&>;
@@ -218,32 +191,6 @@ public:
 		InitValue(std::forward<T>(Default));
 	}
 
-	CParameterEx(const Data::CData& Data)
-	{
-		if (auto* pBBKey = Data.As<CStrID>())
-		{
-			// For consistency CStrID is always interpreted as a BB key, even if it is also T
-			_BBKey = *pBBKey;
-		}
-		else
-		{
-			bool IsFullForm = false;
-			if (auto* pParams = Data.As<Data::PParams>())
-			{
-				// Read a full non-ambiguous form { BBKey='Key' Default=10 } or { Value=10 }
-				auto& Params = **pParams;
-				IsFullForm = Params.TryGet(_BBKey, sidBBKey);
-				if (IsFullForm)
-					TrySetValue(Params.FindValue(sidDefault));
-				else
-					IsFullForm = TrySetValue(Params.FindValue(sidValue));
-			}
-
-			// Try reading a value directly from an argument
-			if (!IsFullForm) TrySetValue(&Data);
-		}
-	}
-
 	~CParameterEx()
 	{
 		DestroyValue();
@@ -342,14 +289,96 @@ public:
 	const T& Get(const CBlackboard& Blackboard, T&& Default) const = delete;
 };
 
-template<typename T>
-bool ParameterFromData(T& AIParameter, const Data::CParams& Params, CStrID Key)
+}
+
+// Forms: 'Key', value, { BBKey = 'Key' Default = value }, { Value = value }. CStrID is always read as a BB key, so a CStrID
+// value is written in the full form. A key without Default keeps the current value, so a key is always written with Default.
+namespace DEM::Serialization
 {
-	auto* pParamData = Params.FindValue(Key);
-	if (!pParamData) return false;
-	AIParameter = T(*pParamData);
-	return true;
+
+namespace Detail
+{
+
+inline void SerializeParameter(Data::CData& Output, CStrID BBKey, Data::CData&& ValueData)
+{
+	if (BBKey)
+	{
+		Data::PParams Out(n_new(Data::CParams(2)));
+		Out->Set(AI::sidBBKey, BBKey);
+		Out->Set(AI::sidDefault, std::move(ValueData));
+		Output = std::move(Out);
+	}
+	else if (ValueData.IsA<CStrID>())
+	{
+		Data::PParams Out(n_new(Data::CParams(1)));
+		Out->Set(AI::sidValue, std::move(ValueData));
+		Output = std::move(Out);
+	}
+	else
+	{
+		Output = std::move(ValueData);
+	}
 }
 //---------------------------------------------------------------------
+
+// Returns the value data left to read, if any
+inline const Data::CData* DeserializeParameter(const Data::CData& Input, CStrID& OutBBKey)
+{
+	OutBBKey = {};
+	if (auto* pBBKey = Input.As<CStrID>())
+	{
+		OutBBKey = *pBBKey;
+		return nullptr;
+	}
+
+	if (auto* pParams = Input.As<Data::PParams>())
+	{
+		const auto& Params = **pParams;
+		if (Params.TryGet(OutBBKey, AI::sidBBKey)) return Params.FindValue(AI::sidDefault);
+		if (auto* pValue = Params.FindValue(AI::sidValue)) return pValue;
+	}
+
+	return &Input;
+}
+//---------------------------------------------------------------------
+
+}
+
+template<typename T>
+struct ParamsFormat<AI::CParameter<T>>
+{
+	static inline void Serialize(Data::CData& Output, const AI::CParameter<T>& Value)
+	{
+		Data::CData ValueData;
+		DEM::ParamsFormat::Serialize(ValueData, Value._Value);
+		Detail::SerializeParameter(Output, Value._BBKey, std::move(ValueData));
+	}
+
+	static inline void Deserialize(const Data::CData& Input, AI::CParameter<T>& Value)
+	{
+		if (auto* pValueData = Detail::DeserializeParameter(Input, Value._BBKey))
+			DEM::ParamsFormat::Deserialize(*pValueData, Value._Value);
+	}
+};
+
+template<typename... TVarTypes>
+struct ParamsFormat<AI::CParameterEx<TVarTypes...>>
+{
+	static inline void Serialize(Data::CData& Output, const AI::CParameterEx<TVarTypes...>& Value)
+	{
+		Data::CData ValueData;
+		Value.Visit([&ValueData](const auto* pValue) { DEM::ParamsFormat::Serialize(ValueData, *pValue); });
+		Detail::SerializeParameter(Output, Value._BBKey, std::move(ValueData));
+	}
+
+	static inline void Deserialize(const Data::CData& Input, AI::CParameterEx<TVarTypes...>& Value)
+	{
+		if (auto* pValueData = Detail::DeserializeParameter(Input, Value._BBKey))
+		{
+			Value.DestroyValue();
+			Value.TrySetValue(pValueData);
+		}
+	}
+};
 
 }
