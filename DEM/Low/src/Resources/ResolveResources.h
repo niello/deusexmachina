@@ -4,8 +4,8 @@
 #include <Data/Metadata.h>
 #include <ranges>
 
-// Deserialization reads only resource IDs. This pass registers them in the resource manager with types from
-// CResourceType<T> attributes, also in nested described values, containers, optionals and unique_ptrs.
+// Deserialization reads only resource IDs. This pass registers CResourceRef fields in the resource manager, also in
+// nested described values, containers, optionals and unique_ptrs, and loads ones with CPreload attribute.
 
 namespace Resources
 {
@@ -20,7 +20,11 @@ template<typename T> concept IsOwningNullable = DEM::Meta::IsUniquePtr<T> || DEM
 template<typename T, typename... TVisited>
 consteval bool ContainsResources()
 {
-	if constexpr (DEM::Meta::contains_type<T, TVisited...>())
+	if constexpr (IsResourceRef<T>)
+	{
+		return true;
+	}
+	else if constexpr (DEM::Meta::contains_type<T, TVisited...>())
 	{
 		return false;
 	}
@@ -30,7 +34,7 @@ consteval bool ContainsResources()
 		DEM::Meta::ForEachMember<T>([&Result](auto Member)
 		{
 			if constexpr (Member.IsField)
-				Result = Result || Member.template FindAttr<CResourceTypeTag>() || ContainsResources<DEM::Meta::TMemberValue<decltype(Member)>, T, TVisited...>();
+				Result = Result || ContainsResources<DEM::Meta::TMemberValue<decltype(Member)>, T, TVisited...>();
 		});
 		return Result;
 	}
@@ -78,28 +82,28 @@ void ResolveResources(T& Object, CResourceManager& ResMgr)
 {
 	DEM::Meta::ForEachMember<T>([&Object, &ResMgr](auto Member)
 	{
-		constexpr auto* pAttr = Member.template FindAttr<CResourceTypeTag>();
-		if constexpr (!Member.IsField)
-		{
-			static_assert(pAttr == nullptr, "CResourceType attribute must be on a field");
-		}
-		else if constexpr (pAttr != nullptr)
-		{
-			using TResource = typename std::remove_cvref_t<decltype(*pAttr)>::TResource;
-			constexpr bool Preload = pAttr->Preload;
-			Detail::ForEachStored(Member.Ref(Object), [&ResMgr]<typename TValue>(TValue& Value)
-			{
-				static_assert(std::is_same_v<TValue, PResource>, "CResourceType attribute must be on a PResource field or a container of them");
-				ResMgr.RegisterResource<TResource>(Value);
-				if constexpr (Preload)
-					if (Value) Value->template ValidateObject<TResource>();
-			});
-		}
-		else if constexpr (HasResources<DEM::Meta::TMemberValue<decltype(Member)>>)
+		using TMemberValue = DEM::Meta::TMemberValue<decltype(Member)>;
+		constexpr bool Preload = Member.template FindAttr<CPreload>() != nullptr;
+		static_assert(!Preload || HasResources<TMemberValue>, "CPreload attribute must be on a field of resource references");
+
+		if constexpr (!HasResources<TMemberValue>) return;
+		else if constexpr (!Member.IsField) static_assert(Member.IsField, "Resource references can be resolved only in fields");
+		else
 		{
 			Detail::ForEachStored(Member.Ref(Object), [&ResMgr]<typename TValue>(TValue& Value)
 			{
-				if constexpr (DEM::Meta::IsDescribed<TValue>) ResolveResources(Value, ResMgr);
+				if constexpr (IsResourceRef<TValue>)
+				{
+					PResource Resource = Value.GetResource();
+					ResMgr.RegisterResource<typename TValue::TResource>(Resource);
+					Value = TValue(std::move(Resource));
+					if constexpr (Preload) Value.ValidateObject();
+				}
+				else if constexpr (DEM::Meta::IsDescribed<TValue>)
+				{
+					static_assert(!Preload, "CPreload attribute must be on a field of resource references, not of described values with them");
+					ResolveResources(Value, ResMgr);
+				}
 			});
 		}
 	});

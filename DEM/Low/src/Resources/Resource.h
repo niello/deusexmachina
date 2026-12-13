@@ -1,4 +1,5 @@
 #pragma once
+#include <Resources/ResourceFwd.h>
 #include <Core/Object.h>
 #include <Data/StringID.h>
 #include <Data/SerializeToParams.h>
@@ -18,8 +19,6 @@
 
 namespace Resources
 {
-typedef Ptr<class IResourceCreator> PResourceCreator;
-typedef Ptr<class CResource> PResource;
 
 enum class EResourceState : U8
 {
@@ -70,44 +69,60 @@ public:
 	void                SetCreator(IResourceCreator* pNewCreator);
 };
 
-// By UID, so that a placeholder equals the resource it resolves to, e.g. in diffs. Resources without UID are unique.
-inline bool operator ==(const PResource& a, const PResource& b) noexcept
-{
-	return a.Get() == b.Get() || (a && b && a->GetUID() && a->GetUID() == b->GetUID());
-}
-
-struct CResourceTypeTag {};
-
-// Attribute of a PResource field or a container of them, see ResolveResources
 template<typename T>
-struct CResourceType : CResourceTypeTag
+class CResourceRef
 {
+private:
+
+	PResource _Resource;
+
+public:
+
 	using TResource = T;
 
-	bool Preload = false; // Load the resource when it is resolved
+	CResourceRef() = default;
+	explicit CResourceRef(PResource Resource) : _Resource(std::move(Resource)) {}
+	explicit CResourceRef(CStrID UID) : _Resource(UID ? n_new(CResource(UID)) : nullptr) {} // Unregistered, see ResolveResources
+
+	T*               GetObject() const { return _Resource ? _Resource->GetObject<T>() : nullptr; }
+	T*               ValidateObject() const { return _Resource ? _Resource->ValidateObject<T>() : nullptr; }
+	CStrID           GetUID() const { return _Resource ? _Resource->GetUID() : CStrID{}; }
+	const PResource& GetResource() const { return _Resource; }
+
+	explicit operator bool() const noexcept { return _Resource.IsValidPtr(); }
+
+	// By UID, so that an unregistered reference equals the resource it resolves to, e.g. in diffs.
+	// Resources without UID are unique.
+	bool operator ==(const CResourceRef& Other) const noexcept
+	{
+		return _Resource == Other._Resource || (GetUID() && GetUID() == Other.GetUID());
+	}
 };
+
+// Attribute of a field of resource references, see ResolveResources
+struct CPreload {};
 
 }
 
 namespace DEM::Serialization
 {
 
-template<>
-struct ParamsFormat<Resources::PResource>
+template<typename T>
+struct ParamsFormat<Resources::CResourceRef<T>>
 {
-	static inline void Serialize(Data::CData& Output, Resources::PResource Value)
+	static inline void Serialize(Data::CData& Output, const Resources::CResourceRef<T>& Value)
 	{
-		Output = Value ? Value->GetUID() : CStrID{};
+		Output = Value.GetUID();
 	}
 
-	static inline void Deserialize(const Data::CData& Input, Resources::PResource& Value)
+	static inline void Deserialize(const Data::CData& Input, Resources::CResourceRef<T>& Value)
 	{
 		if (auto pStrID = Input.As<CStrID>())
-			Value = (*pStrID) ? n_new(Resources::CResource(*pStrID)) : nullptr;
+			Value = Resources::CResourceRef<T>(*pStrID);
 		else if (auto* pString = Input.As<std::string>())
-			Value = !pString->empty() ? n_new(Resources::CResource(CStrID(pString->c_str()))) : nullptr;
+			Value = Resources::CResourceRef<T>(CStrID(pString->c_str()));
 		else
-			Value = nullptr;
+			Value = {};
 	}
 };
 

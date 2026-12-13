@@ -80,7 +80,7 @@ bool CItemList::EvaluateRecord(const CItemListRecord& Record, Game::CGameSession
 	}
 	else if (Record.SubList)
 	{
-		if (auto* pSubList = Record.SubList->ValidateObject<CItemList>())
+		if (auto* pSubList = Record.SubList.ValidateObject())
 		{
 			const auto Evaluations = Record.SingleEvaluation ? 1 : Count;
 			const auto Multiplier = Record.SingleEvaluation ? Count : 1;

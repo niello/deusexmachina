@@ -73,9 +73,7 @@ void InitStats(Game::CGameWorld& World, Game::CGameSession& Session)
 {
 	World.ForEachComponent<Sh2::CStatsComponent>([&World, &Session](auto EntityID, Sh2::CStatsComponent& Stats)
 	{
-		if (!Stats.Archetype) return;
-
-		if (auto* pArchetype = Stats.Archetype->ValidateObject<CArchetype>())
+		if (auto* pArchetype = Stats.Archetype.ValidateObject())
 		{
 			//!!!TODO: need pArchetype fallback to parent (base)! better do on load, then need Ptr instead of unique_ptr for descs.
 

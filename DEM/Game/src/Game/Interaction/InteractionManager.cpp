@@ -245,7 +245,7 @@ bool CInteractionManager::UpdateCandidateInteraction(CInteractionContext& Contex
 		if (auto pWorld = _Session.FindFeature<CGameWorld>())
 		{
 			auto pSmart = pWorld->FindComponent<CSmartObjectComponent>(Context.CandidateTarget.Entity);
-			if (pSmart && pSmart->Asset) pSOAsset = pSmart->Asset->ValidateObject<CSmartObject>();
+			if (pSmart) pSOAsset = pSmart->Asset.ValidateObject();
 		}
 	}
 

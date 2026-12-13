@@ -56,7 +56,7 @@ EBTStatus CBehaviourTreeExecuteAbility::Activate(std::byte* pData, const CBehavi
 		if (!pWorld) return EBTStatus::Failed;
 
 		if (auto* pSOComponent = pWorld->FindComponent<const Game::CSmartObjectComponent>(Target.Entity))
-			if (auto* pSO = pSOComponent->Asset->GetObject<Game::CSmartObject>())
+			if (auto* pSO = pSOComponent->Asset.GetObject())
 				SmartObjectID = pSO->GetID();
 	}
 

@@ -13,12 +13,12 @@ struct CBehaviourTreeComponent
 	// For player stopping
 	static constexpr bool Signals = true;
 
-	Resources::PResource Asset;
-	CBehaviourTreePlayer Player;
+	Resources::CResourceRef<CBehaviourTreeAsset> Asset;
+	CBehaviourTreePlayer                         Player;
 };
 
 DEM_META_BEGIN(CBehaviourTreeComponent)
-	DEM_FIELD(Asset, Resources::CResourceType<CBehaviourTreeAsset>{})
+	DEM_FIELD(Asset)
 DEM_META_END
 
 }

@@ -61,7 +61,7 @@ bool CConversationManager::StartConversation(Game::HEntity Initiator, Game::HEnt
 	auto* pTalking = pWorld->FindComponent<const CTalkingComponent>(Target);
 	if (!pTalking || !pTalking->Asset) return false;
 
-	auto* pFlow = pTalking->Asset->ValidateObject<Flow::CFlowAsset>();
+	auto* pFlow = pTalking->Asset.ValidateObject();
 	return StartConversation(pFlow, Initiator, Target, Mode);
 }
 //---------------------------------------------------------------------

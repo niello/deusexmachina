@@ -376,7 +376,7 @@ static AI::ECommandStatus ProcessAgentAbility(CGameSession& Session, Game::HEnti
 					Zones.push_back(&pSOComponent->Zones[i]);
 
 				// Get zones from asset
-				auto* pSOAsset = pSOComponent->Asset ? pSOComponent->Asset->GetObject<CSmartObject>() : nullptr;
+				auto* pSOAsset = pSOComponent->Asset.GetObject();
 				if (pSOAsset)
 				{
 					// TODO: can check additional conditions of zone before adding it!

@@ -17,8 +17,8 @@ namespace DEM::Sh2
 
 struct CStatsComponent
 {
-	Resources::PResource Archetype;
-	RPG::PCharacterSheet Sheet;
+	Resources::CResourceRef<RPG::CArchetype> Archetype;
+	RPG::PCharacterSheet                     Sheet;
 
 	RPG::CNumericStat Strength;
 	RPG::CNumericStat Constitution;
@@ -46,7 +46,7 @@ struct CStatsComponent
 };
 
 DEM_META_BEGIN(CStatsComponent)
-	DEM_FIELD(Archetype, Resources::CResourceType<RPG::CArchetype>{})
+	DEM_FIELD(Archetype)
 	DEM_FIELD(Strength)
 	DEM_FIELD(Constitution)
 	DEM_FIELD(Dexterity)

@@ -2,7 +2,6 @@
 
 #include <Data/DataVisit.h>
 #include <Data/DataScheme.h>
-#include <Resources/Resource.h>
 
 namespace IO
 {
@@ -32,12 +31,6 @@ template<> bool CBinaryWriter::Write<Data::CDataArray>(const Data::CDataArray& V
 template<> bool CBinaryWriter::Write<Data::CBufferMalloc>(const Data::CBufferMalloc& Value)
 {
 	return Write<U32>(Value.GetSize()) && (!Value.GetSize() || Stream.Write(Value.GetConstPtr(), Value.GetSize()));
-}
-//---------------------------------------------------------------------
-
-template<> bool CBinaryWriter::Write<Resources::PResource>(const Resources::PResource& Value)
-{
-	return Write(Value ? Value->GetUID() : CStrID{});
 }
 //---------------------------------------------------------------------
 

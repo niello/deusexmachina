@@ -22,8 +22,8 @@ public:
 
 	struct CVisualPartVariant
 	{
-		Resources::PResource Asset;
-		Data::PParams        Conditions;
+		Resources::CResourceRef<Scene::CSceneNode> Asset;
+		Data::PParams                              Conditions;
 	};
 
 	struct CVisualPart
@@ -39,7 +39,7 @@ public:
 using PAppearanceAsset = Ptr<CAppearanceAsset>;
 
 DEM_META_BEGIN(CAppearanceAsset::CVisualPartVariant)
-	DEM_FIELD(Asset, Resources::CResourceType<Scene::CSceneNode>{})
+	DEM_FIELD(Asset)
 	DEM_FIELD(Conditions)
 DEM_META_END
 

@@ -1,17 +1,13 @@
 #pragma once
 #include <IO/Stream.h>
 #include <Data/Params.h>
+#include <Resources/ResourceFwd.h>
 
 // Binary data reader
 
 namespace Data
 {
 	typedef Ptr<class CDataArray> PDataArray;
-}
-
-namespace Resources
-{
-	typedef Ptr<class CResource> PResource;
 }
 
 namespace IO
@@ -48,7 +44,14 @@ public:
 	//template<> bool		Read<PParams>(const PParams& OutValue) { return OutValue.IsValid() ? Read(*OutValue) : true; }
 	//template<> bool		Read<CParam>(const CParam& OutValue) { return WriteParam(OutValue); }
 	template<> bool		Read<Data::CData>(Data::CData& OutValue) { return ReadData(OutValue); }
-	template<> bool		Read<Resources::PResource>(Resources::PResource& OutValue); // An unregistered placeholder, see ResolveResources
+	template<typename T>
+	bool				Read(Resources::CResourceRef<T>& OutValue)
+	{
+		CStrID UID;
+		if (!Read(UID)) FAIL;
+		OutValue = Resources::CResourceRef<T>(UID);
+		OK;
+	}
 
 	/*
 	template<typename U>

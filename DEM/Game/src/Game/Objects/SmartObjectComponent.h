@@ -15,17 +15,17 @@ class CSmartObject;
 
 struct CSmartObjectComponent
 {
-	DEM::Anim::CTimelinePlayer Player;
+	DEM::Anim::CTimelinePlayer            Player;
 
-	Resources::PResource       Asset;
-	CFixedArray<CZone>         Zones; // Per-entity interaction zones
+	Resources::CResourceRef<CSmartObject> Asset;
+	CFixedArray<CZone>                    Zones; // Per-entity interaction zones
 
-	CStrID                     CurrState;
-	CStrID                     NextState;
-	CStrID                     RequestedState;
-	bool                       Force = false; // Force-set requested state immediately?
+	CStrID                                CurrState;
+	CStrID                                NextState;
+	CStrID                                RequestedState;
+	bool                                  Force = false; // Force-set requested state immediately?
 
-	sol::function              UpdateScript; // Cache for faster per-frame access
+	sol::function                         UpdateScript; // Cache for faster per-frame access
 
 	// Args are: our entity, state before, state after
 	Events::CSignal<void(HEntity, CStrID, CStrID)> OnTransitionStart;
@@ -42,7 +42,7 @@ struct CSmartObjectComponent
 };
 
 DEM_META_BEGIN(CSmartObjectComponent)
-	DEM_FIELD(Asset, Resources::CResourceType<CSmartObject>{})
+	DEM_FIELD(Asset)
 	DEM_FIELD(Zones)
 	DEM_FIELD(CurrState)
 DEM_META_END

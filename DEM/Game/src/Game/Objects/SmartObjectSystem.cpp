@@ -43,7 +43,7 @@ static void ChangeState(CGameWorld& World, CGameSession& Session, HEntity Entity
 {
 	Component.CurrState = State.ID;
 
-	auto pSmart = Component.Asset->ValidateObject<CSmartObject>();
+	auto pSmart = Component.Asset.ValidateObject();
 	CallStateChangeScript(pSmart->GetScriptFunction(Session, "OnStateChanged"), EntityID, PrevState, State.ID);
 	Component.OnStateChanged(EntityID, PrevState, State.ID);
 
@@ -227,9 +227,7 @@ void UpdateSmartObjects(CGameWorld& World, CGameSession& Session, float dt)
 {
 	World.ForEachEntityWith<CSmartObjectComponent>([&World, &Session, dt](auto EntityID, auto& Entity, CSmartObjectComponent& SOComponent)
 	{
-		if (!SOComponent.Asset) return;
-
-		const CSmartObject* pSOAsset = SOComponent.Asset->GetObject<CSmartObject>();
+		const CSmartObject* pSOAsset = SOComponent.Asset.GetObject();
 		if (!pSOAsset) return;
 
 		// No need to make transition A->A (should not happen)
@@ -290,9 +288,7 @@ void InitSmartObjects(CGameWorld& World, CGameSession& Session)
 {
 	World.ForEachComponent<CSmartObjectComponent>([&World, &Session](auto EntityID, CSmartObjectComponent& SOComponent)
 	{
-		if (!SOComponent.Asset) return;
-
-		if (auto pSmart = SOComponent.Asset->ValidateObject<CSmartObject>())
+		if (auto pSmart = SOComponent.Asset.ValidateObject())
 		{
 			pSmart->InitInSession(Session);
 

@@ -1,6 +1,6 @@
 #pragma once
+#include <Resources/ResourceFwd.h>
 #include <Core/RTTI.h>
-#include <Data/Ptr.h>
 #include <Data/StringID.h>
 #include <IO/IOFwd.h>
 #include <vector>
@@ -17,8 +17,6 @@ namespace IO
 
 namespace Resources
 {
-typedef Ptr<class CResource> PResource;
-typedef Ptr<class IResourceCreator> PResourceCreator;
 
 class CResourceManager final
 {

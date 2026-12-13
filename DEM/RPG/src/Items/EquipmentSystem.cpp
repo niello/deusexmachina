@@ -112,7 +112,7 @@ static size_t ApplyAppearance(CAppearanceComponent::CLookMap& Look, const CAppea
 
 				// Match found, remember this scene asset for instantiation
 				if (pBoneName)
-					Look.emplace(std::make_pair(Variant.Asset, *pBoneName), CAppearanceComponent::CLookPart{ nullptr, ItemStackID });
+					Look.emplace(std::make_pair(Variant.Asset.GetResource(), *pBoneName), CAppearanceComponent::CLookPart{ nullptr, ItemStackID });
 			}
 
 			break;
@@ -187,7 +187,7 @@ void RebuildCharacterAppearance(Game::CGameWorld& World, Game::HEntity EntityID,
 			// TODO: skip ignored assets
 			for (const auto& AppearanceRsrc : pEquippable->AppearanceAssets)
 			{
-				if (auto pAppearanceAsset = AppearanceRsrc->ValidateObject<CAppearanceAsset>())
+				if (auto pAppearanceAsset = AppearanceRsrc.ValidateObject())
 				{
 					const auto MainSlotID = FindMainOccupiedSlot(World, *pEquipment, StackID, EItemStorage::Equipment).first;
 					ApplyAppearance(NewLook, pAppearanceAsset, AppearanceComponent.Params, IgnoredBodyParts, pEquipment->Scheme, MainSlotID ? MainSlotID : SlotID, StackID);
@@ -206,7 +206,7 @@ void RebuildCharacterAppearance(Game::CGameWorld& World, Game::HEntity EntityID,
 	// Apply base look, ignoring only filled body parts but not explicit ignores
 	// TODO: skip ignored assets
 	for (const auto& AppearanceRsrc : AppearanceComponent.AppearanceAssets)
-		ApplyAppearance(NewLook, AppearanceRsrc->ValidateObject<CAppearanceAsset>(), AppearanceComponent.Params, FilledBodyParts, nullptr, CStrID::Empty, {});
+		ApplyAppearance(NewLook, AppearanceRsrc.ValidateObject(), AppearanceComponent.Params, FilledBodyParts, nullptr, CStrID::Empty, {});
 
 	// Mark as detached all elements that do not match the new look
 	CAppearanceComponent::CLookMap Detached;

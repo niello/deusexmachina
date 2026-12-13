@@ -10,9 +10,7 @@ void InitCharacterAIThinking(Game::CGameWorld& World, Game::CGameSession& Sessio
 {
 	World.ForEachComponent<CBehaviourTreeComponent>([&Session](auto EntityID, CBehaviourTreeComponent& Component)
 	{
-		if (!Component.Asset) return;
-
-		if (auto* pBTAsset = Component.Asset->ValidateObject<CBehaviourTreeAsset>())
+		if (auto* pBTAsset = Component.Asset.ValidateObject())
 		{
 			Component.Player.SetAsset(pBTAsset);
 			Component.Player.Start(Session, EntityID);

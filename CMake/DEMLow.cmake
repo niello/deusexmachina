@@ -303,6 +303,7 @@ set(DEM_L1_LOW_HEADERS
 	DEM/Low/src/Resources/ResolveResources.h
 	DEM/Low/src/Resources/Resource.h
 	DEM/Low/src/Resources/ResourceCreator.h
+	DEM/Low/src/Resources/ResourceFwd.h
 	DEM/Low/src/Resources/ResourceLoader.h
 	DEM/Low/src/Resources/ResourceManager.h
 	DEM/Low/src/Scene/LODGroup.h

@@ -14,11 +14,11 @@ namespace DEM::RPG
 
 struct CTalkingComponent
 {
-	Resources::PResource Asset;
+	Resources::CResourceRef<Flow::CFlowAsset> Asset;
 };
 
 DEM_META_BEGIN(CTalkingComponent)
-	DEM_FIELD(Asset, Resources::CResourceType<Flow::CFlowAsset>{})
+	DEM_FIELD(Asset)
 DEM_META_END
 
 }

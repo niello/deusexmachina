@@ -1,7 +1,6 @@
 #include "BinaryReader.h"
 
 #include <Data/DataVisit.h>
-#include <Resources/Resource.h>
 
 namespace IO
 {
@@ -142,15 +141,6 @@ bool CBinaryReader::ReadDataArray(Data::CDataArray& OutValue)
 	OutValue.resize(Count);
 	for (UPTR i = 0; i < Count; ++i)
 		if (!ReadData(OutValue[i])) FAIL;
-	OK;
-}
-//---------------------------------------------------------------------
-
-template<> bool CBinaryReader::Read<Resources::PResource>(Resources::PResource& OutValue)
-{
-	CStrID UID;
-	if (!Read(UID)) FAIL;
-	OutValue = UID ? n_new(Resources::CResource(UID)) : nullptr;
 	OK;
 }
 //---------------------------------------------------------------------

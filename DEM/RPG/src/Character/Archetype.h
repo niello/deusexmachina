@@ -70,7 +70,7 @@ class CArchetype : public DEM::Core::CObject
 
 public:
 
-	Resources::PResource                    BaseArchetype;
+	Resources::CResourceRef<CArchetype>     BaseArchetype;
 
 	std::unique_ptr<CNumericStatDefinition> Strength;
 	std::unique_ptr<CNumericStatDefinition> Constitution;
@@ -98,7 +98,7 @@ public:
 using PArchetype = Ptr<CArchetype>;
 
 DEM_META_BEGIN(CArchetype)
-	DEM_FIELD(BaseArchetype, Resources::CResourceType<CArchetype>{ .Preload = true })
+	DEM_FIELD(BaseArchetype, Resources::CPreload{})
 	DEM_FIELD(Strength)
 	DEM_FIELD(Constitution)
 	DEM_FIELD(Dexterity)

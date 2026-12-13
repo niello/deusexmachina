@@ -51,7 +51,7 @@ void RegenerateGoods(Game::CGameSession& Session, Game::HEntity VendorID, bool F
 	pVendor->Money = Math::RandomU32(pVendor->MinGeneratedMoney, pVendor->MaxGeneratedMoney) + PrevMoneyRemaining;
 
 	// Regenerate goods
-	auto* pItemList = pVendor->ItemGeneratorAsset->ValidateObject<CItemList>();
+	auto* pItemList = pVendor->ItemGeneratorAsset.ValidateObject();
 	if (!pItemList) return;
 
 	const auto* pVendorEntity = pWorld->GetEntity(VendorID);

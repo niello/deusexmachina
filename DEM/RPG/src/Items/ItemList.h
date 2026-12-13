@@ -17,18 +17,18 @@ class CItemList;
 
 struct CItemListRecord
 {
-	CStrID               ItemTemplateID;
-	Resources::PResource SubList; //!!!TODO: need an inline asset loading support! ID vs CParams!
-	Game::CConditionData Condition;
-	U32                  RandomWeight = 1; // only for randomly evaluated lists
-	U32                  MinCount = 1;
-	U32                  MaxCount = 1;
-	bool                 SingleEvaluation = false; // if true, a SubList will be evaluated once, and the result will be multiplied by Count
+	CStrID                            ItemTemplateID;
+	Resources::CResourceRef<CItemList> SubList; //!!!TODO: need an inline asset loading support! ID vs CParams!
+	Game::CConditionData              Condition;
+	U32                               RandomWeight = 1; // only for randomly evaluated lists
+	U32                               MinCount = 1;
+	U32                               MaxCount = 1;
+	bool                              SingleEvaluation = false; // if true, a SubList will be evaluated once, and the result will be multiplied by Count
 };
 
 DEM_META_BEGIN(CItemListRecord)
 	DEM_FIELD(ItemTemplateID)
-	DEM_FIELD(SubList, Resources::CResourceType<CItemList>{ .Preload = true })
+	DEM_FIELD(SubList, Resources::CPreload{})
 	DEM_FIELD(Condition)
 	DEM_FIELD(RandomWeight)
 	DEM_FIELD(MinCount)
