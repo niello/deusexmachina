@@ -46,14 +46,17 @@ protected:
 
 	std::vector<CFlowActionData> _Actions;
 	Game::CGameVarStorage        _VarStorage;
-	U32                          _DefaultStartActionID;
+	U32                          _DefaultStartActionID = EmptyActionID;
+
+	DEM_META_INTRUSIVE_BEGIN(CFlowAsset)
+		DEM_FIELD(_Actions, Name("Actions"))
+		DEM_FIELD(_VarStorage, Name("Vars"))
+		DEM_FIELD(_DefaultStartActionID, Name("StartActionID"))
+	DEM_META_END
 
 public:
 
-	CFlowAsset(std::vector<CFlowActionData>&& Actions, Game::CGameVarStorage&& Vars, U32 StartActionID)
-		: _Actions(std::move(Actions))
-		, _VarStorage(std::move(Vars))
-		, _DefaultStartActionID(StartActionID)
+	void OnPostLoad()
 	{
 		std::ranges::sort(_Actions, {}, &CFlowActionData::ID);
 

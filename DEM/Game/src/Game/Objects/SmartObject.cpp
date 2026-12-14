@@ -7,20 +7,21 @@
 namespace DEM::Game
 {
 
-CSmartObject::CSmartObject(CStrID ID, CStrID DefaultState, CStrID ScriptAssetID,
-	std::vector<CSmartObjectStateInfo>&& States, std::vector<CZone>&& Zones,
-	std::map<CStrID, CFixedArray<CStrID>>&& InteractionOverrides)
-	: _ID(ID)
-	, _DefaultState(DefaultState)
-	, _ScriptAssetID(ScriptAssetID)
-	, _States(std::move(States))
-	, _InteractionZones(std::move(Zones))
-	, _InteractionOverrides(std::move(InteractionOverrides))
+void CSmartObject::OnPostLoad()
 {
+	//???!!!integrity validation of transitions against states?!
+
 	// Sort states and transitions by ID
 	std::ranges::sort(_States, {}, &CSmartObjectStateInfo::ID);
 	for (auto& State : _States)
+	{
 		std::ranges::sort(State.Transitions, {}, &CSmartObjectTransitionInfo::TargetStateID);
+
+		// Transition must always be finite
+		for (auto& Transition : State.Transitions)
+			if (Transition.TimelineTask.Timeline && !Transition.TimelineTask.LoopCount)
+				Transition.TimelineTask.LoopCount = 1;
+	}
 }
 //---------------------------------------------------------------------
 

@@ -2,7 +2,6 @@
 #include <IO/Stream.h>
 #include <Data/Params.h>
 #include <Data/Flags.h>
-#include <Resources/ResourceFwd.h>
 #include <map>
 
 // Binary data serializer
@@ -39,7 +38,11 @@ public:
 	bool				WriteVoidData() { return Write<U8>(Data::VoidValueCode); }
 
 	template<class T>
-	bool				Write(const T& Value) { return Stream.Write(&Value, sizeof(T)) == sizeof(T); }
+	bool				Write(const T& Value)
+	{
+		static_assert(std::is_trivially_destructible_v<T>, "CBinaryWriter > a type with a destructor can't be written as raw bytes, specialize DEM::Serialization::BinaryFormat");
+		return Stream.Write(&Value, sizeof(T)) == sizeof(T);
+	}
 	template<> bool		Write<char*>(char* const& Value) { return WriteString(Value); }
 	template<> bool		Write<const char*>(const char* const& Value) { return WriteString(Value); }
 	template<> bool		Write<std::string>(const std::string& Value) { return WriteString(Value); }
@@ -51,23 +54,12 @@ public:
 	template<> bool		Write<Data::CDataArray>(const Data::CDataArray& Value);
 	template<> bool		Write<Data::PDataArray>(const Data::PDataArray& Value) { return !Value || Write<Data::CDataArray>(*Value); }
 	template<> bool		Write<Data::CBufferMalloc>(const Data::CBufferMalloc& Value);
-	template<typename T>
-	bool				Write(const Resources::CResourceRef<T>& Value)
-	{
-		// Params of an inline asset follow an empty UID
-		const CStrID UID = Value.GetUID();
-		if (!Write(UID)) FAIL;
-		if (UID) OK;
-		const auto* pInline = Value.GetInlineCreator();
-		return WriteParams(pInline ? *pInline->GetParams() : Data::CParams{});
-	}
 
 	// Must list each specialization above that writes a value dependent size
 	template<typename T>
 	static constexpr bool HasVariableWriteSize = std::is_same_v<T, char*> || std::is_same_v<T, const char*> || std::is_same_v<T, std::string> ||
 		std::is_same_v<T, CStrID> || std::is_same_v<T, Data::CParams> || std::is_same_v<T, Data::PParams> || std::is_same_v<T, Data::CParam> ||
-		std::is_same_v<T, Data::CData> || std::is_same_v<T, Data::CDataArray> || std::is_same_v<T, Data::PDataArray> || std::is_same_v<T, Data::CBufferMalloc> ||
-		Resources::IsResourceRef<T>;
+		std::is_same_v<T, Data::CData> || std::is_same_v<T, Data::CDataArray> || std::is_same_v<T, Data::PDataArray> || std::is_same_v<T, Data::CBufferMalloc>;
 
 	/*
 	template<typename U>

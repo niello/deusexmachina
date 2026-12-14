@@ -47,24 +47,69 @@ struct ParamsFormat
 	}
 };
 
+// A collection saved as a key-value set, see Meta::CAssociative
+template<typename TKeyMember, typename TCollection>
+struct CAssociativeRef
+{
+	TCollection& Collection;
+
+	bool operator ==(const CAssociativeRef& Other) const { return Meta::IsEqualByValue(Collection, Other.Collection); }
+};
+
+template<typename T> constexpr bool IsAssociativeRef = false;
+template<typename TKeyMember, typename TCollection> constexpr bool IsAssociativeRef<CAssociativeRef<TKeyMember, TCollection>> = true;
+
+// Member value in the format chosen by the member's attributes
+template<typename TMember, typename T>
+constexpr decltype(auto) WithMemberFormat(T&& Value)
+{
+	constexpr const Meta::CAssociative* pAssociative = TMember::template FindAttr<Meta::CAssociative>();
+	if constexpr (pAssociative)
+	{
+		using TCollection = std::remove_reference_t<T>;
+		using TElement = Meta::TRangeValue<TCollection>;
+		static_assert(Meta::is_std_vector_v<std::remove_const_t<TCollection>>, "Meta::CAssociative is supported only on std::vector");
+		static_assert(Meta::IsDescribed<TElement>, "Meta::CAssociative requires an element with metadata");
+		constexpr size_t KeyIndex = Meta::FindMemberIndex<TElement>(pAssociative->Key);
+		static_assert(KeyIndex != Meta::NO_MEMBER_INDEX, "Meta::CAssociative key is not a member of the element");
+		return CAssociativeRef<Meta::TMemberAt<TElement, KeyIndex>, TCollection>{ Value };
+	}
+	else return std::forward<T>(Value);
+}
+
+template<typename T> concept IsDiffedByFormat = Meta::IsDiffedByMembers<T> || IsAssociativeRef<T>;
+
 }
 
 struct ParamsFormat
 {
-	template<typename TKey, typename TValue>
-	static inline void SerializeKeyValue(Data::CParams& Output, TKey Key, const TValue& Value)
+	// Keys of key-value sets are stored as param IDs
+	template<typename TKey>
+	static inline CStrID KeyToID(const TKey& Key)
 	{
-		static_assert(is_string_compatible_v<TKey>, "CData serialization supports only string map keys");
+		static_assert(is_string_compatible_v<TKey>, "CData serialization supports only string keys");
+		return CStrID(Key);
+	}
+	//---------------------------------------------------------------------
 
+	template<typename TKey>
+	static inline TKey KeyFromID(CStrID ID)
+	{
+		static_assert(is_string_compatible_v<TKey>, "CData deserialization supports only string keys");
+
+		if constexpr (std::is_same_v<TKey, CStrID>)
+			return ID;
+		else
+			return TKey(ID.CStr());
+	}
+	//---------------------------------------------------------------------
+
+	template<typename TKey, typename TValue>
+	static inline void SerializeKeyValue(Data::CParams& Output, const TKey& Key, const TValue& Value)
+	{
 		Data::CData ValueData;
 		Serialize(ValueData, Value);
-
-		if constexpr (std::is_same_v<std::remove_cvref_t<TKey>, CStrID>)
-			Output.Set(Key, std::move(ValueData));
-		else if constexpr (std::is_same_v<std::remove_cvref_t<TKey>, std::string>)
-			Output.Set(CStrID(Key.c_str()), std::move(ValueData));
-		else
-			Output.Set(CStrID(Key), std::move(ValueData));
+		Output.Set(KeyToID(Key), std::move(ValueData));
 	}
 	//---------------------------------------------------------------------
 
@@ -131,20 +176,11 @@ struct ParamsFormat
 	//---------------------------------------------------------------------
 
 	template<bool IsWhole = false, typename TKey, typename TValue>
-	static inline bool SerializeKeyValueDiff(Data::CParams& Output, TKey Key, const TValue& Value, const TValue& BaseValue)
+	static inline bool SerializeKeyValueDiff(Data::CParams& Output, const TKey& Key, const TValue& Value, const TValue& BaseValue)
 	{
-		static_assert(is_string_compatible_v<TKey>, "CData serialization supports only string map keys");
-
 		Data::CData ValueData;
 		if (!SerializeChange<IsWhole>(ValueData, Value, BaseValue)) return false;
-
-		if constexpr (std::is_same_v<std::remove_cvref_t<TKey>, CStrID>)
-			Output.Set(Key, std::move(ValueData));
-		else if constexpr (std::is_same_v<std::remove_cvref_t<TKey>, std::string>)
-			Output.Set(CStrID(Key.c_str()), std::move(ValueData));
-		else
-			Output.Set(CStrID(Key), std::move(ValueData));
-
+		Output.Set(KeyToID(Key), std::move(ValueData));
 		return true;
 	}
 	//---------------------------------------------------------------------
@@ -153,7 +189,7 @@ struct ParamsFormat
 	static inline bool SerializeDiff(Data::CData& Output, const T& Value, const T& BaseValue)
 	{
 		// FIXME: TMP HACK! Need to call Serialize<T> with != check for SerializeDiff of each T without metadata and explicit specialization!
-		if constexpr (Meta::IsDiffedByMembers<T>)
+		if constexpr (Serialization::IsDiffedByFormat<T>)
 			return Serialization::ParamsFormat<T>::SerializeDiff(Output, Value, BaseValue);
 		else
 			return SerializeIfChanged(Output, Value, BaseValue);
@@ -266,15 +302,7 @@ struct ParamsFormat
 		for (const auto& [Key, Value] : BaseMap)
 		{
 			if (!Map.contains(Key))
-			{
-				// Deleted
-				if constexpr (std::is_same_v<std::remove_cvref_t<typename T::key_type>, CStrID>)
-					Out->Set(Key, Data::CData());
-				else if constexpr (std::is_same_v<std::remove_cvref_t<typename T::key_type>, std::string>)
-					Out->Set(CStrID(Key.c_str()), Data::CData());
-				else
-					Out->Set(CStrID(Key), Data::CData());
-			}
+				Out->Set(KeyToID(Key), Data::CData()); // Deleted
 		}
 
 		if (Out->GetCount())
@@ -376,7 +404,6 @@ struct ParamsFormat
 		using pair_type = typename std::iterator_traits<typename T::iterator>::value_type;
 		using key_type = typename pair_type::first_type;
 		using mapped_type = typename pair_type::second_type;
-		static_assert(is_string_compatible_v<key_type>, "CData deserialization supports only string map keys");
 
 		if (auto pParamsPtr = Input.As<Data::PParams>())
 		{
@@ -384,14 +411,7 @@ struct ParamsFormat
 			for (const auto& Param : *pParams)
 			{
 				std::pair<std::remove_const_t<key_type>, mapped_type> Value;
-
-				// Set key
-				if constexpr (std::is_same_v<std::decay_t<key_type>, CStrID>)
-					Value.first = Param.GetName();
-				else
-					Value.first = Param.GetName().CStr();
-
-				// Set value
+				Value.first = KeyFromID<std::remove_const_t<key_type>>(Param.GetName());
 				Deserialize(Param.GetRawValue(), Value.second);
 
 				Map.insert(Map.cend(), std::move(Value));
@@ -412,7 +432,7 @@ struct ParamsFormat
 	static inline void DeserializeDiff(const Data::CData& Input, T& Value)
 	{
 		// FIXME: TMP HACK! Need to call Deserialize<T> for DeserializeDiff of each T without metadata and explicit specialization!
-		if constexpr (DEM::Meta::IsDiffedByMembers<T>)
+		if constexpr (Serialization::IsDiffedByFormat<T>)
 			Serialization::ParamsFormat<T>::DeserializeDiff(Input, Value);
 		else
 			Serialization::ParamsFormat<T>::Deserialize(Input, Value);
@@ -485,32 +505,16 @@ struct ParamsFormat
 	template<typename T, typename std::enable_if_t<Meta::is_pair_iterable_v<T>>* = nullptr>
 	static inline void DeserializeDiff(const Data::CData& Input, T& Map)
 	{
-		static_assert(is_string_compatible_v<typename T::key_type>, "CData deserialization supports only string map keys");
-
-		constexpr bool IsStrIDKey = std::is_same_v<std::remove_cvref_t<typename T::key_type>, CStrID>;
-
 		if (auto pParamsPtr = Input.As<Data::PParams>())
 		{
 			auto pParams = pParamsPtr->Get();
 			for (const auto& Param : *pParams)
 			{
+				auto Key = KeyFromID<typename T::key_type>(Param.GetName());
 				if (Param.GetRawValue().IsVoid())
-				{
-					if constexpr (IsStrIDKey)
-						Map.erase(Param.GetName());
-					else
-						Map.erase(Param.GetName().CStr());
-				}
+					Map.erase(Key);
 				else
-				{
-					typename T::mapped_type* pValue;
-					if constexpr (IsStrIDKey)
-						pValue = &Map[Param.GetName()];
-					else
-						pValue = &Map[Param.GetName().CStr()];
-
-					Deserialize(Param.GetRawValue(), *pValue);
-				}
+					Deserialize(Param.GetRawValue(), Map[std::move(Key)]);
 			}
 		}
 	}
@@ -554,13 +558,15 @@ struct ParamsFormat<T, typename std::enable_if_t<std::is_floating_point_v<T> && 
 template<typename T>
 struct ParamsFormat<T, typename std::enable_if_t<Meta::is_not_collection_v<T> && Meta::IsDescribed<T>>>
 {
+	// The skipped member is stored outside, e.g. a key of an element of a key-value set
+	template<DEM::Meta::TMemberCode SkipCode = DEM::Meta::NO_MEMBER_CODE>
 	static inline void Serialize(Data::CData& Output, const T& Value)
 	{
 		Data::PParams Out(n_new(Data::CParams(DEM::Meta::CMetadata<T>::MemberCount)));
 		DEM::Meta::ForEachMember<T>([&Out, &Value](auto Member)
 		{
-			if constexpr (!Member.Has(DEM::Meta::NoSave))
-				DEM::ParamsFormat::SerializeKeyValue(*Out, CStrID(Member.Name), Member.Get(Value));
+			if constexpr (!Member.Has(DEM::Meta::NoSave) && Member.Code != SkipCode)
+				DEM::ParamsFormat::SerializeKeyValue(*Out, CStrID(Member.Name), WithMemberFormat<decltype(Member)>(Member.Get(Value)));
 		});
 		Output = std::move(Out);
 	}
@@ -571,28 +577,33 @@ struct ParamsFormat<T, typename std::enable_if_t<Meta::is_not_collection_v<T> &&
 			Deserialize(*pParamsPtr->Get(), Value);
 	}
 
+	// In place, so that parts absent in data keep their current values, e.g. defaults from the constructor
+	template<bool IsWhole, typename TMember>
+	static inline void DeserializeMember(const Data::CParams& Input, T& Value)
+	{
+		if constexpr (!TMember::Has(DEM::Meta::NoSave))
+		{
+			const auto* pParam = Input.Find(CStrID(TMember::Name));
+			if (!pParam) return;
+
+			if constexpr (TMember::IsField)
+			{
+				auto&& Target = WithMemberFormat<TMember>(TMember::Ref(Value));
+				DEM::ParamsFormat::DeserializeChange<IsWhole>(pParam->GetRawValue(), Target);
+			}
+			else
+			{
+				DEM::Meta::TMemberValue<TMember> FieldValue = TMember::Get(Value);
+				auto&& Target = WithMemberFormat<TMember>(FieldValue);
+				DEM::ParamsFormat::DeserializeChange<IsWhole>(pParam->GetRawValue(), Target);
+				TMember::Set(Value, std::move(FieldValue));
+			}
+		}
+	}
+
 	static inline void Deserialize(const Data::CParams& Input, T& Value)
 	{
-		DEM::Meta::ForEachMember<T>([&Input, &Value](auto Member)
-		{
-			if constexpr (!Member.Has(DEM::Meta::NoSave))
-			{
-				if (auto pParam = Input.Find(CStrID(Member.Name)))
-				{
-					// In place, so that parts absent in data keep their current values, e.g. defaults from the constructor
-					if constexpr (Member.IsField)
-					{
-						DEM::ParamsFormat::Deserialize(pParam->GetRawValue(), Member.Ref(Value));
-					}
-					else
-					{
-						DEM::Meta::TMemberValue<decltype(Member)> FieldValue = Member.Get(Value);
-						DEM::ParamsFormat::Deserialize(pParam->GetRawValue(), FieldValue);
-						Member.Set(Value, std::move(FieldValue));
-					}
-				}
-			}
-		});
+		DEM::Meta::ForEachMember<T>([&Input, &Value](auto Member) { DeserializeMember<true, decltype(Member)>(Input, Value); });
 	}
 
 	static inline bool SerializeDiff(Data::CData& Output, const T& Value, const T& BaseValue)
@@ -601,7 +612,8 @@ struct ParamsFormat<T, typename std::enable_if_t<Meta::is_not_collection_v<T> &&
 		DEM::Meta::ForEachMember<T>([&Out, &Value, &BaseValue](auto Member)
 		{
 			if constexpr (!Member.Has(DEM::Meta::NoSave))
-				DEM::ParamsFormat::SerializeKeyValueDiff<Member.Has(DEM::Meta::NoDiff)>(*Out, CStrID(Member.Name), Member.Get(Value), Member.Get(BaseValue));
+				DEM::ParamsFormat::SerializeKeyValueDiff<Member.Has(DEM::Meta::NoDiff)>(*Out, CStrID(Member.Name),
+					WithMemberFormat<decltype(Member)>(Member.Get(Value)), WithMemberFormat<decltype(Member)>(Member.Get(BaseValue)));
 		});
 		if (Out->GetCount())
 		{
@@ -617,22 +629,7 @@ struct ParamsFormat<T, typename std::enable_if_t<Meta::is_not_collection_v<T> &&
 		{
 			DEM::Meta::ForEachMember<T>([pParams = pParamsPtr->Get(), &Value](auto Member)
 			{
-				if constexpr (!Member.Has(DEM::Meta::NoSave))
-				{
-					if (auto pParam = pParams->Find(CStrID(Member.Name)))
-					{
-						if constexpr (Member.IsField)
-						{
-							DEM::ParamsFormat::DeserializeChange<Member.Has(DEM::Meta::NoDiff)>(pParam->GetRawValue(), Member.Ref(Value));
-						}
-						else
-						{
-							DEM::Meta::TMemberValue<decltype(Member)> FieldValue = Member.Get(Value);
-							DEM::ParamsFormat::DeserializeChange<Member.Has(DEM::Meta::NoDiff)>(pParam->GetRawValue(), FieldValue);
-							Member.Set(Value, std::move(FieldValue));
-						}
-					}
-				}
+				DeserializeMember<Member.Has(DEM::Meta::NoDiff), decltype(Member)>(*pParams, Value);
 			});
 		}
 	}
@@ -681,21 +678,18 @@ struct ParamsFormat<T, typename std::enable_if_t<std::is_enum_v<std::decay_t<T>>
 
 	static inline void Deserialize(const Data::CData& Input, TDecay& Value)
 	{
+		std::optional<TDecay> EnumOpt;
 		if (auto* pInput = Input.As<std::string>())
-		{
-			if (auto EnumOpt = EnumFromString<TDecay>(*pInput))
-				Value = EnumOpt.value();
-		}
+			EnumOpt = EnumFromString<TDecay>(*pInput);
 		else if (auto* pInput = Input.As<CStrID>())
-		{
-			if (auto EnumOpt = EnumFromString<TDecay>(pInput->ToStringView()))
-				Value = EnumOpt.value();
-		}
+			EnumOpt = EnumFromString<TDecay>(pInput->ToStringView());
 		else if (auto* pInput = Input.As<int>())
-		{
-			if (auto EnumOpt = magic_enum::enum_cast<TDecay>(*pInput))
-				Value = EnumOpt.value();
-		}
+			EnumOpt = magic_enum::enum_cast<TDecay>(*pInput);
+
+		// Void is written for a value without a name
+		n_assert2(EnumOpt || Input.IsVoid(), "Unknown enum value");
+
+		if (EnumOpt) Value = *EnumOpt;
 	}
 };
 
@@ -797,6 +791,110 @@ struct ParamsFormat<CFixedArray<T, TTraits...>>
 			// Try to deserialize the value as a vector of a single element
 			Vector.SetSize(1);
 			ParamsFormat<T>::Deserialize(Input, Vector[0]);
+		}
+	}
+};
+
+// Diffs match elements by key. A deleted element is a null under its key.
+template<typename TKeyMember, typename TCollection>
+struct ParamsFormat<CAssociativeRef<TKeyMember, TCollection>>
+{
+	using TRef = CAssociativeRef<TKeyMember, TCollection>;
+	using TElement = Meta::TRangeValue<TCollection>;
+
+	static inline CStrID GetKey(const TElement& Element) { return DEM::ParamsFormat::KeyToID(TKeyMember::Get(Element)); }
+
+	// Without a base saves the whole element. With a base the keys are equal, so a diff by members skips them.
+	static inline bool SerializeElement(Data::CData& Output, const TElement& Element, const TElement* pBaseElement = nullptr)
+	{
+		if (pBaseElement)
+		{
+			if constexpr (Meta::IsDiffedByMembers<TElement>)
+				return ParamsFormat<TElement>::SerializeDiff(Output, Element, *pBaseElement);
+			else if (Meta::IsEqualByValue(Element, *pBaseElement))
+				return false;
+		}
+
+		ParamsFormat<TElement>::template Serialize<TKeyMember::Code>(Output, Element);
+		return true;
+	}
+
+	static inline TElement& AddElement(TCollection& Collection, const Data::CParam& Param)
+	{
+		const auto* pElementParams = Param.GetRawValue().As<Data::PParams>();
+		n_assert2(!pElementParams || !pElementParams->Get()->Find(TKeyMember::Name), "Key of an element of a key-value set must not be inside the element");
+
+		auto& Element = Collection.emplace_back();
+		TKeyMember::Set(Element, DEM::ParamsFormat::KeyFromID<Meta::TMemberValue<TKeyMember>>(Param.GetName()));
+		return Element;
+	}
+
+	static inline void Serialize(Data::CData& Output, const TRef& Value)
+	{
+		Data::PParams Out(n_new(Data::CParams(Value.Collection.size())));
+		for (const auto& Element : Value.Collection)
+		{
+			Data::CData ElementData;
+			SerializeElement(ElementData, Element);
+			Out->Set(GetKey(Element), std::move(ElementData));
+		}
+		Output = std::move(Out);
+	}
+
+	static inline void Deserialize(const Data::CData& Input, TRef& Value)
+	{
+		Value.Collection.clear();
+		if (auto pParamsPtr = Input.As<Data::PParams>())
+		{
+			const auto& Params = *pParamsPtr->Get();
+			Value.Collection.reserve(Params.GetCount());
+			for (const auto& Param : Params)
+				DEM::ParamsFormat::Deserialize(Param.GetRawValue(), AddElement(Value.Collection, Param));
+		}
+	}
+
+	static inline bool SerializeDiff(Data::CData& Output, const TRef& Value, const TRef& BaseValue)
+	{
+		Data::PParams Out(n_new(Data::CParams()));
+
+		for (const auto& Element : Value.Collection)
+		{
+			const CStrID Key = GetKey(Element);
+			auto BaseIt = std::ranges::find(BaseValue.Collection, Key, &GetKey);
+			Data::CData ElementData;
+			if (SerializeElement(ElementData, Element, (BaseIt == BaseValue.Collection.cend()) ? nullptr : &*BaseIt))
+				Out->Set(Key, std::move(ElementData));
+		}
+
+		for (const auto& BaseElement : BaseValue.Collection)
+		{
+			const CStrID Key = GetKey(BaseElement);
+			if (std::ranges::find(Value.Collection, Key, &GetKey) == Value.Collection.cend())
+				Out->Set(Key, Data::CData()); // Deleted
+		}
+
+		if (!Out->GetCount()) return false;
+		Output = std::move(Out);
+		return true;
+	}
+
+	static inline void DeserializeDiff(const Data::CData& Input, TRef& Value)
+	{
+		auto pParamsPtr = Input.As<Data::PParams>();
+		if (!pParamsPtr) return;
+
+		for (const auto& Param : *pParamsPtr->Get())
+		{
+			auto It = std::ranges::find(Value.Collection, Param.GetName(), &GetKey);
+			if (Param.GetRawValue().IsVoid())
+			{
+				if (It != Value.Collection.end()) Value.Collection.erase(It);
+			}
+			else
+			{
+				auto& Element = (It == Value.Collection.end()) ? AddElement(Value.Collection, Param) : *It;
+				DEM::ParamsFormat::DeserializeDiff(Param.GetRawValue(), Element);
+			}
 		}
 	}
 };

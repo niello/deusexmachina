@@ -23,6 +23,7 @@
 #include <IO/BinaryReader.h>
 #include <Jobs/JobSystem.h>
 #include <Data/Buffer.h>
+#include <Data/DataArray.h>
 #include <Data/StringUtils.h>
 #include <Core/Factory.h>
 #include <map>

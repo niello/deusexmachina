@@ -1,6 +1,7 @@
 #pragma once
 #include <Events/Signal.h>
 #include <Data/SerializeToParams.h>
+#include <Data/SerializeToBinary.h>
 
 // A character numeric stat value that can be temporarily altered by modifiers.
 // Calculations are done with floats. Modifiers of the same priority use the same base value, not results
@@ -99,6 +100,15 @@ struct ParamsFormat<RPG::CNumericStat>
 		else if (auto* pInput = Input.As<int>())
 			Value.SetBaseValue(static_cast<float>(*pInput));
 	}
+};
+
+template<>
+struct BinaryFormat<RPG::CNumericStat>
+{
+	static constexpr size_t MaxSize = sizeof(float);
+
+	static inline void Serialize(IO::CBinaryWriter& Output, const RPG::CNumericStat& Value) { Output << Value.GetBaseValue(); }
+	static inline void Deserialize(IO::CBinaryReader& Input, RPG::CNumericStat& Value) { Value.SetBaseValue(Input.Read<float>()); }
 };
 
 }

@@ -1,7 +1,7 @@
 #pragma once
 #include <Resources/Resource.h>
 #include <Resources/ResourceManager.h>
-#include <Resources/DataAssetLoader.h>
+#include <Resources/DataAssetLoaderHRD.h>
 #include <Data/SerializeToParams.h>
 #include <Data/Metadata.h>
 #include <sol/sol.hpp>

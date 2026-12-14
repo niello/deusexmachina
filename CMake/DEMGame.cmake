@@ -70,7 +70,6 @@ set(DEM_L2_GAME_HEADERS
 	DEM/Game/src/Game/Interaction/Zone.h
 	DEM/Game/src/Game/Objects/SmartObject.h
 	DEM/Game/src/Game/Objects/SmartObjectComponent.h
-	DEM/Game/src/Game/Objects/SmartObjectLoader.h
 	DEM/Game/src/Physics/CharacterControllerComponent.h
 	DEM/Game/src/Physics/RigidBodyComponent.h
 	DEM/Game/src/Scene/SceneComponent.h
@@ -81,7 +80,6 @@ set(DEM_L2_GAME_HEADERS
 	DEM/Game/src/Scripting/ScriptCondition.h
 	DEM/Game/src/Scripting/SolGame.h
 	DEM/Game/src/Scripting/Flow/FlowAsset.h
-	DEM/Game/src/Scripting/Flow/FlowAssetLoader.h
 	DEM/Game/src/Scripting/Flow/FlowCommon.h
 	DEM/Game/src/Scripting/Flow/FlowPlayer.h
 	DEM/Game/src/Scripting/Flow/HubAction.h
@@ -135,7 +133,6 @@ set(DEM_L2_GAME_SOURCES
 	DEM/Game/src/Game/Interaction/SelectInteraction.cpp
 	DEM/Game/src/Game/Interaction/Zone.cpp
 	DEM/Game/src/Game/Objects/SmartObject.cpp
-	DEM/Game/src/Game/Objects/SmartObjectLoader.cpp
 	DEM/Game/src/Game/Objects/SmartObjectSystem.cpp
 	DEM/Game/src/Physics/PhysicsSystems.cpp
 	DEM/Game/src/Scene/SceneSystems.cpp
@@ -145,7 +142,6 @@ set(DEM_L2_GAME_SOURCES
 	DEM/Game/src/Scripting/LogicRegistry.cpp
 	DEM/Game/src/Scripting/ScriptCondition.cpp
 	DEM/Game/src/Scripting/SolGame.cpp
-	DEM/Game/src/Scripting/Flow/FlowAssetLoader.cpp
 	DEM/Game/src/Scripting/Flow/FlowPlayer.cpp
 	DEM/Game/src/Scripting/Flow/HubAction.cpp
 	DEM/Game/src/Scripting/Flow/LuaStringAction.cpp

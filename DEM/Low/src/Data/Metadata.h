@@ -104,6 +104,12 @@ struct CName
 
 constexpr CName Name(std::string_view Value) { return { Value }; }
 
+// On a collection of described elements: makes it a key-value set, where a key is the element's member named Key
+struct CAssociative
+{
+	std::string_view Key;
+};
+
 }
 
 struct CStart {};

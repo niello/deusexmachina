@@ -1,6 +1,7 @@
 #pragma once
 #include <Animation/TimelineTask.h>
 #include <Game/Interaction/Zone.h>
+#include <Data/Metadata.h>
 #include <sol/forward.hpp>
 #include <vector>
 #include <map>
@@ -35,6 +36,12 @@ struct CSmartObjectTransitionInfo
 	ETransitionInterruptionMode InterruptionMode = ETransitionInterruptionMode::ResetToStart;
 };
 
+DEM_META_BEGIN(CSmartObjectTransitionInfo)
+	DEM_FIELD(TargetStateID)
+	DEM_FIELD(TimelineTask)
+	DEM_FIELD(InterruptionMode)
+DEM_META_END
+
 struct CSmartObjectStateInfo
 {
 	CStrID              ID;
@@ -44,6 +51,12 @@ struct CSmartObjectStateInfo
 
 	std::vector<CSmartObjectTransitionInfo> Transitions;
 };
+
+DEM_META_BEGIN(CSmartObjectStateInfo)
+	DEM_FIELD(ID)
+	DEM_FIELD(TimelineTask)
+	DEM_FIELD(Transitions, CAssociative{ .Key = "TargetStateID" })
+DEM_META_END
 
 class CSmartObject : public DEM::Core::CObject
 {
@@ -58,11 +71,18 @@ protected:
 	std::vector<CZone>                    _InteractionZones;
 	std::map<CStrID, CFixedArray<CStrID>> _InteractionOverrides;
 
+	DEM_META_INTRUSIVE_BEGIN(CSmartObject)
+		DEM_FIELD(_ID, Name("ID"))
+		DEM_FIELD(_DefaultState, Name("DefaultState"))
+		DEM_FIELD(_ScriptAssetID, Name("Script"))
+		DEM_FIELD(_States, Name("States"), CAssociative{ .Key = "ID" })
+		DEM_FIELD(_InteractionZones, Name("Zones"))
+		DEM_FIELD(_InteractionOverrides, Name("Overrides"))
+	DEM_META_END
+
 public:
 
-	CSmartObject(CStrID ID, CStrID DefaultState, CStrID ScriptAssetID,
-		std::vector<CSmartObjectStateInfo>&& States, std::vector<CZone>&& Zones,
-		std::map<CStrID, CFixedArray<CStrID>>&& InteractionOverrides);
+	void                              OnPostLoad();
 
 	bool                              InitInSession(CGameSession& Session) const;
 

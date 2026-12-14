@@ -1,11 +1,15 @@
 #pragma once
 #include <Resources/Resource.h>
 #include <Resources/ResourceManager.h>
+#include <Resources/InlineAssetCreator.h>
 #include <Data/Metadata.h>
+#include <Data/SerializeToParams.h>
+#include <Data/SerializeToBinary.h>
 #include <ranges>
 
-// Deserialization has no resource manager. This pass registers resources referenced with CResourceRef and sets loaders
-// of inline assets, also in nested described values, containers, optionals and unique_ptrs, and loads ones with CPreload.
+// CResourceRef is serialized as a UID or params of an inline asset. Deserialization has no resource manager. This pass
+// registers referenced resources and sets loaders of inline assets, also in nested described values, containers,
+// optionals and unique_ptrs, and loads ones with CPreload.
 
 namespace Resources
 {
@@ -95,11 +99,12 @@ void ResolveResources(T& Object, CResourceManager& ResMgr)
 				if constexpr (IsResourceRef<TValue>)
 				{
 					using TResource = typename TValue::TResource;
-					if (auto* pInline = Value.GetInlineCreator())
+					if (auto* pInline = FindInlineAssetCreator(Value.GetResource()))
 					{
 						// Inline params are in the same form as an HRD file contents
-						if (auto Loader = ResMgr.GetDefaultCreatorFor<TResource>("hrd"))
-							pInline->SetLoader(std::move(Loader));
+						const auto Creator = ResMgr.GetDefaultCreatorFor<TResource>("hrd");
+						if (auto* pLoader = Creator ? Creator->As<CDataAssetLoader>() : nullptr)
+							pInline->SetLoader(pLoader);
 						else
 							Value = {};
 					}
@@ -120,5 +125,65 @@ void ResolveResources(T& Object, CResourceManager& ResMgr)
 		}
 	});
 }
+
+}
+
+namespace DEM::Serialization
+{
+
+template<typename T>
+struct ParamsFormat<Resources::CResourceRef<T>>
+{
+	static inline void Serialize(Data::CData& Output, const Resources::CResourceRef<T>& Value)
+	{
+		if (const auto* pInline = Resources::FindInlineAssetCreator(Value.GetResource()))
+			Output = pInline->GetParams();
+		else
+			Output = Value.GetUID();
+	}
+
+	static inline void Deserialize(const Data::CData& Input, Resources::CResourceRef<T>& Value)
+	{
+		if (auto pStrID = Input.As<CStrID>())
+			Value = Resources::CResourceRef<T>(*pStrID);
+		else if (auto* pString = Input.As<std::string>())
+			Value = Resources::CResourceRef<T>(CStrID(*pString));
+		else if (auto* pParams = Input.As<Data::PParams>())
+			Value = Resources::CResourceRef<T>(Resources::CreateInlineAsset(*pParams));
+		else
+			Value = {};
+	}
+};
+
+// Params of an inline asset follow an empty UID
+template<typename T>
+struct BinaryFormat<Resources::CResourceRef<T>>
+{
+	static constexpr size_t MaxSize = SIZE_MAX;
+
+	static inline void Serialize(IO::CBinaryWriter& Output, const Resources::CResourceRef<T>& Value)
+	{
+		const CStrID UID = Value.GetUID();
+		Output << UID;
+		if (UID) return;
+		const auto* pInline = Resources::FindInlineAssetCreator(Value.GetResource());
+		BinaryFormat<Data::PParams>::Serialize(Output, pInline ? pInline->GetParams() : Data::PParams{});
+	}
+
+	static inline void Deserialize(IO::CBinaryReader& Input, Resources::CResourceRef<T>& Value)
+	{
+		CStrID UID;
+		Input >> UID;
+		if (UID)
+		{
+			Value = Resources::CResourceRef<T>(UID);
+			return;
+		}
+
+		Data::PParams Params;
+		BinaryFormat<Data::PParams>::Deserialize(Input, Params);
+		Value = Resources::CResourceRef<T>(Resources::CreateInlineAsset(std::move(Params)));
+	}
+};
 
 }

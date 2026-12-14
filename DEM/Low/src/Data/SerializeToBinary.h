@@ -1,6 +1,7 @@
 #pragma once
 #include <Data/Metadata.h>
 #include <Data/CategorizationTraits.h>
+#include <Data/FixedArray.h> // for specialization
 #include <IO/BinaryWriter.h>
 #include <IO/BinaryReader.h>
 
@@ -10,6 +11,21 @@
 
 namespace DEM
 {
+
+namespace Serialization
+{
+
+// Specialize for a type with its own binary format
+template<typename T, typename Enable = void>
+struct BinaryFormat
+{
+	static constexpr size_t MaxSize = IO::CBinaryWriter::HasVariableWriteSize<T> ? SIZE_MAX : sizeof(T);
+
+	static inline void Serialize(IO::CBinaryWriter& Output, const T& Value) { Output << Value; }
+	static inline void Deserialize(IO::CBinaryReader& Input, T& Value) { Input >> Value; }
+};
+
+}
 
 struct BinaryFormat
 {
@@ -24,7 +40,7 @@ struct BinaryFormat
 					Serialize(Output, Member.Get(Value));
 			});
 		}
-		else Output << Value;
+		else Serialization::BinaryFormat<T>::Serialize(Output, Value);
 	}
 	//---------------------------------------------------------------------
 
@@ -319,7 +335,7 @@ struct BinaryFormat
 				}
 			});
 		}
-		else Input >> Value;
+		else Serialization::BinaryFormat<T>::Deserialize(Input, Value);
 	}
 	//---------------------------------------------------------------------
 
@@ -516,7 +532,7 @@ struct BinaryFormat
 	template<typename TValue>
 	static constexpr size_t GetMaxSize()
 	{
-		if constexpr (Meta::is_single_iterable_v<TValue> || Meta::is_pair_iterable_v<TValue> || IO::CBinaryWriter::HasVariableWriteSize<TValue>)
+		if constexpr (Meta::is_single_iterable_v<TValue> || Meta::is_pair_iterable_v<TValue>)
 		{
 			return SIZE_MAX;
 		}
@@ -530,7 +546,7 @@ struct BinaryFormat
 			});
 			return Size;
 		}
-		else return sizeof(TValue);
+		else return Serialization::BinaryFormat<TValue>::MaxSize;
 	}
 	//---------------------------------------------------------------------
 
@@ -553,5 +569,53 @@ struct BinaryFormat
 	}
 	//---------------------------------------------------------------------
 };
+
+namespace Serialization
+{
+
+// A presence flag precedes params, so that empty params differ from null
+template<>
+struct BinaryFormat<Data::PParams>
+{
+	static constexpr size_t MaxSize = SIZE_MAX;
+
+	static inline void Serialize(IO::CBinaryWriter& Output, const Data::PParams& Value)
+	{
+		Output << !!Value;
+		if (Value) Output.WriteParams(*Value);
+	}
+
+	static inline void Deserialize(IO::CBinaryReader& Input, Data::PParams& Value)
+	{
+		bool HasValue = false;
+		Input >> HasValue;
+		Value = HasValue ? n_new(Data::CParams()) : nullptr;
+		if (Value) Input.ReadParams(*Value);
+	}
+};
+
+template<typename T, typename... TTraits>
+struct BinaryFormat<CFixedArray<T, TTraits...>>
+{
+	static constexpr size_t MaxSize = SIZE_MAX;
+
+	static inline void Serialize(IO::CBinaryWriter& Output, const CFixedArray<T, TTraits...>& Vector)
+	{
+		Output << static_cast<uint32_t>(Vector.size());
+		for (const auto& Value : Vector)
+			DEM::BinaryFormat::Serialize(Output, Value);
+	}
+
+	static inline void Deserialize(IO::CBinaryReader& Input, CFixedArray<T, TTraits...>& Vector)
+	{
+		uint32_t Count;
+		Input >> Count;
+		Vector.SetSize(Count);
+		for (auto& Value : Vector)
+			DEM::BinaryFormat::Deserialize(Input, Value);
+	}
+};
+
+}
 
 }

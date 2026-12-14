@@ -1,7 +1,6 @@
 #pragma once
 #include <IO/Stream.h>
 #include <Data/Params.h>
-#include <Resources/ResourceFwd.h>
 
 // Binary data reader
 
@@ -34,7 +33,11 @@ public:
 	template<class T>
 	T					Read() { T Val; n_assert(Read<T>(Val)); return Val; }
 	template<class T>
-	bool				Read(T& OutValue) { return Stream.Read(&OutValue, sizeof(T)) == sizeof(T); }
+	bool				Read(T& OutValue)
+	{
+		static_assert(std::is_trivially_destructible_v<T>, "CBinaryReader > a type with a destructor can't be read as raw bytes, specialize DEM::Serialization::BinaryFormat");
+		return Stream.Read(&OutValue, sizeof(T)) == sizeof(T);
+	}
 	template<> bool		Read<char*>(char*& OutValue) { return ReadString(OutValue); }
 	template<> bool		Read<std::string>(std::string& OutValue) { return ReadString(OutValue); }
 	template<> bool		Read<CStrID>(CStrID& OutValue);
@@ -44,23 +47,6 @@ public:
 	//template<> bool		Read<PParams>(const PParams& OutValue) { return OutValue.IsValid() ? Read(*OutValue) : true; }
 	//template<> bool		Read<CParam>(const CParam& OutValue) { return WriteParam(OutValue); }
 	template<> bool		Read<Data::CData>(Data::CData& OutValue) { return ReadData(OutValue); }
-	template<typename T>
-	bool				Read(Resources::CResourceRef<T>& OutValue)
-	{
-		CStrID UID;
-		if (!Read(UID)) FAIL;
-		if (UID)
-		{
-			OutValue = Resources::CResourceRef<T>(UID);
-			OK;
-		}
-
-		// Params of an inline asset follow an empty UID. An inline asset without params reads as null.
-		Data::PParams Params(n_new(Data::CParams()));
-		if (!ReadParams(*Params)) FAIL;
-		OutValue = Resources::CResourceRef<T>(Params->GetCount() ? std::move(Params) : Data::PParams{});
-		OK;
-	}
 
 	/*
 	template<typename U>

@@ -300,6 +300,7 @@ set(DEM_L1_LOW_HEADERS
 	DEM/Low/src/Render/D3D9/DEMD3D9.h
 	DEM/Low/src/Render/D3D9/SM30ShaderMetadata.h
 	DEM/Low/src/Resources/DataAssetLoader.h
+	DEM/Low/src/Resources/DataAssetLoaderHRD.h
 	DEM/Low/src/Resources/InlineAssetCreator.h
 	DEM/Low/src/Resources/ResolveResources.h
 	DEM/Low/src/Resources/Resource.h
@@ -548,6 +549,7 @@ set(DEM_L1_LOW_SOURCES
 	DEM/Low/src/Render/D3D9/D3D9VertexBuffer.cpp
 	DEM/Low/src/Render/D3D9/D3D9VertexLayout.cpp
 	DEM/Low/src/Render/D3D9/SM30ShaderMetadata.cpp
+	DEM/Low/src/Resources/DataAssetLoader.cpp
 	DEM/Low/src/Resources/Resource.cpp
 	DEM/Low/src/Resources/ResourceManager.cpp
 	DEM/Low/src/Scene/LODGroup.cpp

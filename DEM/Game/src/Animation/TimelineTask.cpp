@@ -8,33 +8,11 @@
 namespace DEM::Anim
 {
 
-void InitTimelineTask(CTimelineTask& Task, const Data::CParams& Desc, Resources::CResourceManager& ResMgr)
-{
-	if (const CStrID TimelineID = Desc.Get(CStrID("Asset"), CStrID::Empty))
-	{
-		Task.Timeline = ResMgr.RegisterResource<CTimelineTrack>(TimelineID.CStr());
-		Task.Timeline->ValidateObject();
-	}
-	else Task.Timeline = nullptr;
-
-	Task.Speed = Desc.Get(CStrID("Speed"), 1.f);
-	Task.StartTime = Desc.Get(CStrID("StartTime"), 0.f);
-	Task.EndTime = Desc.Get(CStrID("EndTime"), 1.f);
-	Task.LoopCount = Desc.Get(CStrID("LoopCount"), 0);
-	Task.OutputDescs = Desc.Get(CStrID("Outputs"), Data::PParams{});
-}
-
 // TODO: add context for passing in arbitrary params, like a smart object user ID?
 bool LoadTimelineTaskIntoPlayer(CTimelinePlayer& Player, Game::CGameWorld& World, Game::HEntity Owner,
 	const CTimelineTask& Task, const CTimelineTask* pPrevTask)
 {
-	if (!Task.Timeline)
-	{
-		Player.SetTrack(nullptr);
-		return false;
-	}
-
-	const auto* pNewTrackProto = Task.Timeline->GetObject<Anim::CTimelineTrack>();
+	const auto* pNewTrackProto = Task.Timeline.GetObject();
 	if (!pNewTrackProto)
 	{
 		Player.SetTrack(nullptr);
@@ -43,7 +21,7 @@ bool LoadTimelineTaskIntoPlayer(CTimelinePlayer& Player, Game::CGameWorld& World
 
 	// If current track is cloned from the same prototype, can reuse it and avoid heavy setup
 	// FIXME: track output recreation may be required if output context changed!
-	const auto* pOldTrackProto = pPrevTask ? pPrevTask->Timeline->GetObject<Anim::CTimelineTrack>() : nullptr;
+	const auto* pOldTrackProto = pPrevTask ? pPrevTask->Timeline.GetObject() : nullptr;
 	if (!Player.GetTrack() || pNewTrackProto != pOldTrackProto)
 	{
 		Anim::PTimelineTrack NewTrack = pNewTrackProto->Clone();
@@ -53,7 +31,7 @@ bool LoadTimelineTaskIntoPlayer(CTimelinePlayer& Player, Game::CGameWorld& World
 		NewTrack->Visit([&Task, &World, Owner](Anim::CTimelineTrack& Track)
 		{
 			Data::CData* pOutputDesc;
-			if (!Task.OutputDescs || !Task.OutputDescs->TryGet(pOutputDesc, Track.GetName())) return;
+			if (!Task.Outputs || !Task.Outputs->TryGet(pOutputDesc, Track.GetName())) return;
 
 			if (auto pPoseTrack = Track.As<Anim::CPoseTrack>())
 			{

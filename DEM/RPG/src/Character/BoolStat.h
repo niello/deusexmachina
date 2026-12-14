@@ -1,6 +1,7 @@
 #pragma once
 #include <Events/Signal.h>
 #include <Data/SerializeToParams.h>
+#include <Data/SerializeToBinary.h>
 
 // A character boolean stat value that can be temporarily altered by modifiers
 
@@ -65,6 +66,15 @@ struct ParamsFormat<RPG::CBoolStat>
 	{
 		Value.SetBaseValue(Input.GetValue<bool>());
 	}
+};
+
+template<>
+struct BinaryFormat<RPG::CBoolStat>
+{
+	static constexpr size_t MaxSize = sizeof(bool);
+
+	static inline void Serialize(IO::CBinaryWriter& Output, const RPG::CBoolStat& Value) { Output << Value.GetBaseValue(); }
+	static inline void Deserialize(IO::CBinaryReader& Input, RPG::CBoolStat& Value) { Value.SetBaseValue(Input.Read<bool>()); }
 };
 
 }
