@@ -4,8 +4,8 @@
 #include <Data/Metadata.h>
 #include <ranges>
 
-// Deserialization reads only resource IDs. This pass registers CResourceRef fields in the resource manager, also in
-// nested described values, containers, optionals and unique_ptrs, and loads ones with CPreload attribute.
+// Deserialization has no resource manager. This pass registers resources referenced with CResourceRef and sets loaders
+// of inline assets, also in nested described values, containers, optionals and unique_ptrs, and loads ones with CPreload.
 
 namespace Resources
 {
@@ -83,7 +83,7 @@ void ResolveResources(T& Object, CResourceManager& ResMgr)
 	DEM::Meta::ForEachMember<T>([&Object, &ResMgr](auto Member)
 	{
 		using TMemberValue = DEM::Meta::TMemberValue<decltype(Member)>;
-		constexpr bool Preload = Member.template FindAttr<CPreload>() != nullptr;
+		constexpr bool Preload = !!Member.template FindAttr<CPreload>();
 		static_assert(!Preload || HasResources<TMemberValue>, "CPreload attribute must be on a field of resource references");
 
 		if constexpr (!HasResources<TMemberValue>) return;
@@ -94,9 +94,21 @@ void ResolveResources(T& Object, CResourceManager& ResMgr)
 			{
 				if constexpr (IsResourceRef<TValue>)
 				{
-					PResource Resource = Value.GetResource();
-					ResMgr.RegisterResource<typename TValue::TResource>(Resource);
-					Value = TValue(std::move(Resource));
+					using TResource = typename TValue::TResource;
+					if (auto* pInline = Value.GetInlineCreator())
+					{
+						// Inline params are in the same form as an HRD file contents
+						if (auto Loader = ResMgr.GetDefaultCreatorFor<TResource>("hrd"))
+							pInline->SetLoader(std::move(Loader));
+						else
+							Value = {};
+					}
+					else
+					{
+						PResource Resource = Value.GetResource();
+						ResMgr.RegisterResource<TResource>(Resource);
+						Value = TValue(std::move(Resource));
+					}
 					if constexpr (Preload) Value.ValidateObject();
 				}
 				else if constexpr (DEM::Meta::IsDescribed<TValue>)

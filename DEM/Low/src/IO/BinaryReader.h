@@ -49,7 +49,16 @@ public:
 	{
 		CStrID UID;
 		if (!Read(UID)) FAIL;
-		OutValue = Resources::CResourceRef<T>(UID);
+		if (UID)
+		{
+			OutValue = Resources::CResourceRef<T>(UID);
+			OK;
+		}
+
+		// Params of an inline asset follow an empty UID. An inline asset without params reads as null.
+		Data::PParams Params(n_new(Data::CParams()));
+		if (!ReadParams(*Params)) FAIL;
+		OutValue = Resources::CResourceRef<T>(Params->GetCount() ? std::move(Params) : Data::PParams{});
 		OK;
 	}
 

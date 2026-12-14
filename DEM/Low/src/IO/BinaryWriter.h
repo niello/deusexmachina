@@ -52,7 +52,15 @@ public:
 	template<> bool		Write<Data::PDataArray>(const Data::PDataArray& Value) { return !Value || Write<Data::CDataArray>(*Value); }
 	template<> bool		Write<Data::CBufferMalloc>(const Data::CBufferMalloc& Value);
 	template<typename T>
-	bool				Write(const Resources::CResourceRef<T>& Value) { return Write(Value.GetUID()); }
+	bool				Write(const Resources::CResourceRef<T>& Value)
+	{
+		// Params of an inline asset follow an empty UID
+		const CStrID UID = Value.GetUID();
+		if (!Write(UID)) FAIL;
+		if (UID) OK;
+		const auto* pInline = Value.GetInlineCreator();
+		return WriteParams(pInline ? *pInline->GetParams() : Data::CParams{});
+	}
 
 	// Must list each specialization above that writes a value dependent size
 	template<typename T>

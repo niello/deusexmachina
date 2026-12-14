@@ -57,6 +57,11 @@ public:
 		Data::CHRDParser Parser;
 		if (!Parser.ParseBuffer(static_cast<const char*>(Buffer->GetConstPtr()), Buffer->GetSize(), Params)) return nullptr;
 
+		return CreateFromParams(Params);
+	}
+
+	virtual DEM::Core::PObject CreateFromParams(const Data::CParams& Params) override
+	{
 		// Deserialize HRD to the C++ object using metadata
 		Ptr<T> NewObject(n_new(T()));
 		DEM::ParamsFormat::Deserialize(Params, *NewObject);

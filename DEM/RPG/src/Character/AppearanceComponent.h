@@ -24,10 +24,10 @@ struct CAppearanceComponent
 
 	using CLookMap = std::map<std::pair<Resources::PResource, std::string>, CLookPart>;
 
-	Data::PParams                                         Params; // FIXME: must not be shared!!!
+	Data::PParams                                          Params; // FIXME: must not be shared!!!
 	std::vector<Resources::CResourceRef<CAppearanceAsset>> AppearanceAssets;
-	CLookMap                                              CurrentLook; // Not serialized
-	std::set<Game::HEntity>                               CurrentAttachments; // Not serialized
+	CLookMap                                               CurrentLook; // Not serialized
+	std::set<Game::HEntity>                                CurrentAttachments; // Not serialized
 };
 
 DEM_META_BEGIN(CAppearanceComponent)

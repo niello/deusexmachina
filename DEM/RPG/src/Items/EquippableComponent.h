@@ -12,11 +12,11 @@ class CAppearanceAsset;
 
 struct CEquippableComponent
 {
-	CStrID                                                ScriptAssetID;
+	CStrID                                                 ScriptAssetID;
 	std::vector<Resources::CResourceRef<CAppearanceAsset>> AppearanceAssets;
-	CFixedOrderMap<CStrID, U32>                           Slots;        // A list of slot types blocked by this entity when equipped, with count for each type
-	U32                                                   MaxStack = 1; // Maximum count of these items in the equipment slot
-	Game::CCommandList                                    OnEquip;
+	CFixedOrderMap<CStrID, U32>                            Slots;        // A list of slot types blocked by this entity when equipped, with count for each type
+	U32                                                    MaxStack = 1; // Maximum count of these items in the equipment slot
+	Game::CCommandList                                     OnEquip;
 };
 
 DEM_META_BEGIN(CEquippableComponent)
