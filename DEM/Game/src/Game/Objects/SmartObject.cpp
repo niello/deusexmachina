@@ -11,17 +11,11 @@ void CSmartObject::OnPostLoad()
 {
 	//???!!!integrity validation of transitions against states?!
 
-	// Sort states and transitions by ID
-	std::ranges::sort(_States, {}, &CSmartObjectStateInfo::ID);
+	// Transition must always be finite
 	for (auto& State : _States)
-	{
-		std::ranges::sort(State.Transitions, {}, &CSmartObjectTransitionInfo::TargetStateID);
-
-		// Transition must always be finite
 		for (auto& Transition : State.Transitions)
 			if (Transition.TimelineTask.Timeline && !Transition.TimelineTask.LoopCount)
 				Transition.TimelineTask.LoopCount = 1;
-	}
 }
 //---------------------------------------------------------------------
 

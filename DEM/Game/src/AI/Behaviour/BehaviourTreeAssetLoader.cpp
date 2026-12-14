@@ -1,9 +1,5 @@
 #include "BehaviourTreeAssetLoader.h"
 #include <AI/Behaviour/BehaviourTreeAsset.h>
-#include <Resources/ResourceManager.h>
-#include <IO/Stream.h>
-#include <Data/Buffer.h>
-#include <Data/HRDParser.h>
 #include <Data/SerializeToParams.h>
 #include <Core/Factory.h>
 
@@ -57,25 +53,9 @@ const DEM::Core::CRTTI& CBehaviourTreeAssetLoader::GetResultType() const
 //---------------------------------------------------------------------
 
 // TODO: most of DFS gathered info can be calculated offline
-DEM::Core::PObject CBehaviourTreeAssetLoader::CreateResource(CStrID UID)
+DEM::Core::PObject CBehaviourTreeAssetLoader::CreateFromParams(const Data::CParams& Params)
 {
-	const char* pOutSubId;
-	Data::PBuffer Buffer;
-	{
-		IO::PStream Stream = _ResMgr.CreateResourceStream(UID.CStr(), pOutSubId, IO::SAP_SEQUENTIAL);
-		if (!Stream || !Stream->IsOpened()) return nullptr;
-		Buffer = Stream->ReadAll();
-	}
-	if (!Buffer) return nullptr;
-
-	// Read params from resource HRD
-	// FIXME: add an ability to create CData from CParams instead of PParams?
-	//Data::CParams Params;
-	Data::PParams Params(n_new(Data::CParams)());
-	Data::CHRDParser Parser;
-	if (!Parser.ParseBuffer(static_cast<const char*>(Buffer->GetConstPtr()), Buffer->GetSize(), *Params)) return nullptr;
-
-	auto* pRootDesc = Params->Find(CStrID("Root"));
+	auto* pRootDesc = Params.Find(CStrID("Root"));
 	if (!pRootDesc) return nullptr;
 
 	// Parse root, recurse to the hierarchy

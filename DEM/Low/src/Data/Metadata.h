@@ -110,6 +110,12 @@ struct CAssociative
 	std::string_view Key;
 };
 
+// On a collection of described elements: keeps it sorted by the element's member named Key, or by the CAssociative key if Key is empty
+struct CSorted
+{
+	std::string_view Key;
+};
+
 }
 
 struct CStart {};

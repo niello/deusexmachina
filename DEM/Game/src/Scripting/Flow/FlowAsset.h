@@ -49,7 +49,7 @@ protected:
 	U32                          _DefaultStartActionID = EmptyActionID;
 
 	DEM_META_INTRUSIVE_BEGIN(CFlowAsset)
-		DEM_FIELD(_Actions, Name("Actions"))
+		DEM_FIELD(_Actions, Name("Actions"), CSorted{ .Key = "ID" })
 		DEM_FIELD(_VarStorage, Name("Vars"))
 		DEM_FIELD(_DefaultStartActionID, Name("StartActionID"))
 	DEM_META_END
@@ -58,16 +58,16 @@ public:
 
 	void OnPostLoad()
 	{
-		std::ranges::sort(_Actions, {}, &CFlowActionData::ID);
+		n_assert_dbg(_DefaultStartActionID == EmptyActionID || FindAction(_DefaultStartActionID));
 
-#if _DEBUG
-		// Check that all IDs are unique and not empty
+		// Check that all IDs are unique and not empty, and links lead to existing actions
 		for (size_t i = 0; i < _Actions.size(); ++i)
 		{
-			n_assert(_Actions[i].ID != DEM::Flow::EmptyActionID);
-			n_assert(i == 0 || _Actions[i - 1].ID != _Actions[i].ID);
+			n_assert_dbg(_Actions[i].ID != DEM::Flow::EmptyActionID);
+			n_assert_dbg(i == 0 || _Actions[i - 1].ID != _Actions[i].ID);
+			for (const auto& Link : _Actions[i].Links)
+				n_assert_dbg(Link.DestID == EmptyActionID || FindAction(Link.DestID));
 		}
-#endif
 	}
 
 	const CFlowActionData* FindAction(U32 ID) const

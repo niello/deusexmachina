@@ -47,37 +47,49 @@ struct ParamsFormat
 	}
 };
 
-// A collection saved as a key-value set, see Meta::CAssociative
-template<typename TKeyMember, typename TCollection>
-struct CAssociativeRef
+// A collection in the format chosen by its member's attributes, see Meta::CAssociative and Meta::CSorted.
+// A key member is void when its attribute is absent.
+template<typename TKeyMember, typename TSortKeyMember, typename TCollection>
+struct CCollectionRef
 {
 	TCollection& Collection;
 
-	bool operator ==(const CAssociativeRef& Other) const { return Meta::IsEqualByValue(Collection, Other.Collection); }
+	bool operator ==(const CCollectionRef& Other) const { return Meta::IsEqualByValue(Collection, Other.Collection); }
 };
 
-template<typename T> constexpr bool IsAssociativeRef = false;
-template<typename TKeyMember, typename TCollection> constexpr bool IsAssociativeRef<CAssociativeRef<TKeyMember, TCollection>> = true;
+template<typename T> constexpr bool IsCollectionRef = false;
+template<typename TKeyMember, typename TSortKeyMember, typename TCollection>
+constexpr bool IsCollectionRef<CCollectionRef<TKeyMember, TSortKeyMember, TCollection>> = true;
+
+template<typename T, size_t Index> struct CMemberOrVoid { using Type = Meta::TMemberAt<T, Index>; };
+template<typename T> struct CMemberOrVoid<T, Meta::NO_MEMBER_INDEX> { using Type = void; };
 
 // Member value in the format chosen by the member's attributes
 template<typename TMember, typename T>
 constexpr decltype(auto) WithMemberFormat(T&& Value)
 {
 	constexpr const Meta::CAssociative* pAssociative = TMember::template FindAttr<Meta::CAssociative>();
-	if constexpr (pAssociative)
+	constexpr const Meta::CSorted* pSorted = TMember::template FindAttr<Meta::CSorted>();
+	if constexpr (pAssociative || pSorted)
 	{
 		using TCollection = std::remove_reference_t<T>;
 		using TElement = Meta::TRangeValue<TCollection>;
-		static_assert(Meta::is_std_vector_v<std::remove_const_t<TCollection>>, "Meta::CAssociative is supported only on std::vector");
-		static_assert(Meta::IsDescribed<TElement>, "Meta::CAssociative requires an element with metadata");
-		constexpr size_t KeyIndex = Meta::FindMemberIndex<TElement>(pAssociative->Key);
-		static_assert(KeyIndex != Meta::NO_MEMBER_INDEX, "Meta::CAssociative key is not a member of the element");
-		return CAssociativeRef<Meta::TMemberAt<TElement, KeyIndex>, TCollection>{ Value };
+		static_assert(Meta::is_std_vector_v<std::remove_const_t<TCollection>>, "Meta::CAssociative and Meta::CSorted are supported only on std::vector");
+		static_assert(Meta::IsDescribed<TElement>, "Meta::CAssociative and Meta::CSorted require an element with metadata");
+
+		constexpr std::string_view Key = pAssociative ? pAssociative->Key : std::string_view{};
+		constexpr std::string_view SortKey = !pSorted ? std::string_view{} : pSorted->Key.empty() ? Key : pSorted->Key;
+		constexpr size_t KeyIndex = Key.empty() ? Meta::NO_MEMBER_INDEX : Meta::FindMemberIndex<TElement>(Key);
+		constexpr size_t SortKeyIndex = SortKey.empty() ? Meta::NO_MEMBER_INDEX : Meta::FindMemberIndex<TElement>(SortKey);
+		static_assert(!pAssociative || KeyIndex != Meta::NO_MEMBER_INDEX, "Meta::CAssociative key is not a member of the element");
+		static_assert(!pSorted || SortKeyIndex != Meta::NO_MEMBER_INDEX, "Meta::CSorted key is not a member of the element, or is empty without Meta::CAssociative");
+
+		return CCollectionRef<typename CMemberOrVoid<TElement, KeyIndex>::Type, typename CMemberOrVoid<TElement, SortKeyIndex>::Type, TCollection>{ Value };
 	}
 	else return std::forward<T>(Value);
 }
 
-template<typename T> concept IsDiffedByFormat = Meta::IsDiffedByMembers<T> || IsAssociativeRef<T>;
+template<typename T> concept IsDiffedByFormat = Meta::IsDiffedByMembers<T> || IsCollectionRef<T>;
 
 }
 
@@ -795,12 +807,16 @@ struct ParamsFormat<CFixedArray<T, TTraits...>>
 	}
 };
 
-// Diffs match elements by key. A deleted element is a null under its key.
-template<typename TKeyMember, typename TCollection>
-struct ParamsFormat<CAssociativeRef<TKeyMember, TCollection>>
+// Keyed diffs match elements by key, a deleted element is a null under its key. They append
+// added elements, so sorting follows them, while an index diff restores the saved order itself.
+template<typename TKeyMember, typename TSortKeyMember, typename TCollection>
+struct ParamsFormat<CCollectionRef<TKeyMember, TSortKeyMember, TCollection>>
 {
-	using TRef = CAssociativeRef<TKeyMember, TCollection>;
+	using TRef = CCollectionRef<TKeyMember, TSortKeyMember, TCollection>;
 	using TElement = Meta::TRangeValue<TCollection>;
+
+	static constexpr bool IsAssociative = !std::is_void_v<TKeyMember>;
+	static constexpr bool IsSorted = !std::is_void_v<TSortKeyMember>;
 
 	static inline CStrID GetKey(const TElement& Element) { return DEM::ParamsFormat::KeyToID(TKeyMember::Get(Element)); }
 
@@ -831,70 +847,102 @@ struct ParamsFormat<CAssociativeRef<TKeyMember, TCollection>>
 
 	static inline void Serialize(Data::CData& Output, const TRef& Value)
 	{
-		Data::PParams Out(n_new(Data::CParams(Value.Collection.size())));
-		for (const auto& Element : Value.Collection)
+		if constexpr (IsAssociative)
 		{
-			Data::CData ElementData;
-			SerializeElement(ElementData, Element);
-			Out->Set(GetKey(Element), std::move(ElementData));
+			Data::PParams Out(n_new(Data::CParams(Value.Collection.size())));
+			for (const auto& Element : Value.Collection)
+			{
+				Data::CData ElementData;
+				SerializeElement(ElementData, Element);
+				Out->Set(GetKey(Element), std::move(ElementData));
+			}
+			Output = std::move(Out);
 		}
-		Output = std::move(Out);
+		else
+		{
+			DEM::ParamsFormat::Serialize(Output, Value.Collection);
+		}
 	}
 
 	static inline void Deserialize(const Data::CData& Input, TRef& Value)
 	{
-		Value.Collection.clear();
-		if (auto pParamsPtr = Input.As<Data::PParams>())
+		if constexpr (IsAssociative)
 		{
-			const auto& Params = *pParamsPtr->Get();
-			Value.Collection.reserve(Params.GetCount());
-			for (const auto& Param : Params)
-				DEM::ParamsFormat::Deserialize(Param.GetRawValue(), AddElement(Value.Collection, Param));
+			Value.Collection.clear();
+			if (auto pParamsPtr = Input.As<Data::PParams>())
+			{
+				const auto& Params = *pParamsPtr->Get();
+				Value.Collection.reserve(Params.GetCount());
+				for (const auto& Param : Params)
+					DEM::ParamsFormat::Deserialize(Param.GetRawValue(), AddElement(Value.Collection, Param));
+			}
 		}
+		else
+		{
+			DEM::ParamsFormat::Deserialize(Input, Value.Collection);
+		}
+
+		if constexpr (IsSorted) std::ranges::sort(Value.Collection, {}, &TSortKeyMember::Get);
 	}
 
 	static inline bool SerializeDiff(Data::CData& Output, const TRef& Value, const TRef& BaseValue)
 	{
-		Data::PParams Out(n_new(Data::CParams()));
-
-		for (const auto& Element : Value.Collection)
+		if constexpr (IsAssociative)
 		{
-			const CStrID Key = GetKey(Element);
-			auto BaseIt = std::ranges::find(BaseValue.Collection, Key, &GetKey);
-			Data::CData ElementData;
-			if (SerializeElement(ElementData, Element, (BaseIt == BaseValue.Collection.cend()) ? nullptr : &*BaseIt))
-				Out->Set(Key, std::move(ElementData));
-		}
+			Data::PParams Out(n_new(Data::CParams()));
 
-		for (const auto& BaseElement : BaseValue.Collection)
+			for (const auto& Element : Value.Collection)
+			{
+				const CStrID Key = GetKey(Element);
+				auto BaseIt = std::ranges::find(BaseValue.Collection, Key, &GetKey);
+				Data::CData ElementData;
+				if (SerializeElement(ElementData, Element, (BaseIt == BaseValue.Collection.cend()) ? nullptr : &*BaseIt))
+					Out->Set(Key, std::move(ElementData));
+			}
+
+			for (const auto& BaseElement : BaseValue.Collection)
+			{
+				const CStrID Key = GetKey(BaseElement);
+				if (std::ranges::find(Value.Collection, Key, &GetKey) == Value.Collection.cend())
+					Out->Set(Key, Data::CData()); // Deleted
+			}
+
+			if (!Out->GetCount()) return false;
+			Output = std::move(Out);
+			return true;
+		}
+		else
 		{
-			const CStrID Key = GetKey(BaseElement);
-			if (std::ranges::find(Value.Collection, Key, &GetKey) == Value.Collection.cend())
-				Out->Set(Key, Data::CData()); // Deleted
+			return DEM::ParamsFormat::SerializeDiff(Output, Value.Collection, BaseValue.Collection);
 		}
-
-		if (!Out->GetCount()) return false;
-		Output = std::move(Out);
-		return true;
 	}
 
 	static inline void DeserializeDiff(const Data::CData& Input, TRef& Value)
 	{
-		auto pParamsPtr = Input.As<Data::PParams>();
-		if (!pParamsPtr) return;
-
-		for (const auto& Param : *pParamsPtr->Get())
+		if constexpr (IsAssociative)
 		{
-			auto It = std::ranges::find(Value.Collection, Param.GetName(), &GetKey);
-			if (Param.GetRawValue().IsVoid())
+			auto pParamsPtr = Input.As<Data::PParams>();
+			if (!pParamsPtr) return;
+
+			for (const auto& Param : *pParamsPtr->Get())
 			{
-				if (It != Value.Collection.end()) Value.Collection.erase(It);
+				auto It = std::ranges::find(Value.Collection, Param.GetName(), &GetKey);
+				if (Param.GetRawValue().IsVoid())
+				{
+					if (It != Value.Collection.end()) Value.Collection.erase(It);
+				}
+				else
+				{
+					auto& Element = (It == Value.Collection.end()) ? AddElement(Value.Collection, Param) : *It;
+					DEM::ParamsFormat::DeserializeDiff(Param.GetRawValue(), Element);
+				}
 			}
-			else
-			{
-				auto& Element = (It == Value.Collection.end()) ? AddElement(Value.Collection, Param) : *It;
-				DEM::ParamsFormat::DeserializeDiff(Param.GetRawValue(), Element);
-			}
+
+			if constexpr (IsSorted) std::ranges::sort(Value.Collection, {}, &TSortKeyMember::Get);
+		}
+		else
+		{
+			DEM::ParamsFormat::DeserializeDiff(Input, Value.Collection);
 		}
 	}
 };

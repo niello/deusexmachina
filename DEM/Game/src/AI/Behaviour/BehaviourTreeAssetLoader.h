@@ -1,20 +1,20 @@
 #pragma once
-#include <Resources/ResourceLoader.h>
+#include <Resources/DataAssetLoader.h>
 
-// Loads a BehaviourTree asset from a file
+// Loads a BehaviourTree asset from HRD
 
 namespace Resources
 {
 using PBehaviourTreeAssetLoader = Ptr<class CBehaviourTreeAssetLoader>;
 
-class CBehaviourTreeAssetLoader : public CResourceLoader
+class CBehaviourTreeAssetLoader : public CDataAssetLoader
 {
 public:
 
-	using CResourceLoader::CResourceLoader;
+	using CDataAssetLoader::CDataAssetLoader;
 
 	virtual const DEM::Core::CRTTI& GetResultType() const override;
-	virtual DEM::Core::PObject      CreateResource(CStrID UID) override;
+	virtual DEM::Core::PObject      CreateFromParams(const Data::CParams& Params) override;
 };
 
 }

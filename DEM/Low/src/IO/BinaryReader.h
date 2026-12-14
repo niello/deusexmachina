@@ -31,7 +31,7 @@ public:
 	bool				ReadDataArray(Data::CDataArray& OutValue);
 
 	template<class T>
-	T					Read() { T Val; n_assert(Read<T>(Val)); return Val; }
+	T					Read() { T Val; n_verify(Read<T>(Val)); return Val; }
 	template<class T>
 	bool				Read(T& OutValue)
 	{

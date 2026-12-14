@@ -55,7 +55,7 @@ struct CSmartObjectStateInfo
 DEM_META_BEGIN(CSmartObjectStateInfo)
 	DEM_FIELD(ID)
 	DEM_FIELD(TimelineTask)
-	DEM_FIELD(Transitions, CAssociative{ .Key = "TargetStateID" })
+	DEM_FIELD(Transitions, CAssociative{ .Key = "TargetStateID" }, CSorted{})
 DEM_META_END
 
 class CSmartObject : public DEM::Core::CObject
@@ -75,7 +75,7 @@ protected:
 		DEM_FIELD(_ID, Name("ID"))
 		DEM_FIELD(_DefaultState, Name("DefaultState"))
 		DEM_FIELD(_ScriptAssetID, Name("Script"))
-		DEM_FIELD(_States, Name("States"), CAssociative{ .Key = "ID" })
+		DEM_FIELD(_States, Name("States"), CAssociative{ .Key = "ID" }, CSorted{})
 		DEM_FIELD(_InteractionZones, Name("Zones"))
 		DEM_FIELD(_InteractionOverrides, Name("Overrides"))
 	DEM_META_END
