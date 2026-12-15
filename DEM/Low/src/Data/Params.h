@@ -100,6 +100,9 @@ public:
 	auto begin() const { return Params.begin(); }
 	auto end() const { return Params.end(); }
 
+	// In order, as params loaded from the same source have the same order
+	bool operator ==(const CParams& Other) const { return Params == Other.Params; }
+
 	//???also/instead of this: return CData? or even template class
 	const CParam&				operator [](CStrID Name) const { return Get(Name); }
 	const CParam&				operator [](IPTR Idx) const { return Params[Idx]; }

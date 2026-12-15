@@ -119,7 +119,7 @@ void CResourceManager::UnregisterResource(CStrID UID)
 
 bool CResourceManager::RegisterDefaultCreator(const char* pFmtExtension, const DEM::Core::CRTTI* pRsrcType, IResourceCreator* pCreator)
 {
-	if (pCreator &&	pRsrcType && !pCreator->GetResultType().IsDerivedFrom(*pRsrcType)) FAIL;
+	if (pCreator &&	pRsrcType && !pCreator->GetResultType().IsDerivedFrom(*pRsrcType)) return false;
 
 	std::string ExtStr(StringUtils::Trim(pFmtExtension));
 	std::transform(ExtStr.begin(), ExtStr.end(), ExtStr.begin(), [](unsigned char c) { return std::tolower(c); });
@@ -132,20 +132,23 @@ bool CResourceManager::RegisterDefaultCreator(const char* pFmtExtension, const D
 
 	if (!pCreator)
 	{
-		if (It != DefaultCreators.end())
-		{
-			DefaultCreators.erase(It);
-			OK;
-		}
-		else FAIL;
+		if (It == DefaultCreators.end()) return false;
+		DefaultCreators.erase(It);
+	}
+	else if (It != DefaultCreators.end())
+	{
+		It->Creator = pCreator;
+	}
+	else
+	{
+		CDefaultCreatorRecord Rec;
+		Rec.Extension = Ext;
+		Rec.pRsrcType = pRsrcType;
+		Rec.Creator = pCreator;
+		DefaultCreators.push_back(std::move(Rec));
 	}
 
-	CDefaultCreatorRecord Rec;
-	Rec.Extension = Ext;
-	Rec.pRsrcType = pRsrcType;
-	Rec.Creator = pCreator;
-	DefaultCreators.push_back(std::move(Rec));
-	OK;
+	return true;
 }
 //---------------------------------------------------------------------
 

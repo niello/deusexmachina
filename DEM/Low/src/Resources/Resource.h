@@ -68,6 +68,8 @@ public:
 	void                SetCreator(IResourceCreator* pNewCreator);
 };
 
+bool AreInlineAssetsEqual(const PResource& a, const PResource& b);
+
 template<typename T>
 class CResourceRef
 {
@@ -90,12 +92,13 @@ public:
 
 	explicit operator bool() const noexcept { return _Resource.IsValidPtr(); }
 
-	// By UID, so that an unregistered reference equals the resource it resolves to, e.g. in diffs
+	// By UID, so that an unregistered reference equals the resource it resolves to, e.g. in diffs. Inline assets have no UID.
 	bool operator ==(const CResourceRef& Other) const noexcept
 	{
 		if (_Resource == Other._Resource) return true;
 		const CStrID UID = GetUID();
-		return UID && UID == Other.GetUID();
+		const CStrID OtherUID = Other.GetUID();
+		return (UID || OtherUID) ? UID == OtherUID : AreInlineAssetsEqual(_Resource, Other._Resource);
 	}
 };
 

@@ -976,7 +976,13 @@ template<typename T> const T& ObjectAt(const void* pObj) { return *std::launder(
 template<typename T> void CopyConstructOp(void* pDest, const void* pSrc) { new (pDest) T(ObjectAt<T>(pSrc)); }
 template<typename T> void CopyAssignOp(void* pDest, const void* pSrc) { ObjectAt<T>(pDest) = ObjectAt<T>(pSrc); }
 template<typename T> void DestructOp(void* pObj) { ObjectAt<T>(pObj).~T(); }
-template<typename T> bool EqualsOp(const void* pA, const void* pB) { return ObjectAt<T>(pA) == ObjectAt<T>(pB); }
+template<typename T> bool ArePointeesEqual(const T& a, const T& b) { return a == b || (a && b && *a == *b); }
+
+template<typename T> bool EqualsOp(const void* pA, const void* pB)
+{
+	if constexpr (IsComparedByPointee<T>) return ArePointeesEqual(ObjectAt<T>(pA), ObjectAt<T>(pB));
+	else return ObjectAt<T>(pA) == ObjectAt<T>(pB);
+}
 
 template<typename T>
 consteval CTypeInfo MakeTypeInfo()
@@ -1203,6 +1209,10 @@ bool IsEqualByValue(const T& a, const U& b)
 			return std::equal(std::begin(a), std::end(a), std::begin(b), std::end(b), IsEqualByValue<TElement, TElement>);
 		else
 			return std::equal(std::begin(a), std::end(a), std::begin(b), std::end(b)); // The STL uses memcmp where it gives the same result
+	}
+	else if constexpr (std::is_same_v<T, U> && IsComparedByPointee<T>)
+	{
+		return Detail::ArePointeesEqual(a, b);
 	}
 	else
 	{

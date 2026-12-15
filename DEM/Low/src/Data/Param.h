@@ -34,7 +34,7 @@ public:
 	template<class T> void		Set(CStrID name, T&& value) { Name = name; Value = std::forward<T>(value); }
 	inline void					Clear() { Name = CStrID(); Value.Clear(); }
 
-	//inline bool				operator ==(const CParam& Other) const { return Name == Other.Name && Value == Other.Value; }
+	bool						operator ==(const CParam& Other) const { return Name == Other.Name && Value == Other.Value; }
 };
 
 };

@@ -1,6 +1,6 @@
 #pragma once
 #include <Data/RefCounted.h>
-#include <Data/Data.h>
+#include <Data/ValueTypes.h>
 
 // Array of variant variables
 

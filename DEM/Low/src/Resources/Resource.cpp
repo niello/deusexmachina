@@ -1,8 +1,18 @@
 #include "Resource.h"
 #include <Resources/ResourceCreator.h>
+#include <Resources/InlineAssetCreator.h>
 
 namespace Resources
 {
+
+bool AreInlineAssetsEqual(const PResource& a, const PResource& b)
+{
+	const auto* pInlineA = FindInlineAssetCreator(a);
+	const auto* pInlineB = FindInlineAssetCreator(b);
+	return pInlineA && pInlineB && *pInlineA->GetParams() == *pInlineB->GetParams();
+}
+//--------------------------------------------------------------------
+
 CResource::CResource(CStrID UID) : _UID(UID) {}
 CResource::~CResource() = default;
 

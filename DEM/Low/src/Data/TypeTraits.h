@@ -130,6 +130,8 @@ template<typename T> concept IsTupleLike = !IsContainer<T> && requires { std::tu
 template<typename T> constexpr bool IsUniquePtr = false;
 template<typename T, typename TDeleter> constexpr bool IsUniquePtr<std::unique_ptr<T, TDeleter>> = true;
 
+template<typename T> constexpr bool IsComparedByPointee = false;
+
 template<typename T> using TRangeValue = std::remove_cvref_t<decltype(*std::begin(std::declval<const T&>()))>;
 template<typename T> using TPointee = std::remove_cvref_t<decltype(*std::declval<T&>())>;
 //---------------------------------------------------------------------

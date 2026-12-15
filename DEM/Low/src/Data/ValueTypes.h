@@ -24,6 +24,16 @@ class CDataArray;
 class CBufferMalloc;
 typedef Ptr<CParams> PParams;
 typedef Ptr<CDataArray> PDataArray;
+}
+
+namespace DEM::Meta
+{
+template<> inline constexpr bool IsComparedByPointee<Data::PParams> = true;
+template<> inline constexpr bool IsComparedByPointee<Data::PDataArray> = true;
+}
+
+namespace Data
+{
 
 // Visitors get it for a void value, a value of an unlisted type or an unknown code
 struct CVoid {};
