@@ -7,6 +7,13 @@
 namespace Resources
 {
 
+CScriptAssetLoader::CScriptAssetLoader(CResourceManager& ResourceManager, sol::state& ScriptState)
+	: CResourceLoader(ResourceManager)
+	, _ScriptState(ScriptState)
+{
+}
+//---------------------------------------------------------------------
+
 const DEM::Core::CRTTI& CScriptAssetLoader::GetResultType() const
 {
 	return DEM::Core::RTTIOf<DEM::Scripting::CScriptAsset>;
@@ -24,7 +31,16 @@ DEM::Core::PObject CScriptAssetLoader::CreateResource(CStrID UID)
 	}
 	if (!Buffer) return nullptr;
 
-	return n_new(DEM::Scripting::CScriptAsset(std::string(static_cast<const char*>(Buffer->GetConstPtr()), Buffer->GetSize())));
+	sol::environment Env(_ScriptState, sol::create, _ScriptState.globals());
+	const std::string_view Source(static_cast<const char*>(Buffer->GetConstPtr()), Buffer->GetSize());
+	auto Result = _ScriptState.script(Source, Env, std::string(UID.CStr()), sol::load_mode::any);
+	if (!Result.valid())
+	{
+		::Sys::Error(Result.get<sol::error>().what());
+		return nullptr;
+	}
+
+	return n_new(DEM::Scripting::CScriptAsset(std::move(Env)));
 }
 //---------------------------------------------------------------------
 

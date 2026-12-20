@@ -3,6 +3,7 @@
 #include <Data/StringID.h>
 #include <Data/Ptr.h>
 #include <Data/Metadata.h>
+#include <Resources/Resource.h>
 #include <map>
 
 // Social dynamics manager keeps track of factions, reputation, disposition, crimes etc
@@ -18,22 +19,27 @@ namespace Data
 	using PParams = Ptr<class CParams>;
 }
 
+namespace DEM::Scripting
+{
+	class CScriptAsset;
+}
+
 namespace DEM::RPG
 {
 
 struct CFactionInfo
 {
-	std::map<CStrID, float> Relations;
-	CStrID                  ScriptAssetID;
-	float                   GoodReputation = 0.f; //???or int, and divide by deed to reputation coeff when calc result?
-	float                   BadReputation = 0.f; //???or int, and divide by deed to reputation coeff when calc result?
+	std::map<CStrID, float>                          Relations;
+	Resources::CResourceRef<Scripting::CScriptAsset> Script;
+	float                                            GoodReputation = 0.f; //???or int, and divide by deed to reputation coeff when calc result?
+	float                                            BadReputation = 0.f; //???or int, and divide by deed to reputation coeff when calc result?
 	//  - deed to reputation coeff
 	//  - ???unpaid crime accumulator?
 };
 
 DEM_META_BEGIN(CFactionInfo)
 	DEM_FIELD(Relations)
-	DEM_FIELD(ScriptAssetID)
+	DEM_FIELD(Script)
 	DEM_FIELD(GoodReputation)
 	DEM_FIELD(BadReputation)
 DEM_META_END

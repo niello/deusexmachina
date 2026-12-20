@@ -17,6 +17,7 @@
 #include <Items/EquipmentComponent.h>
 #include <Items/ItemUtils.h>
 #include <Math/Math.h>
+#include <Core/Application.h>
 
 //!!!FIXME: TMP!
 #include <Character/AppearanceComponent.h>
@@ -103,7 +104,7 @@ bool CAttackAbility::Execute(Game::CGameSession& Session, Game::CInteractionCont
 
 			// FIXME: trigger from inside the SheatheAllItems / UnsheatheAllItems
 			if (auto pAppearance = pWorld->FindComponent<CAppearanceComponent>(ActorID))
-				RebuildCharacterAppearance(*pWorld, ActorID, *pAppearance, Session.GetResourceManager()); // FIXME: where to get ResourceManager properly?!
+				RebuildCharacterAppearance(*pWorld, ActorID, *pAppearance, Session.GetApp().ResourceManager());
 
 			Result = true;
 		}

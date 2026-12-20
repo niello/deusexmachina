@@ -14,6 +14,11 @@
 
 //!!!FIXME: separate smart object and FSM?!
 
+namespace DEM::Scripting
+{
+	class CScriptAsset;
+}
+
 namespace DEM::Game
 {
 using PSmartObject = Ptr<class CSmartObject>;
@@ -64,17 +69,17 @@ class CSmartObject : public DEM::Core::CObject
 
 protected:
 
-	CStrID                                _ID;
-	CStrID                                _DefaultState;
-	CStrID                                _ScriptAssetID;
-	std::vector<CSmartObjectStateInfo>    _States;
-	std::vector<CZone>                    _InteractionZones;
-	std::map<CStrID, CFixedArray<CStrID>> _InteractionOverrides;
+	CStrID                                           _ID;
+	CStrID                                           _DefaultState;
+	Resources::CResourceRef<Scripting::CScriptAsset> _Script;
+	std::vector<CSmartObjectStateInfo>               _States;
+	std::vector<CZone>                               _InteractionZones;
+	std::map<CStrID, CFixedArray<CStrID>>            _InteractionOverrides;
 
 	DEM_META_INTRUSIVE_BEGIN(CSmartObject)
 		DEM_FIELD(_ID, Name("ID"))
 		DEM_FIELD(_DefaultState, Name("DefaultState"))
-		DEM_FIELD(_ScriptAssetID, Name("Script"))
+		DEM_FIELD(_Script, Name("Script"))
 		DEM_FIELD(_States, Name("States"), CAssociative{ .Key = "ID" }, CSorted{})
 		DEM_FIELD(_InteractionZones, Name("Zones"))
 		DEM_FIELD(_InteractionOverrides, Name("Overrides"))
@@ -93,7 +98,7 @@ public:
 	const auto&                       GetInteractionZone(U8 ZoneIdx) const { return _InteractionZones[ZoneIdx]; }
 	const CFixedArray<CStrID>*        GetInteractionOverrides(CStrID ID) const;
 
-	sol::function                     GetScriptFunction(CGameSession& Session, std::string_view Name) const;
+	sol::function                     GetScriptFunction(std::string_view Name) const;
 	CStrID                            GetID() const { return _ID; }
 	CStrID                            GetDefaultState() const { return _DefaultState; }
 	const auto&                       GetStates() const { return _States; }

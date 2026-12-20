@@ -3,6 +3,8 @@
 #include <Game/Interaction/InteractionManager.h>
 #include <Game/Interaction/ScriptedInteraction.h>
 #include <Game/Interaction/ScriptedAbility.h>
+#include <Scripting/ScriptAsset.h>
+#include <Core/Application.h>
 
 namespace DEM::Game
 {
@@ -51,14 +53,14 @@ const CFixedArray<CStrID>* CSmartObject::GetInteractionOverrides(CStrID ID) cons
 // CSmartObject is shared between sessions, and here we initlialize per-session data
 bool CSmartObject::InitInSession(CGameSession& Session) const
 {
-	if (!_ScriptAssetID || !_ID) return true;
+	if (!_Script || !_ID) return true;
 
-	auto ScriptObject = Session.GetScript(_ScriptAssetID);
-	if (!ScriptObject) return false;
+	const auto* pScript = _Script.ValidateObject();
+	if (!pScript) return false;
 
 	if (auto pInteractionMgr = Session.FindFeature<CInteractionManager>())
 	{
-		auto Interactions = ScriptObject.get<sol::table>("Interactions");
+		auto Interactions = pScript->GetTable().get<sol::table>("Interactions");
 		for (const auto& Interaction : Interactions)
 		{
 			if (Interaction.second.get_type() != sol::type::table) continue;
@@ -69,7 +71,7 @@ bool CSmartObject::InitInSession(CGameSession& Session) const
 			if (IactTable.get<sol::function>("Execute"))
 				Iact.reset(n_new(CScriptedInteraction(IactTable)));
 			else
-				Iact.reset(n_new(CScriptedAbility(Session.GetScriptState(), IactTable)));
+				Iact.reset(n_new(CScriptedAbility(Session.GetApp().ScriptState(), IactTable)));
 
 			if (Iact)
 			{
@@ -83,13 +85,12 @@ bool CSmartObject::InitInSession(CGameSession& Session) const
 }
 //---------------------------------------------------------------------
 
-// NB: can't cache Lua objects here because Lua state is per-session and resource is per-application
-// TODO: could turn GetScriptFunction() to CScriptAsset::GetFunction() (or even SafeCall<>(...)) if make script assets loadable per-application
-sol::function CSmartObject::GetScriptFunction(CGameSession& Session, std::string_view Name) const
+// TODO: could turn GetScriptFunction() to CScriptAsset::GetFunction() (or even SafeCall<>(...))
+sol::function CSmartObject::GetScriptFunction(std::string_view Name) const
 {
-	if (auto ScriptObject = Session.GetScript(_ScriptAssetID))
+	if (const auto* pScript = _Script.ValidateObject())
 	{
-		auto FnProxy = ScriptObject[Name];
+		auto FnProxy = pScript->GetTable()[Name];
 		if (FnProxy.get_type() == sol::type::function) return FnProxy;
 	}
 

@@ -1,5 +1,7 @@
 #include "LuaStringAction.h"
 #include <Game/GameSession.h>
+#include <Scripting/ScriptFragmentCache.h>
+#include <Core/Application.h>
 #include <Scripting/Flow/FlowAsset.h>
 
 namespace DEM::Flow
@@ -9,12 +11,9 @@ static const CStrID sidCode("Code");
 
 void CLuaStringAction::Update(Flow::CUpdateContext& Ctx)
 {
-	const std::string_view Code = _pPrototype->Params->Get<std::string>(sidCode, EmptyString);
-	if (!Code.empty())
+	if (const auto Code = Scripting::GetLuaCode(_pPrototype->Params->FindValue(sidCode)))
 	{
-		sol::environment Env(Ctx.pSession->GetScriptState(), sol::create, Ctx.pSession->GetScriptState().globals());
-		Env["Vars"] = &_pPlayer->GetVars();
-		auto Result = Ctx.pSession->GetScriptState().script(Code, Env);
+		auto Result = Ctx.pSession->GetApp().ScriptFragments().GetStatements(Code)(&_pPlayer->GetVars());
 		if (!Result.valid())
 			return Throw(Ctx, Result.get<sol::error>().what(), false);
 	}

@@ -6,6 +6,7 @@
 #include <Items/EquippableComponent.h>
 #include <Items/EquippedComponent.h>
 #include <Items/EquipmentComponent.h>
+#include <Scripting/ScriptAsset.h>
 #include <Character/AppearanceComponent.h>
 #include <Character/AppearanceAsset.h>
 #include <Character/CharacterStatLogic.h>
@@ -450,9 +451,9 @@ void ProcessEquipmentChanges(Game::CGameWorld& World, Game::CGameSession& Sessio
 						if (auto* pEquippable = FindItemComponent<const CEquippableComponent>(World, StackID))
 						{
 							//???cache script object or even Lua functions in CEquippableComponent? can do on init.
-							if (auto ScriptObject = Session.GetScript(pEquippable->ScriptAssetID))
+							if (const auto* pScript = pEquippable->Script.ValidateObject())
 							{
-								auto FnProxy = ScriptObject["OnUnequipped"];
+								auto FnProxy = pScript->GetTable()["OnUnequipped"];
 								if (FnProxy.get_type() == sol::type::function)
 									FnProxy(StackID, EntityID, Rec.PrevStorage, Rec.PrevSlot);
 							}
@@ -499,16 +500,16 @@ void ProcessEquipmentChanges(Game::CGameWorld& World, Game::CGameSession& Sessio
 						Game::ExecuteCommandList(pEquippable->OnEquip, Session, &Vars);
 					}
 
-					//!!!FIXME: "already loaded" item script is in fact broken!!! ForceReload fixes the issue.
-					if (auto ScriptObject = Session.GetScript(pEquippable->ScriptAssetID))
+					if (const auto* pScript = pEquippable->Script.ValidateObject())
 					{
-						auto FnProxy = ScriptObject["OnEquipped"];
-						if (FnProxy.get_type() == sol::type::function)
-							FnProxy(StackID, EntityID, Rec.NewStorage, Rec.NewSlot);
+						auto FnOnEquipped = pScript->GetTable()["OnEquipped"];
+						if (FnOnEquipped.get_type() == sol::type::function)
+							FnOnEquipped(StackID, EntityID, Rec.NewStorage, Rec.NewSlot);
 
-						FnProxy = ScriptObject["UpdateEquipped"];
-						if (FnProxy.get_type() == sol::type::function)
-							pEquipped->FnUpdateEquipped = FnProxy;
+						// A separate proxy, because assigning to a proxy writes to the script table
+						auto FnUpdateEquipped = pScript->GetTable()["UpdateEquipped"];
+						if (FnUpdateEquipped.get_type() == sol::type::function)
+							pEquipped->FnUpdateEquipped = FnUpdateEquipped;
 					}
 				}
 			}
@@ -538,9 +539,9 @@ void ProcessEquipmentChanges(Game::CGameWorld& World, Game::CGameSession& Sessio
 					{
 						//Game::ExecuteCommandList(pEquippable->OnUnequip, Session, &Vars);
 
-						if (auto ScriptObject = Session.GetScript(pEquippable->ScriptAssetID))
+						if (const auto* pScript = pEquippable->Script.ValidateObject())
 						{
-							auto FnProxy = ScriptObject["OnUnequipped"];
+							auto FnProxy = pScript->GetTable()["OnUnequipped"];
 							if (FnProxy.get_type() == sol::type::function)
 								FnProxy(StackID, EntityID, Rec.PrevStorage, Rec.PrevSlot);
 						}

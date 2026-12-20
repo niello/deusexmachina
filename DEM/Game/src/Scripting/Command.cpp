@@ -1,6 +1,8 @@
 #include "Command.h"
 #include <Scripting/LogicRegistry.h>
 #include <Game/GameSession.h>
+#include <Scripting/ScriptFragmentCache.h>
+#include <Core/Application.h>
 
 namespace DEM::Game
 {
@@ -31,15 +33,14 @@ float EvaluateCommandNumericValue(Game::CGameSession& Session, const Data::CPara
 		if (const auto* pValue = pData->As<int>())
 			return static_cast<float>(*pValue);
 
-		if (const auto* pValue = pData->As<std::string>())
+		if (const auto Code = Scripting::GetLuaCode(pData))
 		{
 			//???pass source and target sheets? what else? how to make flexible (easily add other data if needed later)?
 			//???use environment instead of an immediate call of a temporary function?
 			//???pass here or they must be passed from outside to every command, including this one? commands are also parametrized.
 			//!!!can be even Vars.Get(Params.MyID)!
 			//!!!also can call a function, even bound from C++! Formula can be like DEM.RPG.LinearStepwisePoison(Vars.Get('Magnitude')).
-			sol::function Formula = Session.GetScriptState().script("return function(Params, Vars) return {} end"_format(*pValue));
-			return Scripting::LuaCall<float>(Formula, pParams, pVars);
+			return Scripting::LuaCall<float>(Session.GetApp().ScriptFragments().GetExpression(Code), pVars, pParams);
 		}
 	}
 

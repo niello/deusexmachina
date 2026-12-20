@@ -13,6 +13,7 @@
 #include <Items/ItemUtils.h>
 #include <Objects/OwnedComponent.h>
 #include <Math/Math.h>
+#include <Core/Application.h>
 
 //!!!FIXME: TMP!
 #include <Character/AppearanceComponent.h>
@@ -248,7 +249,7 @@ void CLockpickAbility::OnStart(Game::CGameSession& Session, Game::CAbilityInstan
 
 		// FIXME: trigger from inside the SheatheAllItems / UnsheatheAllItems
 		if (auto* pAppearance = pWorld->FindComponent<CAppearanceComponent>(Instance.Actor))
-			RebuildCharacterAppearance(*pWorld, Instance.Actor, *pAppearance, Session.GetResourceManager()); // FIXME: where to get ResourceManager properly?!
+			RebuildCharacterAppearance(*pWorld, Instance.Actor, *pAppearance, Session.GetApp().ResourceManager());
 	}
 
 	// If this object is owned to other faction, create crime stimulus
@@ -294,7 +295,7 @@ void CLockpickAbility::OnEnd(Game::CGameSession& Session, Game::CAbilityInstance
 
 		// FIXME: trigger from inside the SheatheAllItems / UnsheatheAllItems
 		if (auto pAppearance = pWorld->FindComponent<CAppearanceComponent>(Instance.Actor))
-			RebuildCharacterAppearance(*pWorld, Instance.Actor, *pAppearance, Session.GetResourceManager()); // FIXME: where to get ResourceManager properly?!
+			RebuildCharacterAppearance(*pWorld, Instance.Actor, *pAppearance, Session.GetApp().ResourceManager());
 	}
 
 	// TODO:

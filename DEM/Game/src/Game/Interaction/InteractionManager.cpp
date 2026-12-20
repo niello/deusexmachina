@@ -5,6 +5,8 @@
 #include <Game/Objects/SmartObjectComponent.h>
 #include <Game/ECS/GameWorld.h>
 #include <Data/SerializeToParams.h>
+#include <Scripting/ScriptFragmentCache.h>
+#include <Core/Application.h>
 
 namespace DEM::Game
 {
@@ -26,19 +28,18 @@ DEM_META_BEGIN(CInteractionToolDesc)
 	DEM_FIELD(Conditions)
 DEM_META_END
 
-CInteractionManager::CInteractionManager(CGameSession& Owner)
-	: _Session(Owner)
+void CInteractionManager::RegisterScriptAPI(sol::state& State)
 {
 	//???right here or call methods from other CPPs? Like CTargetInfo::ScriptInterface(sol::state_view Lua)
 	//!!!needs definition of pointer types!
 	// TODO: add traits for HEntity, add bindings for vector3 and CSceneNode
-	_Session.GetScriptState().new_usertype<CTargetInfo>("CTargetInfo"
+	State.new_usertype<CTargetInfo>("CTargetInfo"
 		, "Entity", &CTargetInfo::Entity
 		//, "Node", &CTargetInfo::pNode
 		, "Point", &CTargetInfo::Point
 		); // there is also &CTargetInfo::Valid
 
-	_Session.GetScriptState().new_usertype<CInteractionContext>("CInteractionContext"
+	State.new_usertype<CInteractionContext>("CInteractionContext"
 		, "Tool", &CInteractionContext::Tool
 		, "Source", &CInteractionContext::Source
 		, "Actors", &CInteractionContext::Actors
@@ -48,6 +49,12 @@ CInteractionManager::CInteractionManager(CGameSession& Owner)
 		, "Enqueue", &CInteractionContext::Enqueue
 		, "ResetStack", &CInteractionContext::ResetStack
 		);
+}
+//---------------------------------------------------------------------
+
+CInteractionManager::CInteractionManager(CGameSession& Owner)
+	: _Session(Owner)
+{
 }
 //---------------------------------------------------------------------
 
@@ -90,13 +97,7 @@ bool CInteractionManager::RegisterTool(CStrID ID, const Data::CParams& Params)
 		sol::function ConditionFunc;
 		auto ItCondition = Desc.Conditions.find(InteractionID);
 		if (ItCondition != Desc.Conditions.cend())
-		{
-			auto LoadedCondition = _Session.GetScriptState().load("local Actors, Target = ...; return " + ItCondition->second, (std::string(ID.CStr()) + InteractionID.CStr()).c_str());
-			if (LoadedCondition.valid())
-				ConditionFunc = LoadedCondition;
-			else
-				::Sys::Error(LoadedCondition.get<sol::error>().what());
-		}
+			ConditionFunc = _Session.GetApp().ScriptFragments().Compile("local Actors, Target = ...; return " + ItCondition->second, std::string(ID.CStr()) + InteractionID.CStr());
 
 		Tool.Interactions.emplace_back(InteractionID, std::move(ConditionFunc));
 	}

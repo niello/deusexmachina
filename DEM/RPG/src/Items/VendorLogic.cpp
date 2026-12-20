@@ -10,6 +10,7 @@
 #include <Items/ItemUtils.h>
 #include <Social/SocialUtils.h>
 #include <Social/SocialManager.h>
+#include <Scripting/ScriptAsset.h>
 #include <Character/SocialComponent.h>
 #include <Character/SkillsComponent.h> // TODO: or use a skill check utility!
 
@@ -158,8 +159,8 @@ void GetItemPrices(Game::CGameSession& Session, Game::HEntity VendorID, Game::HE
 	}
 
 	// Get overrides from the vendor script
-	if (auto ScriptObject = Session.GetScript(pVendor->ScriptAssetID))
-		if (auto Fn = ScriptObject.get<sol::function>("GetItemPrices"))
+	if (const auto* pScript = pVendor->Script.ValidateObject())
+		if (auto Fn = pScript->GetTable().get<sol::function>("GetItemPrices"))
 			Scripting::LuaCall(Fn, VendorID, BuyerID, ItemIDs, BuyFromVendorCoeff, SellToVendorCoeff, Out);
 
 	// Get overrides from vendor factions for items not overridden by the vendor itself
@@ -167,8 +168,8 @@ void GetItemPrices(Game::CGameSession& Session, Game::HEntity VendorID, Game::HE
 		if (const auto* pVendorSocial = pWorld->FindComponent<const CSocialComponent>(VendorID))
 			for (const auto FactionID : pVendorSocial->Factions)
 				if (const auto* pFaction = pSocialMgr->FindFaction(FactionID))
-					if (auto ScriptObject = Session.GetScript(pFaction->ScriptAssetID))
-						if (auto Fn = ScriptObject.get<sol::function>("GetItemPrices"))
+					if (const auto* pScript = pFaction->Script.ValidateObject())
+						if (auto Fn = pScript->GetTable().get<sol::function>("GetItemPrices"))
 							Scripting::LuaCall(Fn, VendorID, BuyerID, ItemIDs, BuyFromVendorCoeff, SellToVendorCoeff, Out);
 
 	// Set default currency coefficients

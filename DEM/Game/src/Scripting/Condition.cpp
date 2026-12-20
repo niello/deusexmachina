@@ -2,6 +2,8 @@
 #include <Scripting/LogicRegistry.h>
 #include <Game/SessionVars.h>
 #include <Game/GameSession.h>
+#include <Scripting/ScriptFragmentCache.h>
+#include <Core/Application.h>
 
 namespace DEM::Game
 {
@@ -249,21 +251,10 @@ bool CLuaStringCondition::Evaluate(const CConditionContext& Ctx) const
 	const auto& Params = Ctx.Condition.Params;
 	if (!Params) return true;
 
-	const std::string_view Code = Params->Get<std::string>(sidCode, EmptyString);
-	if (Code.empty()) return true;
+	const auto Code = Scripting::GetLuaCode(Params->FindValue(sidCode));
+	if (!Code) return true;
 
-	sol::environment Env(Ctx.Session.GetScriptState(), sol::create, Ctx.Session.GetScriptState().globals());
-	Env["Vars"] = Ctx.pVars;
-	auto Result = Ctx.Session.GetScriptState().script("return {}"_format(Code), Env);
-	if (!Result.valid())
-	{
-		::Sys::Error(Result.get<sol::error>().what());
-		return false;
-	}
-
-	//???SOL: why nil can't be negated? https://www.lua.org/pil/3.3.html
-	const auto Type = Result.get_type();
-	return (Type == sol::type::userdata) || (Type != sol::type::none && Type != sol::type::nil && Result);
+	return Scripting::LuaCall<bool>(Ctx.Session.GetApp().ScriptFragments().GetExpression(Code), Ctx.pVars);
 }
 //---------------------------------------------------------------------
 

@@ -1,8 +1,13 @@
 #pragma once
 #include <Data/TextResolver.h>
-#include <Scripting/SolLow.h>
+#include <sol/sol.hpp>
 
-// A text resolver which substitutes values from Lua expressions
+// A text resolver which substitutes values of Lua expressions
+
+namespace DEM::Scripting
+{
+	class CScriptFragmentCache;
+}
 
 namespace /*DEM::*/Data
 {
@@ -11,23 +16,17 @@ class CLuaTextResolver : public ITextResolver
 {
 public:
 
-	sol::state&      _State;
-	sol::environment _Env;
+	DEM::Scripting::CScriptFragmentCache& _Fragments;
+	sol::object                           _Vars;
 
-	CLuaTextResolver(sol::state& State, sol::environment Env = {}) : _State(State), _Env(Env) {}
+	CLuaTextResolver(DEM::Scripting::CScriptFragmentCache& Fragments, sol::object Vars) : _Fragments(Fragments), _Vars(std::move(Vars)) {}
 
 	virtual bool ResolveToken(std::string_view In, CStringAppender Out) override;
 };
 
-inline PTextResolver CreateTextResolver(sol::state& State)
+inline PTextResolver CreateTextResolver(DEM::Scripting::CScriptFragmentCache& Fragments, sol::object Vars)
 {
-	return new CLuaTextResolver(State);
-}
-//---------------------------------------------------------------------
-
-inline PTextResolver CreateTextResolver(sol::state& State, sol::environment Env)
-{
-	return new CLuaTextResolver(State, Env);
+	return new CLuaTextResolver(Fragments, std::move(Vars));
 }
 //---------------------------------------------------------------------
 

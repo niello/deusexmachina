@@ -10,14 +10,14 @@
 // typically a character or a creature. These specifics may include presence and limits
 // of certain stats, formulas for secondary stats, list of body parts or hit zones etc.
 
-namespace DEM::Game
-{
-	using PGameSession = Ptr<class CGameSession>;
-}
-
 namespace Resources
 {
 	class CArchetypeLoader;
+}
+
+namespace DEM::Scripting
+{
+	class CScriptFragmentCache;
 }
 
 namespace DEM::RPG
@@ -34,7 +34,7 @@ enum class ERoundingRule : U8
 struct CNumericStatDefinition
 {
 	sol::function Formula; //???!!!can / should cache here?
-	std::string   FormulaStr;
+	CStrID        FormulaStr;
 	float         DefaultBaseValue = 0.f;
 	float         MinBaseValue = std::numeric_limits<float>::lowest();
 	float         MaxBaseValue = std::numeric_limits<float>::max();
@@ -125,14 +125,14 @@ class CArchetypeLoader : public Resources::CDataAssetLoaderHRD<DEM::RPG::CArchet
 {
 protected:
 
-	DEM::Game::PGameSession _Session; // for Lua
+	DEM::Scripting::CScriptFragmentCache& _ScriptFragments;
 
 public:
 
-	explicit CArchetypeLoader(Resources::CResourceManager& ResourceManager, DEM::Game::CGameSession& Session);
+	explicit CArchetypeLoader(Resources::CResourceManager& ResourceManager, DEM::Scripting::CScriptFragmentCache& ScriptFragments);
 	virtual ~CArchetypeLoader() override;
 
-	auto* GetSession() const { return _Session.Get(); }
+	DEM::Scripting::CScriptFragmentCache& GetScriptFragments() const { return _ScriptFragments; }
 };
 
 }

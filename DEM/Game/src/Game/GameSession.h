@@ -2,13 +2,17 @@
 #include <Core/RTTIBaseClass.h>
 #include <Data/RefCounted.h>
 #include <Data/StringID.h>
-#include <Resources/ResourceManager.h> // FIXME: for script loading, may be moved to application later!
 #include <Scripting/SolGame.h>
 #include <map>
 
 // Central object of the game logic and state. Registers and gives
 // access to game features, i.e. different pieces of game logic.
 // Only one feature of each type can be registered in a session.
+
+namespace DEM::Core
+{
+	class CApplication;
+}
 
 namespace DEM::Game
 {
@@ -22,23 +26,19 @@ protected:
 	inline static uint32_t FeatureTypeCount = 0;
 	template<typename T> inline static const uint32_t FeatureTypeIndex = FeatureTypeCount++;
 
-	Resources::CResourceManager&                         _ResMgr;
-
+	Core::CApplication&                                _App;
 	std::vector<std::unique_ptr<Core::CRTTIBaseClass>> _Features;
 	std::map<CStrID, Core::CRTTIBaseClass*>            _FeaturesByName;
-	sol::state                                           _ScriptState; //???or pass it as a constructor argument and reuse for multiple sessions?!
-	sol::table                                           _ScriptFields;
-	std::map<CStrID, sol::table>                         _LoadedScripts; // For faster lookup
+	sol::table                                         _ScriptFields;
 
 public:
 
-	CGameSession(Resources::CResourceManager& ResMgr);
+	static void RegisterScriptAPI(sol::state& State);
+
+	explicit CGameSession(Core::CApplication& App);
 	~CGameSession();
 
-	sol::state& GetScriptState() { return _ScriptState; }
-	auto& GetResourceManager() { return _ResMgr; } // FIXME: where to get properly?!
-
-	sol::table GetScript(CStrID ID, bool ForceReload = false);
+	Core::CApplication& GetApp() const { return _App; }
 
 	template<class T, typename... TArgs> T* RegisterFeature(CStrID Name, TArgs&&... Args)
 	{

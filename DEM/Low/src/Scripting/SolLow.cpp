@@ -223,6 +223,18 @@ void RegisterBasicTypes(sol::state& State)
 		, "Intensity", &Frame::CPointLightAttribute::_Intensity
 		, "Range", &Frame::CPointLightAttribute::_Range
 	);
+
+	State.set_function("print", [](const sol::variadic_args& va, sol::this_state s)
+	{
+		sol::state_view State(s);
+		for (const auto& a : va)
+		{
+			::Sys::Log("Lua > ");
+			ObjectToString(a.get<sol::object>(), State, [](std::string_view Str) { ::Sys::Log(Str.data()); });
+			::Sys::Log("\n");
+		}
+		return 0;
+	});
 }
 //---------------------------------------------------------------------
 

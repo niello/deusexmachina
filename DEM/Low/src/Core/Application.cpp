@@ -74,6 +74,8 @@
 #include <Scene/SceneNodeLoaderSCN.h>
 #include <Scripting/ScriptAsset.h>
 #include <Scripting/ScriptAssetLoader.h>
+#include <Scripting/ScriptFragmentCache.h>
+#include <Scripting/SolLow.h>
 
 namespace DEM::Core
 {
@@ -131,6 +133,13 @@ CApplication::CApplication(Sys::IPlatform& _Platform)
 	// setup hard assigns from platform and application
 
 	n_new(::Events::CEventServer);
+
+	::Sys::DbgOut(LUA_RELEASE); ::Sys::DbgOut("\n");
+	_ScriptState = std::make_unique<sol::state>();
+	_ScriptState->open_libraries(sol::lib::base);
+	Scripting::RegisterBasicTypes(*_ScriptState);
+	_ScriptFragments = std::make_unique<Scripting::CScriptFragmentCache>(*_ScriptState);
+
 	IOServer.reset(n_new(IO::CIOServer));
 	ResMgr.reset(n_new(Resources::CResourceManager(IOServer.get())));
 
@@ -662,7 +671,7 @@ Frame::PGraphicsResourceManager CApplication::BootstrapGraphics(Render::PVideoDr
 	ResMgr->RegisterDefaultCreator("skn", &DEM::Core::RTTIOf<Render::CSkinInfo>, n_new(Resources::CSkinInfoLoaderSKN(*ResMgr)));
 	ResMgr->RegisterDefaultCreator("dds", &DEM::Core::RTTIOf<Render::CTextureData>, n_new(Resources::CTextureLoaderDDS(*ResMgr)));
 	ResMgr->RegisterDefaultCreator("tga", &DEM::Core::RTTIOf<Render::CTextureData>, n_new(Resources::CTextureLoaderTGA(*ResMgr)));
-	ResMgr->RegisterDefaultCreator("lua", &DEM::Core::RTTIOf<DEM::Scripting::CScriptAsset>, n_new(Resources::CScriptAssetLoader(*ResMgr)));
+	ResMgr->RegisterDefaultCreator("lua", &DEM::Core::RTTIOf<DEM::Scripting::CScriptAsset>, n_new(Resources::CScriptAssetLoader(*ResMgr, *_ScriptState)));
 
 	// Return graphics resource manager object, which allows to create frame views
 

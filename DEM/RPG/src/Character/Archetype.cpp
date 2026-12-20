@@ -1,30 +1,22 @@
 #include "Archetype.h"
-#include <Game/GameSession.h>
+#include <Scripting/ScriptFragmentCache.h>
 
 namespace DEM::RPG
 {
 
-static void LoadFormulaScript(CNumericStatDefinition* pDesc, sol::state& ScriptState, std::string_view StatName)
+static void LoadFormulaScript(CNumericStatDefinition* pDesc, Scripting::CScriptFragmentCache& ScriptFragments, std::string_view StatName)
 {
-	if (pDesc && !pDesc->FormulaStr.empty())
-	{
-		// TODO: load() loads the chunk as a function but can't pass named arguments there (except by "x = ..."). What is the best way?
-		auto Result = ScriptState.script("return function(Sheet) return {} end"_format(pDesc->FormulaStr));
-		if (Result.valid())
-			pDesc->Formula = Result;
-		else
-			::Sys::Error("CArchetype::OnPostLoad() > error loading stat '{}', formula '{}': {}"_format(StatName, pDesc->FormulaStr, Result.get<sol::error>().what()));
-	}
+	if (pDesc && pDesc->FormulaStr)
+		pDesc->Formula = ScriptFragments.Compile(std::string("local Sheet = ...; return ") + pDesc->FormulaStr.CStr(), std::string(StatName));
 }
 //---------------------------------------------------------------------
 
 void CArchetype::OnPostLoad(const Resources::CDataAssetLoaderHRD<DEM::RPG::CArchetype>& Loader)
 {
-	auto* pSession = static_cast<const Resources::CArchetypeLoader&>(Loader).GetSession();
-	auto& ScriptState = pSession->GetScriptState();
+	auto& ScriptFragments = static_cast<const Resources::CArchetypeLoader&>(Loader).GetScriptFragments();
 
 	for (const auto& Field : DEM::Meta::FieldKeys<CArchetype, std::unique_ptr<CNumericStatDefinition>>)
-		LoadFormulaScript((this->*Field.Ptr).get(), ScriptState, Field.Name);
+		LoadFormulaScript((this->*Field.Ptr).get(), ScriptFragments, Field.Name);
 
 	// TODO:
 	// maybe cache fallback pointers from base, i.e. parent archetype (need Ptr instead of unique_ptr then)
@@ -36,9 +28,9 @@ void CArchetype::OnPostLoad(const Resources::CDataAssetLoaderHRD<DEM::RPG::CArch
 namespace Resources
 {
 
-CArchetypeLoader::CArchetypeLoader(Resources::CResourceManager& ResourceManager, DEM::Game::CGameSession& Session)
+CArchetypeLoader::CArchetypeLoader(Resources::CResourceManager& ResourceManager, DEM::Scripting::CScriptFragmentCache& ScriptFragments)
 	: CDataAssetLoaderHRD(ResourceManager)
-	, _Session(&Session)
+	, _ScriptFragments(ScriptFragments)
 {
 }
 //---------------------------------------------------------------------

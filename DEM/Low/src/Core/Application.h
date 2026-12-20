@@ -42,6 +42,16 @@ namespace Resources
 	class CResourceManager;
 }
 
+namespace sol
+{
+	class state;
+}
+
+namespace DEM::Scripting
+{
+	class CScriptFragmentCache;
+}
+
 namespace Input
 {
 	typedef std::unique_ptr<class CInputTranslator> PInputTranslator;
@@ -76,6 +86,10 @@ protected:
 
 	Sys::IPlatform& Platform; //???use unique ptr and heap-allocated platform?
 	Jobs::CJobSystem _JobSystem;
+
+	// Before resources, which may hold Lua objects, to be destroyed after them
+	std::unique_ptr<sol::state> _ScriptState;
+	std::unique_ptr<Scripting::CScriptFragmentCache> _ScriptFragments;
 
 	std::unique_ptr<IO::CIOServer> IOServer; //???rename to IOService?
 	std::unique_ptr<Resources::CResourceManager> ResMgr;
@@ -121,6 +135,8 @@ public:
 
 	IO::CIOServer& IO() const;
 	Resources::CResourceManager& ResourceManager() const;
+	sol::state& ScriptState() const { return *_ScriptState; }
+	Scripting::CScriptFragmentCache& ScriptFragments() const { return *_ScriptFragments; }
 
 	void				SetWritablePath(const char* pPath) { WritablePath = pPath; }
 	void				SetUserSettingsTemplate(const char* pFilePath) { UserSettingsTemplate = pFilePath; }

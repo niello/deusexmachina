@@ -315,6 +315,7 @@ set(DEM_L1_LOW_HEADERS
 	DEM/Low/src/Scripting/LuaEventHandler.h
 	DEM/Low/src/Scripting/ScriptAsset.h
 	DEM/Low/src/Scripting/ScriptAssetLoader.h
+	DEM/Low/src/Scripting/ScriptFragmentCache.h
 	DEM/Low/src/Scripting/SolLow.h
 	DEM/Low/src/System/Memory.h
 	DEM/Low/src/System/OSFileSystem.h
@@ -558,6 +559,7 @@ set(DEM_L1_LOW_SOURCES
 	DEM/Low/src/Scene/SceneNodeLoaderSCN.cpp
 	DEM/Low/src/Scripting/LuaEventHandler.cpp
 	DEM/Low/src/Scripting/ScriptAssetLoader.cpp
+	DEM/Low/src/Scripting/ScriptFragmentCache.cpp
 	DEM/Low/src/Scripting/SolLow.cpp
 	DEM/Low/src/System/Memory.cpp
 	DEM/Low/src/System/System.cpp

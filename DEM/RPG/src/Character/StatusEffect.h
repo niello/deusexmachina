@@ -145,7 +145,7 @@ struct CStatusEffectStack
 {
 	struct CStatModifier
 	{
-		std::string          FormulaStr; //!!!could cache sol::function!
+		CStrID               FormulaStr; //!!!could cache sol::function!
 		const Data::CParams* pParams;
 		EModifierType        Type;
 		float                Value;

@@ -1,6 +1,9 @@
 #include "QuestManager.h"
 #include <Game/GameSession.h>
 #include <Scripting/LogicRegistry.h>
+#include <Scripting/ScriptAsset.h>
+#include <Resources/ResolveResources.h>
+#include <Core/Application.h>
 
 namespace DEM::RPG
 {
@@ -26,6 +29,8 @@ void CQuestManager::LoadState()
 void CQuestManager::LoadQuests(const Data::PParams& Desc)
 {
 	DEM::ParamsFormat::DeserializeAppend(Data::CData(Desc), _Quests);
+	for (auto& [ID, Quest] : _Quests)
+		Resources::ResolveResources(Quest, _Session.GetApp().ResourceManager());
 }
 //---------------------------------------------------------------------
 
@@ -55,10 +60,10 @@ bool CQuestManager::HandleQuestStart(CStrID ID, PFlowVarStorage Vars, bool Loadi
 
 	// TODO: don't need to keep an asset loaded, maybe load here directly?
 	// TODO: resource ID (CStrID) vs embedded string (std::string)?
-	if (auto ScriptObject = _Session.GetScript(pQuestData->ScriptAssetID))
+	if (const auto* pScript = pQuestData->Script.ValidateObject())
 	{
-		ItActiveQuest->second.FnOnStart = ScriptObject.get<sol::function>("OnStart");
-		ItActiveQuest->second.FnOnComplete = ScriptObject.get<sol::function>("OnComplete");
+		ItActiveQuest->second.FnOnStart = pScript->GetTable().get<sol::function>("OnStart");
+		ItActiveQuest->second.FnOnComplete = pScript->GetTable().get<sol::function>("OnComplete");
 	}
 
 	// Do one time start logic, it should not run on loading already active quests
@@ -144,7 +149,7 @@ bool CQuestManager::HandleQuestCompletion(CStrID ID, CStrID OutcomeID, PFlowVarS
 		// FIXME: could not find a way to pass OutcomeID to Lua by ref, std::ref didn't help. Interferes with is_value_semantic_for_function?!
 		//???maybe must remove is_value_semantic_for_function for non-const ref? make sure that https://github.com/ThePhD/sol2/issues/1335 will not return!
 		{
-			auto CompletionInfo = _Session.GetScriptState().create_table();
+			auto CompletionInfo = _Session.GetApp().ScriptState().create_table();
 			CompletionInfo["OutcomeID"] = OutcomeID;
 			Scripting::LuaCall(ItActiveQuest->second.FnOnComplete, Vars.get(), CompletionInfo/*, inout reward-from-balance?*/);
 			OutcomeID = CompletionInfo["OutcomeID"];

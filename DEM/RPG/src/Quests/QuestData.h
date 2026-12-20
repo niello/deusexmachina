@@ -1,8 +1,14 @@
 #pragma once
 #include <Scripting/Condition.h>
+#include <Resources/Resource.h>
 #include <Data/Metadata.h>
 
 // An objective of a player and its character. Can be started and then completed with different outcomes.
+
+namespace DEM::Scripting
+{
+	class CScriptAsset;
+}
 
 namespace DEM::RPG
 {
@@ -34,7 +40,7 @@ struct CQuestData
 	std::vector<CStrID>                               StartQuests;
 	std::vector<std::pair<CStrID, CStrID>>            EndQuests; // Quest -> Outcome
 	std::vector<std::pair<CStrID, CQuestOutcomeData>> Outcomes; // Order is important
-	CStrID                                            ScriptAssetID;
+	Resources::CResourceRef<Scripting::CScriptAsset>  Script;
 	// Requirements
 
 	size_t FindOutcomeIndex(CStrID ID) const
@@ -59,7 +65,7 @@ DEM_META_BEGIN(CQuestData)
 	DEM_FIELD(StartQuests)
 	DEM_FIELD(EndQuests)
 	DEM_FIELD(Outcomes)
-	DEM_FIELD(ScriptAssetID)
+	DEM_FIELD(Script)
 DEM_META_END
 
 }

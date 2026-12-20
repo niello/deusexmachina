@@ -9,6 +9,7 @@
 //!!!DBG TMP!
 #include <Data/VarStorageTextResolver.h>
 #include <Data/LuaTextResolver.h>
+#include <Core/Application.h>
 
 namespace DEM::RPG
 {
@@ -97,11 +98,10 @@ bool CConversationManager::StartConversation(Flow::PFlowAsset Asset, Game::HEnti
 	New->Player.GetVars().Set<int>(sidConversationOwner, Target.Raw);
 
 	//???can write to env table from lua ? could cache entity IDs or components of conversation participants!
-	sol::environment Env(_Session.GetScriptState(), sol::create, _Session.GetScriptState().globals());
-	Env["Vars"] = &New->Player.GetVars();
 	New->TextResolver._SubResolvers.push_back(_LocalizationResolver);
 	New->TextResolver._SubResolvers.push_back(Data::CreateTextResolver(New->Player.GetVars()));
-	New->TextResolver._SubResolvers.push_back(Data::CreateTextResolver(_Session.GetScriptState(), Env));
+	New->TextResolver._SubResolvers.push_back(Data::CreateTextResolver(_Session.GetApp().ScriptFragments(),
+		sol::make_object(_Session.GetApp().ScriptState(), &New->Player.GetVars())));
 
 	// NB: an empty but not yet deleted record may exist from the previous conversation with this key
 	_Conversations.insert_or_assign(Target, std::move(New));

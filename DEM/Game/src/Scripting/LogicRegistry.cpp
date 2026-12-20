@@ -1,9 +1,20 @@
 #include "LogicRegistry.h"
 #include <Game/GameSession.h>
 #include <Scripting/ScriptCondition.h>
+#include <Scripting/ScriptAsset.h>
+#include <Core/Application.h>
+#include <Resources/Resource.h>
+#include <Resources/ResourceManager.h>
 
 namespace DEM::Game
 {
+
+static const Scripting::CScriptAsset* LoadScriptAsset(Resources::CResourceManager& ResMgr, CStrID ID)
+{
+	const auto Resource = ResMgr.RegisterResource<Scripting::CScriptAsset>(ID.CStr());
+	return Resource ? Resource->ValidateObject<Scripting::CScriptAsset>() : nullptr;
+}
+//---------------------------------------------------------------------
 
 CLogicRegistry::CLogicRegistry(Game::CGameSession& Owner)
 	: _Session(Owner)
@@ -24,9 +35,9 @@ CLogicRegistry::~CLogicRegistry() = default;
 
 CScriptCondition* CLogicRegistry::RegisterScriptedCondition(CStrID Type, CStrID ScriptAssetID)
 {
-	if (auto ScriptObject = _Session.GetScript(ScriptAssetID))
+	if (const auto* pScript = LoadScriptAsset(_Session.GetApp().ResourceManager(), ScriptAssetID))
 	{
-		auto It = _Conditions.insert_or_assign(Type, std::make_unique<CScriptCondition>(ScriptObject)).first;
+		auto It = _Conditions.insert_or_assign(Type, std::make_unique<CScriptCondition>(pScript->GetTable())).first;
 		return static_cast<CScriptCondition*>(It->second.get());
 	}
 
@@ -36,9 +47,9 @@ CScriptCondition* CLogicRegistry::RegisterScriptedCondition(CStrID Type, CStrID 
 
 const CCommand& CLogicRegistry::RegisterScriptedCommand(CStrID Type, CStrID ScriptAssetID)
 {
-	if (auto ScriptObject = _Session.GetScript(ScriptAssetID))
+	if (const auto* pScript = LoadScriptAsset(_Session.GetApp().ResourceManager(), ScriptAssetID))
 	{
-		if (auto FnExecute = ScriptObject.get<sol::function>("Execute"))
+		if (auto FnExecute = pScript->GetTable().get<sol::function>("Execute"))
 		{
 			auto [It, Inserted] = _Commands.insert_or_assign(Type,
 				[FnExecute](CGameSession& Session, const Data::CParams* pParams, CGameVarStorage* pVars)

@@ -540,7 +540,20 @@ template<typename T>
 struct ParamsFormat<T, typename std::enable_if_t<Data::IsValueType<T>>>
 {
 	static inline void Serialize(Data::CData& Output, const T& Value) { Output = Value; }
-	static inline void Deserialize(const Data::CData& Input, T& Value) { Value = Input.GetValue<T>(); }
+	static inline void Deserialize(const Data::CData& Input, T& Value)
+	{
+		// Interning here lets formats without CStrID, or a string written in HRD by mistake, fill CStrID fields
+		if constexpr (std::is_same_v<T, CStrID>)
+		{
+			if (const auto* pStr = Input.As<std::string>())
+			{
+				Value = CStrID(*pStr);
+				return;
+			}
+		}
+
+		Value = Input.GetValue<T>();
+	}
 };
 
 template<typename T>

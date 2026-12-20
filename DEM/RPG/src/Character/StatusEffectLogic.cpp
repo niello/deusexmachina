@@ -4,6 +4,9 @@
 #include <Character/StatsComponent.h>
 #include <Character/CharacterStatLogic.h> // RemoveStatModifiers
 #include <Scripting/LogicRegistry.h>
+#include <Scripting/ScriptFragmentCache.h>
+#include <Core/Application.h>
+#include <Resources/ResourceManager.h>
 
 namespace DEM::RPG
 {
@@ -185,10 +188,8 @@ static void RefreshModifiersWithMagnitude(Game::CGameSession& Session, CStatusEf
 		auto* pStat = Meta::FindMember<CNumericStat>(*pStats, StatID.ToStringView());
 		if (!pStat) continue;
 
-		//!!!FIXME: DUPLICATED CODE!
 		//???store sol::function in record instead of string?
-		sol::function Formula = Session.GetScriptState().script("return function(Params, Vars) return {} end"_format(Record.FormulaStr));
-		const float Value = Scripting::LuaCall<float>(Formula, Record.pParams, Vars);
+		const float Value = Scripting::LuaCall<float>(Session.GetApp().ScriptFragments().GetExpression(Record.FormulaStr), &Vars, Record.pParams);
 		if (Value != Record.Value)
 		{
 			//!!!DBG TMP!
@@ -279,7 +280,7 @@ bool Command_ApplyStatusEffect(Game::CGameSession& Session, const Data::CParams*
 	if (!pWorld) return false;
 
 	const CStrID ID = pParams->Get<CStrID>(CStrID("ID"), {});
-	auto Rsrc = Session.GetResourceManager().RegisterResource<CStatusEffectData>(ID.CStr());
+	auto Rsrc = Session.GetApp().ResourceManager().RegisterResource<CStatusEffectData>(ID.CStr());
 	if (!Rsrc) return false;
 
 	const auto* pEffectData = Rsrc->ValidateObject<CStatusEffectData>();
@@ -972,10 +973,9 @@ bool AddNumericStatModifierFromStatusEffect(DEM::Game::CGameSession& Session, co
 	//!!!DBG TMP!
 	::Sys::Log("[SE] Effect '{}': Stat '{}' modified {} -> {}\n"_format(EffectID, StatID, PrevValue, pStat->Get()));
 
-	const auto* pData = Params.FindValue(CStrID("Value"));
-	const auto* pValue = pData ? pData->As<std::string>() : nullptr;
-	if (pValue && pValue->find("Vars.Magnitude") != std::string::npos)
-		Stack.ActiveMagnitudeStatModifiers.insert_or_assign(StatID, CStatusEffectStack::CStatModifier{ *pValue, &Params, Type, Value, Priority });
+	const auto Formula = Scripting::GetLuaCode(Params.FindValue(CStrID("Value")));
+	if (Formula && Formula.ToStringView().find("Vars.Magnitude") != std::string_view::npos)
+		Stack.ActiveMagnitudeStatModifiers.insert_or_assign(StatID, CStatusEffectStack::CStatModifier{ Formula, &Params, Type, Value, Priority });
 	else
 		Stack.ActiveMagnitudeStatModifiers.erase(StatID);
 

@@ -52,6 +52,75 @@ static void RegisterVarStorageTemplateMethods(sol::usertype<CVarStorage<TVar...>
 }
 //---------------------------------------------------------------------
 
+// Lossless only: an integer accepts 2.0 but not 2.5
+template<typename T>
+static bool GetLuaValueAs(const sol::stack_object& Value, T& Out)
+{
+	const auto Type = Value.get_type();
+	if constexpr (std::is_same_v<T, bool>)
+	{
+		if (Type != sol::type::boolean) return false;
+		Out = Value.as<bool>();
+		return true;
+	}
+	else if constexpr (std::is_integral_v<T>)
+	{
+		if (Type != sol::type::number) return false;
+		int IsInteger;
+		Out = static_cast<T>(lua_tointegerx(Value.lua_state(), Value.stack_index(), &IsInteger));
+		return IsInteger;
+	}
+	else if constexpr (std::is_floating_point_v<T>)
+	{
+		if (Type != sol::type::number) return false;
+		Out = Value.as<T>();
+		return true;
+	}
+	else if constexpr (std::is_same_v<T, std::string>)
+	{
+		if (Type == sol::type::string) Out = Value.as<std::string>();
+		else if (Value.is<CStrID>()) Out = Value.as<CStrID>().ToStringView();
+		else return false;
+		return true;
+	}
+	else if constexpr (std::is_same_v<T, CStrID>)
+	{
+		if (Type == sol::type::string) Out = CStrID(Value.as<std::string_view>());
+		else if (Value.is<CStrID>()) Out = Value.as<CStrID>();
+		else return false;
+		return true;
+	}
+	else
+	{
+		if (Type != sol::type::userdata || !Value.is<T>()) return false;
+		Out = Value.as<T>();
+		return true;
+	}
+}
+//---------------------------------------------------------------------
+
+template<typename TVar, typename TStorage>
+static bool TrySetUserdata(TStorage& Self, CStrID Key, const sol::stack_object& Value)
+{
+	if constexpr (std::is_arithmetic_v<TVar> || std::is_same_v<TVar, std::string>)
+	{
+		return false;
+	}
+	else
+	{
+		TVar Typed{};
+		return GetLuaValueAs(Value, Typed) && Self.Set(Key, std::move(Typed));
+	}
+}
+//---------------------------------------------------------------------
+
+template<typename... TVar>
+static bool SetUserdata(CVarStorage<TVar...>& Self, CStrID Key, const sol::stack_object& Value)
+{
+	return (TrySetUserdata<TVar>(Self, Key, Value) || ...);
+}
+//---------------------------------------------------------------------
+
 template<typename T>
 sol::usertype<T> RegisterVarStorage(sol::state& State, std::string_view Key)
 {
@@ -81,15 +150,32 @@ sol::usertype<T> RegisterVarStorage(sol::state& State, std::string_view Key)
 	UserType.set_function(sol::meta_function::new_index, [](T& Self, std::string_view KeyStr, sol::stack_object Value)
 	{
 		const CStrID Key(KeyStr);
-		switch (Value.get_type())
+		const auto ValueType = Value.get_type();
+		if (ValueType == sol::type::none || ValueType == sol::type::lua_nil)
 		{
-			case sol::type::none:
-			case sol::type::lua_nil:
+			// TODO: Self.Erase(Key);
+			NOT_IMPLEMENTED;
+			return;
+		}
+
+		// An existing var keeps its type, the value is converted to it
+		if (const auto Handle = Self.Find(Key))
+		{
+			bool Converted = false;
+			Self.Visit(Handle, [&Self, Handle, &Value, &Converted](const auto& CurrValue)
 			{
-				// TODO: Self.Erase(Key);
-				NOT_IMPLEMENTED;
-				return;
-			}
+				std::decay_t<decltype(CurrValue)> NewValue{};
+				Converted = GetLuaValueAs(Value, NewValue);
+				if (Converted) Self.Set(Handle, std::move(NewValue));
+			});
+
+			if (!Converted)
+				::Sys::Error("Var '{}' can't be assigned a value of Lua type {}"_format(KeyStr, sol::type_name(Value.lua_state(), ValueType)));
+			return;
+		}
+
+		switch (ValueType)
+		{
 			case sol::type::string:
 			{
 				if (Self.TrySet(Key, Value.as<std::string>())) return;
@@ -97,7 +183,7 @@ sol::usertype<T> RegisterVarStorage(sol::state& State, std::string_view Key)
 			}
 			case sol::type::number:
 			{
-				if (Value.is<int>())
+				if (lua_isinteger(Value.lua_state(), Value.stack_index()))
 				{
 					// TODO: 64 bit integers?
 					if (Self.TrySet(Key, Value.as<int>())) return;
@@ -121,10 +207,8 @@ sol::usertype<T> RegisterVarStorage(sol::state& State, std::string_view Key)
 				break;
 			}
 			case sol::type::userdata:
-			case sol::type::lightuserdata:
 			{
-				// TODO: iterate over all supported storage types and try to get that type from Value?
-				NOT_IMPLEMENTED;
+				if (SetUserdata(Self, Key, Value)) return;
 				break;
 			}
 			case sol::type::table:
@@ -142,7 +226,7 @@ sol::usertype<T> RegisterVarStorage(sol::state& State, std::string_view Key)
 }
 //---------------------------------------------------------------------
 
-void RegisterGameTypes(sol::state& State, Game::CGameWorld& World)
+void RegisterGameTypes(sol::state& State)
 {
 	EnsureTable(State.globals(), { "DEM", "Game" }).set_function("ResolveEntityID", &DEM::Game::ResolveEntityID);
 

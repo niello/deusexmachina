@@ -32,6 +32,8 @@ protected:
 
 public:
 
+	static void RegisterScriptAPI(sol::state& State);
+
 	CInteractionManager(CGameSession& Owner);
 	~CInteractionManager() override;
 

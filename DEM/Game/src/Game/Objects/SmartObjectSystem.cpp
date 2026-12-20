@@ -44,7 +44,7 @@ static void ChangeState(CGameWorld& World, CGameSession& Session, HEntity Entity
 	Component.CurrState = State.ID;
 
 	auto pSmart = Component.Asset.ValidateObject();
-	CallStateChangeScript(pSmart->GetScriptFunction(Session, "OnStateChanged"), EntityID, PrevState, State.ID);
+	CallStateChangeScript(pSmart->GetScriptFunction("OnStateChanged"), EntityID, PrevState, State.ID);
 	Component.OnStateChanged(EntityID, PrevState, State.ID);
 
 	if (State.TimelineTask.Timeline)
@@ -194,7 +194,7 @@ void ProcessStateChangeRequest(CGameWorld& World, CGameSession& Session, HEntity
 		// Current TL track instance is reusable only if its prototype is known
 		if (pTransitionCN) pPrevTask = &pTransitionCN->TimelineTask;
 
-		CallStateChangeScript(SOAsset.GetScriptFunction(Session, "OnTransitionCancel"), EntityID, SOComponent.CurrState, SOComponent.NextState);
+		CallStateChangeScript(SOAsset.GetScriptFunction("OnTransitionCancel"), EntityID, SOComponent.CurrState, SOComponent.NextState);
 		SOComponent.OnTransitionCancel(EntityID, SOComponent.CurrState, SOComponent.NextState);
 		SOComponent.NextState = CStrID::Empty;
 	}
@@ -206,7 +206,7 @@ void ProcessStateChangeRequest(CGameWorld& World, CGameSession& Session, HEntity
 		{
 			SOComponent.CurrState = FromState;
 			SOComponent.NextState = RequestedState;
-			CallStateChangeScript(SOAsset.GetScriptFunction(Session, "OnTransitionStart"), EntityID, SOComponent.CurrState, SOComponent.NextState);
+			CallStateChangeScript(SOAsset.GetScriptFunction("OnTransitionStart"), EntityID, SOComponent.CurrState, SOComponent.NextState);
 			SOComponent.OnTransitionStart(EntityID, SOComponent.CurrState, SOComponent.NextState);
 			RunTimelineTask(World, EntityID, SOComponent.Player, pTransitionCR->TimelineTask, pPrevTask, InitialProgress);
 		}
@@ -261,7 +261,7 @@ void UpdateSmartObjects(CGameWorld& World, CGameSession& Session, float dt)
 				else
 				{
 					// State was deleted from asset at runtime, cancel to source state
-					CallStateChangeScript(pSOAsset->GetScriptFunction(Session, "OnTransitionCancel"), EntityID, SOComponent.CurrState, SOComponent.NextState);
+					CallStateChangeScript(pSOAsset->GetScriptFunction("OnTransitionCancel"), EntityID, SOComponent.CurrState, SOComponent.NextState);
 					SOComponent.OnTransitionCancel(EntityID, SOComponent.CurrState, SOComponent.NextState);
 					SOComponent.Player.SetTrack(nullptr);
 				}
@@ -292,7 +292,7 @@ void InitSmartObjects(CGameWorld& World, CGameSession& Session)
 		{
 			pSmart->InitInSession(Session);
 
-			SOComponent.UpdateScript = pSmart->GetScriptFunction(Session, "OnStateUpdate");
+			SOComponent.UpdateScript = pSmart->GetScriptFunction("OnStateUpdate");
 
 			// Force set initial state. Can be distunguished by empty previous state ID.
 			const CStrID InitialState = SOComponent.CurrState ? SOComponent.CurrState : pSmart->GetDefaultState();

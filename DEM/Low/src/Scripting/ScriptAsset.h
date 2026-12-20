@@ -1,7 +1,8 @@
 #pragma once
 #include <Core/Object.h>
+#include <sol/sol.hpp>
 
-// A reusable Lua script without per-user-instance state
+// A reusable Lua script without per-user-instance state. Its chunk runs once on loading, in its own environment.
 
 namespace DEM::Scripting
 {
@@ -12,15 +13,13 @@ class CScriptAsset : public DEM::Core::CObject
 
 protected:
 
-	std::string _SourceBuffer;
-
-	// TODO: if sol state will be per application and not per session, can store sol::table here instead of or along with source!
+	sol::table _Table;
 
 public:
 
-	CScriptAsset(std::string&& SourceBuffer) : _SourceBuffer(std::move(SourceBuffer)) {}
+	explicit CScriptAsset(sol::table Table) : _Table(std::move(Table)) {}
 
-	const std::string& GetSourceBuffer() const { return _SourceBuffer; }
+	const sol::table& GetTable() const { return _Table; }
 };
 
 typedef Ptr<CScriptAsset> PScriptAsset;

@@ -5,6 +5,11 @@
 
 // Allows an item to serve as a lockpick
 
+namespace DEM::Scripting
+{
+	class CScriptAsset;
+}
+
 namespace DEM::RPG
 {
 
@@ -14,24 +19,24 @@ struct CGeneratedComponent {}; // TODO: can move to a separate header, "generate
 
 struct CVendorComponent
 {
-	Game::HEntity                      ContainerID;
-	Resources::CResourceRef<CItemList> ItemGeneratorAsset;
-	Resources::CResourceRef<CItemList> CurrencyListAsset;
-	CStrID                             ScriptAssetID;
-	U32                                RegenerationPeriod = 0;
-	U32                                LastGenerationTimestamp = 0;
-	U32                                Money = 0;
-	U32                                MinGeneratedMoney = 0;
-	U32                                MaxGeneratedMoney = 0;
-	std::optional<float>               BuyFromVendorCoeff;
-	std::optional<float>               SellToVendorCoeff;
+	Game::HEntity                                    ContainerID;
+	Resources::CResourceRef<CItemList>               ItemGeneratorAsset;
+	Resources::CResourceRef<CItemList>               CurrencyListAsset;
+	Resources::CResourceRef<Scripting::CScriptAsset> Script;
+	U32                                              RegenerationPeriod = 0;
+	U32                                              LastGenerationTimestamp = 0;
+	U32                                              Money = 0;
+	U32                                              MinGeneratedMoney = 0;
+	U32                                              MaxGeneratedMoney = 0;
+	std::optional<float>                             BuyFromVendorCoeff;
+	std::optional<float>                             SellToVendorCoeff;
 };
 
 DEM_META_BEGIN(CVendorComponent)
 	DEM_FIELD(ContainerID)
 	DEM_FIELD(ItemGeneratorAsset, Resources::CPreload{})
 	DEM_FIELD(CurrencyListAsset, Resources::CPreload{})
-	DEM_FIELD(ScriptAssetID)
+	DEM_FIELD(Script)
 	DEM_FIELD(RegenerationPeriod)
 	DEM_FIELD(LastGenerationTimestamp)
 	DEM_FIELD(Money)
