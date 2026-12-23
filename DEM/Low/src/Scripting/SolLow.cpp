@@ -1,4 +1,5 @@
 #include "SolLow.h"
+#include <Scripting/SolVarStorage.h>
 #include <Input/InputTranslator.h>
 #include <Animation/AnimationController.h>
 #include <UI/UIWindow.h>
@@ -235,6 +236,8 @@ void RegisterBasicTypes(sol::state& State)
 		}
 		return 0;
 	});
+
+	RegisterVarStorage<CBasicVarStorage>(State, "CBasicVarStorage");
 }
 //---------------------------------------------------------------------
 

@@ -8,12 +8,13 @@ namespace DEM::Flow
 {
 
 static const CStrID sidCode("Code");
+static const CStrID sidCodeArgs("Vars");
 
 void CLuaStringAction::Update(Flow::CUpdateContext& Ctx)
 {
 	if (const auto Code = Scripting::GetLuaCode(_pPrototype->Params->FindValue(sidCode)))
 	{
-		auto Result = Ctx.pSession->GetApp().ScriptFragments().GetStatements(Code)(&_pPlayer->GetVars());
+		auto Result = Ctx.pSession->GetApp().ScriptFragments().Get(Code, sidCodeArgs, Scripting::ELuaFragmentKind::Statements)(&_pPlayer->GetVars());
 		if (!Result.valid())
 			return Throw(Ctx, Result.get<sol::error>().what(), false);
 	}

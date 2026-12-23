@@ -6,6 +6,7 @@
 
 namespace DEM::Game
 {
+static const CStrID sidFormulaArgs("Vars, Params");
 
 bool ExecuteCommand(const CCommandData& Command, CGameSession& Session, CGameVarStorage* pVars)
 {
@@ -40,7 +41,7 @@ float EvaluateCommandNumericValue(Game::CGameSession& Session, const Data::CPara
 			//???pass here or they must be passed from outside to every command, including this one? commands are also parametrized.
 			//!!!can be even Vars.Get(Params.MyID)!
 			//!!!also can call a function, even bound from C++! Formula can be like DEM.RPG.LinearStepwisePoison(Vars.Get('Magnitude')).
-			return Scripting::LuaCall<float>(Session.GetApp().ScriptFragments().GetExpression(Code), pVars, pParams);
+			return Scripting::LuaCall<float>(Session.GetApp().ScriptFragments().Get(Code, sidFormulaArgs), pVars, pParams);
 		}
 	}
 

@@ -10,6 +10,8 @@
 
 namespace DEM::RPG
 {
+static const CStrID sidFormulaArgs("Vars, Params");
+
 static void OnAggregatedMagnitudeChanged(Game::CGameSession& Session, CStatusEffectStack& Stack, Game::HEntity OwnerID, float NewMagnitude);
 static void OnSeparateMagnitudeChanged(Game::CGameSession& Session, CStatusEffectStack& Stack, CStatusEffectInstance& Instance, Game::HEntity OwnerID, float PrevMagnitude);
 
@@ -189,7 +191,7 @@ static void RefreshModifiersWithMagnitude(Game::CGameSession& Session, CStatusEf
 		if (!pStat) continue;
 
 		//???store sol::function in record instead of string?
-		const float Value = Scripting::LuaCall<float>(Session.GetApp().ScriptFragments().GetExpression(Record.FormulaStr), &Vars, Record.pParams);
+		const float Value = Scripting::LuaCall<float>(Session.GetApp().ScriptFragments().Get(Record.FormulaStr, sidFormulaArgs), &Vars, Record.pParams);
 		if (Value != Record.Value)
 		{
 			//!!!DBG TMP!

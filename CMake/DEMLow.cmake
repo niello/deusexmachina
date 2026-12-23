@@ -317,6 +317,7 @@ set(DEM_L1_LOW_HEADERS
 	DEM/Low/src/Scripting/ScriptAssetLoader.h
 	DEM/Low/src/Scripting/ScriptFragmentCache.h
 	DEM/Low/src/Scripting/SolLow.h
+	DEM/Low/src/Scripting/SolVarStorage.h
 	DEM/Low/src/System/Memory.h
 	DEM/Low/src/System/OSFileSystem.h
 	DEM/Low/src/System/OSWindow.h

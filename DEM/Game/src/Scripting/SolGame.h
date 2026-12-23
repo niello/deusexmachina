@@ -1,5 +1,5 @@
 #pragma once
-#include <Scripting/SolLow.h>
+#include <Scripting/SolVarStorage.h>
 #include <Game/ECS/Entity.h>
 
 // Wrapper for Sol header with template overrides required for DEM Game layer
@@ -15,5 +15,7 @@ template <> struct is_value_semantic_for_function<const DEM::Game::HEntity&> : s
 
 namespace DEM::Scripting
 {
+template<> struct api_name<Game::HEntity> { static constexpr const char* value = "Entity"; };
+
 void RegisterGameTypes(sol::state& State);
 }

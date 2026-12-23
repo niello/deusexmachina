@@ -17,6 +17,7 @@ static const CStrID sidOpGreaterEq(">=");
 static const CStrID sidOpEq("==");
 static const CStrID sidOpNeq("!=");
 static const CStrID sidCode("Code");
+static const CStrID sidCodeArgs("Vars");
 
 template<typename T, typename U>
 static inline bool Compare(const T& Left, CStrID Op, const U& Right)
@@ -254,7 +255,7 @@ bool CLuaStringCondition::Evaluate(const CConditionContext& Ctx) const
 	const auto Code = Scripting::GetLuaCode(Params->FindValue(sidCode));
 	if (!Code) return true;
 
-	return Scripting::LuaCall<bool>(Ctx.Session.GetApp().ScriptFragments().GetExpression(Code), Ctx.pVars);
+	return Scripting::LuaCall<bool>(Ctx.Session.GetApp().ScriptFragments().Get(Code, sidCodeArgs), Ctx.pVars);
 }
 //---------------------------------------------------------------------
 

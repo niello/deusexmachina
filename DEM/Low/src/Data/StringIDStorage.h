@@ -25,8 +25,8 @@ protected:
 	std::vector<std::vector<CRecord>>	Map; //???linked list chains?
 
 	char*							Block[STR_BLOCK_COUNT];
-	int								BlockIndex;
-	int								BlockPosition;
+	size_t							BlockIndex;
+	size_t							BlockPosition;
 
 #ifdef _DEBUG
 	uintptr_t						Stats_RecordCount;
@@ -38,7 +38,7 @@ protected:
 public:
 
 	CStringIDStorage();
-	~CStringIDStorage() { for (int i = 0; i <= BlockIndex; ++i) free(Block[i]); }
+	~CStringIDStorage() { for (size_t i = 0; i <= BlockIndex; ++i) free(Block[i]); }
 
 	CStringID	Get(std::string_view Str) const;
 	CStringID	GetOrAdd(std::string_view Str);

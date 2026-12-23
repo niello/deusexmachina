@@ -3,11 +3,12 @@
 
 namespace DEM::RPG
 {
+static const CStrID sidFormulaArgs("Sheet");
 
-static void LoadFormulaScript(CNumericStatDefinition* pDesc, Scripting::CScriptFragmentCache& ScriptFragments, std::string_view StatName)
+static void LoadFormulaScript(CNumericStatDefinition* pDesc, Scripting::CScriptFragmentCache& ScriptFragments)
 {
 	if (pDesc && pDesc->FormulaStr)
-		pDesc->Formula = ScriptFragments.Compile(std::string("local Sheet = ...; return ") + pDesc->FormulaStr.CStr(), std::string(StatName));
+		pDesc->Formula = ScriptFragments.Get(pDesc->FormulaStr, sidFormulaArgs);
 }
 //---------------------------------------------------------------------
 
@@ -16,7 +17,7 @@ void CArchetype::OnPostLoad(const Resources::CDataAssetLoaderHRD<DEM::RPG::CArch
 	auto& ScriptFragments = static_cast<const Resources::CArchetypeLoader&>(Loader).GetScriptFragments();
 
 	for (const auto& Field : DEM::Meta::FieldKeys<CArchetype, std::unique_ptr<CNumericStatDefinition>>)
-		LoadFormulaScript((this->*Field.Ptr).get(), ScriptFragments, Field.Name);
+		LoadFormulaScript((this->*Field.Ptr).get(), ScriptFragments);
 
 	// TODO:
 	// maybe cache fallback pointers from base, i.e. parent archetype (need Ptr instead of unique_ptr then)

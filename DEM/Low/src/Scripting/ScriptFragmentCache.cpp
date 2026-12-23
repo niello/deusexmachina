@@ -4,7 +4,15 @@
 
 namespace DEM::Scripting
 {
-static constexpr std::string_view FragmentArgs = "local Vars, Params = ...; ";
+
+size_t CScriptFragmentCache::CKeyHash::operator()(const CKey& Key) const noexcept
+{
+	const std::hash<CStrID> IDHash;
+	size_t Hash = IDHash(Key.Code);
+	Hash ^= IDHash(Key.Args) + 0x9e3779b9 + (Hash << 6) + (Hash >> 2);
+	return Hash ^ static_cast<size_t>(Key.Kind);
+}
+//---------------------------------------------------------------------
 
 CScriptFragmentCache::CScriptFragmentCache(sol::state_view State)
 	: _State(State)
@@ -15,9 +23,9 @@ CScriptFragmentCache::CScriptFragmentCache(sol::state_view State)
 }
 //---------------------------------------------------------------------
 
-sol::function CScriptFragmentCache::Compile(std::string_view Code, const std::string& ChunkName)
+sol::function CScriptFragmentCache::Compile(std::string_view Chunk, std::string_view ChunkName)
 {
-	auto Result = _State.load(Code, ChunkName);
+	auto Result = _State.load(Chunk, std::string(ChunkName));
 	if (!Result.valid())
 	{
 		::Sys::Error("Lua code doesn't compile: {}"_format(Result.get<sol::error>().what()));
@@ -30,25 +38,19 @@ sol::function CScriptFragmentCache::Compile(std::string_view Code, const std::st
 }
 //---------------------------------------------------------------------
 
-const sol::function& CScriptFragmentCache::GetExpression(CStrID Code)
+const sol::function& CScriptFragmentCache::Get(CStrID Code, CStrID Args, ELuaFragmentKind Kind)
 {
-	const auto It = _Expressions.find(Code);
-	if (It != _Expressions.cend()) return It->second;
+	const CKey Key{ Code, Args, Kind };
+	const auto It = _Fragments.find(Key);
+	if (It != _Fragments.cend()) return It->second;
 
+	// Everything is on one line so that error line numbers match the code
 	std::string Chunk;
-	Chunk.append(FragmentArgs).append("return ").append(Code.ToStringView());
-	return _Expressions.emplace(Code, Compile(Chunk)).first->second;
-}
-//---------------------------------------------------------------------
+	if (Args) Chunk.append("local ").append(Args.ToStringView()).append(" = ...; ");
+	if (Kind == ELuaFragmentKind::Expression) Chunk.append("return ");
+	Chunk.append(Code.ToStringView());
 
-const sol::function& CScriptFragmentCache::GetStatements(CStrID Code)
-{
-	const auto It = _Statements.find(Code);
-	if (It != _Statements.cend()) return It->second;
-
-	std::string Chunk;
-	Chunk.append(FragmentArgs).append(Code.ToStringView());
-	return _Statements.emplace(Code, Compile(Chunk)).first->second;
+	return _Fragments.emplace(Key, Compile(Chunk, Code.ToStringView())).first->second;
 }
 //---------------------------------------------------------------------
 

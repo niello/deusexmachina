@@ -13,12 +13,14 @@ namespace DEM::Game
 
 struct CInteractionToolDesc
 {
-	std::string                   Icon;
-	std::string                   Name;
-	std::string                   Description;
-	std::vector<CStrID>           Interactions;
-	std::map<CStrID, std::string> Conditions; // Interaction ID to a Lua expression of Actors and Target
+	std::string              Icon;
+	std::string              Name;
+	std::string              Description;
+	std::vector<CStrID>      Interactions;
+	std::map<CStrID, CStrID> Conditions; // Interaction ID to a Lua expression of Actors and Target
 };
+
+static const CStrID sidConditionArgs("Actors, Target");
 
 DEM_META_BEGIN(CInteractionToolDesc)
 	DEM_FIELD(Icon)
@@ -97,7 +99,7 @@ bool CInteractionManager::RegisterTool(CStrID ID, const Data::CParams& Params)
 		sol::function ConditionFunc;
 		auto ItCondition = Desc.Conditions.find(InteractionID);
 		if (ItCondition != Desc.Conditions.cend())
-			ConditionFunc = _Session.GetApp().ScriptFragments().Compile("local Actors, Target = ...; return " + ItCondition->second, std::string(ID.CStr()) + InteractionID.CStr());
+			ConditionFunc = _Session.GetApp().ScriptFragments().Get(ItCondition->second, sidConditionArgs);
 
 		Tool.Interactions.emplace_back(InteractionID, std::move(ConditionFunc));
 	}
