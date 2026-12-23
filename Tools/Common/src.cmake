@@ -4,7 +4,6 @@ set(DEM_TOOLS_COMMON_HEADERS
 	DataScheme.h
 	HRDParser.h
 	Logging.h
-	MurmurHash3.h
 	ParamsUtils.h
 	StringID.h
 	StringIDStorage.h
@@ -24,7 +23,6 @@ set(DEM_TOOLS_COMMON_SOURCES
 	Data.cpp
 	DataScheme.cpp
 	HRDParser.cpp
-	MurmurHash3.cpp
 	ParamsUtils.cpp
 	StringID.cpp
 	StringIDStorage.cpp
