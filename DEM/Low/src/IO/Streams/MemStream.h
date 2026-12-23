@@ -27,14 +27,14 @@ protected:
 
 	UPTR           _Pos = 0;
 	UPTR           _UnusedStart = 0; // To track part not written into
-	bool           _ReadOnly : 1;
-	bool           _BufferOwned : 1;
+	bool           _ReadOnly : 1 = false;
+	bool           _BufferOwned : 1 = false;
 
 public:
 
 	CMemStream(UPTR InitialBufferSize = 0); // MRO
-	CMemStream(void* pData, UPTR BufferSize, UPTR DataSize = 0); // CFN
-	CMemStream(const void* pData, UPTR BufferSize, UPTR DataSize = 0); // MFN
+	CMemStream(void* pData, UPTR BufferSize, UPTR DataSize = 0); // MFN
+	CMemStream(const void* pData, UPTR BufferSize, UPTR DataSize = 0); // CFN
 	CMemStream(Data::IBuffer& Buffer); // CFN/MFN/MRN, depends on the buffer implementation
 	CMemStream(Data::PBuffer&& Buffer); // CFO/MFO/MRO, depends on the buffer implementation
 	virtual ~CMemStream() override { if (IsOpened()) Close(); }

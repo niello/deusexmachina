@@ -16,8 +16,6 @@ CMemStream::CMemStream(void* pData, UPTR BufferSize, UPTR DataSize)
 	: _pData((char*)pData)
 	, _BufferSize(BufferSize)
 	, _UnusedStart(DataSize)
-	, _ReadOnly(false)
-	, _BufferOwned(false)
 {
 }
 //---------------------------------------------------------------------
@@ -26,21 +24,18 @@ CMemStream::CMemStream(const void* pData, UPTR BufferSize, UPTR DataSize)
 	: _pConstData((const char*)pData)
 	, _BufferSize(BufferSize)
 	, _UnusedStart(DataSize)
-	, _ReadOnly(false)
-	, _BufferOwned(false)
+	, _ReadOnly(true)
 {
 }
 //---------------------------------------------------------------------
 
 CMemStream::CMemStream(Data::IBuffer& Buffer)
 	: _pBuffer(&Buffer)
-	, _BufferOwned(false)
 {
 	if (_pBuffer)
 	{
-		if (_pData = (char*)_pBuffer->GetPtr())
-			_ReadOnly = false;
-		else if (_pConstData = (const char*)_pBuffer->GetConstPtr())
+		_pData = (char*)_pBuffer->GetPtr();
+		if (!_pData && (_pConstData = (const char*)_pBuffer->GetConstPtr()))
 			_ReadOnly = true;
 
 		_BufferSize = _pBuffer->GetSize();
@@ -54,9 +49,8 @@ CMemStream::CMemStream(Data::PBuffer&& Buffer)
 {
 	if (_pBuffer)
 	{
-		if (_pData = (char*)_pBuffer->GetPtr())
-			_ReadOnly = false;
-		else if (_pConstData = (const char*)_pBuffer->GetConstPtr())
+		_pData = (char*)_pBuffer->GetPtr();
+		if (!_pData && (_pConstData = (const char*)_pBuffer->GetConstPtr()))
 			_ReadOnly = true;
 
 		_BufferSize = _pBuffer->GetSize();

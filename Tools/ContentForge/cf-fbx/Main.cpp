@@ -1017,7 +1017,7 @@ public:
 				const auto VertexIndex = static_cast<unsigned int>(Vertices.size());
 				const auto ControlPointIndex = pMesh->GetPolygonVertex(p, v);
 
-				CVertex Vertex;
+				CVertex Vertex{};
 
 				// NB: we need float3 positions for meshopt_optimizeOverdraw
 				Vertex.Position = FbxToDEMVec3(pControlPoints[ControlPointIndex]);

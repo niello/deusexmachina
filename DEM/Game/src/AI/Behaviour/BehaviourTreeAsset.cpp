@@ -84,7 +84,7 @@ CBehaviourTreeAsset::CBehaviourTreeAsset(std::vector<CNodeInfo>&& NodeInfo)
 			{
 				n_assert_dbg(Node.pNodeImpl->GetInstanceDataAlignment());
 				const size_t AlignedSize = Math::CeilToMultiple(DataSize, MinInstanceAlignment);
-				const size_t MaxPadding = (Node.pNodeImpl->GetInstanceDataAlignment() / MinInstanceAlignment - 1) * MinInstanceAlignment;
+				const size_t MaxPadding = std::max(Node.pNodeImpl->GetInstanceDataAlignment(), MinInstanceAlignment) - MinInstanceAlignment;
 				TotalSize += AlignedSize + MaxPadding;
 				if (_MaxInstanceBytes < TotalSize)
 					_MaxInstanceBytes = TotalSize;
