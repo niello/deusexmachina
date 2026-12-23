@@ -1,5 +1,5 @@
 #pragma once
-#include <Data/Metadata.h>
+#include <Data/Serialization.h>
 #include <Data/CategorizationTraits.h>
 #include <Data/Params.h>
 #include <Data/DataArray.h>
@@ -54,7 +54,7 @@ struct CCollectionRef
 {
 	TCollection& Collection;
 
-	bool operator ==(const CCollectionRef& Other) const { return Meta::IsEqualByValue(Collection, Other.Collection); }
+	bool operator ==(const CCollectionRef& Other) const { return Serialization::SerializesEqually(Collection, Other.Collection); }
 };
 
 template<typename T> constexpr bool IsCollectionRef = false;
@@ -89,7 +89,7 @@ constexpr decltype(auto) WithMemberFormat(T&& Value)
 	else return std::forward<T>(Value);
 }
 
-template<typename T> concept IsDiffedByFormat = Meta::IsDiffedByMembers<T> || IsCollectionRef<T>;
+template<typename T> concept IsDiffedByFormat = Serialization::IsDiffedByMembers<T> || IsCollectionRef<T>;
 
 }
 
@@ -171,7 +171,7 @@ struct ParamsFormat
 	template<typename T>
 	static inline bool SerializeIfChanged(Data::CData& Output, const T& Value, const T& BaseValue)
 	{
-		if (Meta::IsEqualByValue(Value, BaseValue)) return false;
+		if (Serialization::SerializesEqually(Value, BaseValue)) return false;
 		Serialize(Output, Value);
 		return true;
 	}
@@ -590,7 +590,7 @@ struct ParamsFormat<T, typename std::enable_if_t<Meta::is_not_collection_v<T> &&
 		Data::PParams Out(n_new(Data::CParams(DEM::Meta::CMetadata<T>::MemberCount)));
 		DEM::Meta::ForEachMember<T>([&Out, &Value](auto Member)
 		{
-			if constexpr (!Member.Has(DEM::Meta::NoSave) && Member.Code != SkipCode)
+			if constexpr (Serialization::IsSaved<decltype(Member)> && Member.Code != SkipCode)
 				DEM::ParamsFormat::SerializeKeyValue(*Out, CStrID(Member.Name), WithMemberFormat<decltype(Member)>(Member.Get(Value)));
 		});
 		Output = std::move(Out);
@@ -606,7 +606,7 @@ struct ParamsFormat<T, typename std::enable_if_t<Meta::is_not_collection_v<T> &&
 	template<bool IsWhole, typename TMember>
 	static inline void DeserializeMember(const Data::CParams& Input, T& Value)
 	{
-		if constexpr (!TMember::Has(DEM::Meta::NoSave))
+		if constexpr (Serialization::IsSaved<TMember>)
 		{
 			const auto* pParam = Input.Find(CStrID(TMember::Name));
 			if (!pParam) return;
@@ -636,7 +636,7 @@ struct ParamsFormat<T, typename std::enable_if_t<Meta::is_not_collection_v<T> &&
 		Data::PParams Out(n_new(Data::CParams(DEM::Meta::CMetadata<T>::MemberCount)));
 		DEM::Meta::ForEachMember<T>([&Out, &Value, &BaseValue](auto Member)
 		{
-			if constexpr (!Member.Has(DEM::Meta::NoSave))
+			if constexpr (Serialization::IsSaved<decltype(Member)>)
 				DEM::ParamsFormat::SerializeKeyValueDiff<Member.Has(DEM::Meta::NoDiff)>(*Out, CStrID(Member.Name),
 					WithMemberFormat<decltype(Member)>(Member.Get(Value)), WithMemberFormat<decltype(Member)>(Member.Get(BaseValue)));
 		});
@@ -838,9 +838,9 @@ struct ParamsFormat<CCollectionRef<TKeyMember, TSortKeyMember, TCollection>>
 	{
 		if (pBaseElement)
 		{
-			if constexpr (Meta::IsDiffedByMembers<TElement>)
+			if constexpr (Serialization::IsDiffedByMembers<TElement>)
 				return ParamsFormat<TElement>::SerializeDiff(Output, Element, *pBaseElement);
-			else if (Meta::IsEqualByValue(Element, *pBaseElement))
+			else if (Serialization::SerializesEqually(Element, *pBaseElement))
 				return false;
 		}
 

@@ -10,7 +10,7 @@ namespace Data
 class CData;
 
 template<typename T>
-concept CDataValue = !std::is_same_v<T, CData> && DEM::Meta::CanCopyConstruct<T> && DEM::Meta::CanCopyAssign<T> && DEM::Meta::CanCompareEqual<T>;
+concept CDataValue = !std::is_same_v<T, CData> && DEM::Meta::CanCopyConstruct<T> && DEM::Meta::CanCopyAssign<T>;
 
 class CData
 {
@@ -184,13 +184,14 @@ public:
 	template<typename T> T*       As() { return IsA<T>() ? GetTypedPtr<T>() : nullptr; }
 	template<typename T> const T* As() const { return IsA<T>() ? GetTypedPtr<T>() : nullptr; }
 
+	// Values of a type without equality are never equal
 	bool operator ==(const CData& Other) const
 	{
 		if (_pType != Other._pType) return false;
-		return !_pType || _pType->Equals(GetObjectPtr(), Other.GetObjectPtr());
+		return !_pType || (_pType->Equals && _pType->Equals(GetObjectPtr(), Other.GetObjectPtr()));
 	}
 
-	template<CDataValue T>
+	template<CDataValue T> requires DEM::Meta::CanCompareEqual<T>
 	bool operator ==(const T& Other) const { return IsA<T>() && *GetTypedPtr<T>() == Other; }
 
 	//!!!save, load!

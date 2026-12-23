@@ -18,13 +18,16 @@ class CGameSession;
 struct CConditionData
 {
 	CStrID        Type;   // Empty type means no condition, always evaluates to 'true'
-	Data::PParams Params;
+	Data::PParams Params; // And, Or and Not keep child conditions here as CConditionData values, deserialized once
 };
 
 DEM_META_BEGIN(CConditionData)
+	DEM_META_FLAGS(NoDiff)
 	DEM_FIELD(Type)
 	DEM_FIELD(Params)
 DEM_META_END
+
+DEM_META_EQUALITY(CConditionData)
 
 struct CConditionContext
 {
@@ -113,6 +116,19 @@ public:
 	inline static const auto Type = CStrID("LuaString");
 
 	virtual bool Evaluate(const CConditionContext& Ctx) const override;
+};
+
+}
+
+namespace DEM::Serialization
+{
+template<typename T, typename Enable> struct ParamsFormat;
+
+template<>
+struct ParamsFormat<Game::CConditionData, void>
+{
+	static void Serialize(Data::CData& Output, const Game::CConditionData& Value);
+	static void Deserialize(const Data::CData& Input, Game::CConditionData& Value);
 };
 
 }

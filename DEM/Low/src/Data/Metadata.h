@@ -65,6 +65,13 @@
 #define DEM_METHOD(Name, ...) , DEM::Meta::Method(#Name, &TClass::Name)(__VA_ARGS__)
 #define DEM_METHOD_SIG(Name, Signature, ...) , DEM::Meta::Method(#Name, DEM::Meta::SelectOverload<Signature, TClass>(&TClass::Name))(__VA_ARGS__)
 
+// Defines operator == comparing the listed members, all members if none listed, or all but the listed ones.
+// Members are listed by Meta name: DEM_META_EQUALITY(CFoo, "A", "B"). Write it after the description.
+#define DEM_META_EQUALITY(Class, ...) DEM_META_EQUALITY_IMPL(Class, AreMembersEqual, __VA_ARGS__)
+#define DEM_META_EQUALITY_EXCEPT(Class, ...) DEM_META_EQUALITY_IMPL(Class, AreMembersEqualExcept, __VA_ARGS__)
+#define DEM_META_EQUALITY_IMPL(Class, Function, ...) \
+	inline bool operator ==(const Class& a, const Class& b) { return DEM::Meta::Function<Class __VA_OPT__(, __VA_ARGS__)>(a, b); }
+
 namespace DEM::Meta
 {
 using TMemberCode = uint16_t;
@@ -81,8 +88,7 @@ enum EMetaFlags : uint8_t
 	NoSave    = 1 << 0,
 	NoScript  = 1 << 1,
 	NoEdit    = 1 << 2,
-	NoCompare = 1 << 3,
-	NoDiff    = 1 << 4  // A changed value is saved whole, not as a list of changed members
+	NoDiff    = 1 << 3  // A changed value is saved whole, not as a list of changed members
 };
 
 constexpr EMetaFlags operator |(EMetaFlags a, EMetaFlags b)
@@ -387,14 +393,10 @@ struct CDeclHandle
 	static constexpr auto FindAttr() { return FindAttrIn<TKind, TInfo>(); }
 };
 
-// Read-only members can't be loaded, so they are never saved
-template<typename TInfo>
-constexpr EMetaFlags MemberFlags = std::remove_cvref_t<decltype(TInfo::Access)>::CanWrite ? TInfo::Flags : (TInfo::Flags | NoSave);
-
 }
 
 template<typename TClass, typename TInfo>
-struct CMember : Detail::CDeclHandle<TInfo, Detail::MemberFlags<TInfo>>
+struct CMember : Detail::CDeclHandle<TInfo, TInfo::Flags>
 {
 	using TAccess = std::remove_cvref_t<decltype(TInfo::Access)>;
 	using TValue = typename TAccess::TValue;
@@ -668,11 +670,9 @@ struct CMetadata
 };
 
 // Flags added to every member of type T in other types. Specialize for undescribed types, e.g. for signals:
-// template<> inline constexpr EMetaFlags DEM::Meta::TypeFlags<CSignal> = NoSave | NoCompare;
+// template<> inline constexpr EMetaFlags DEM::Meta::TypeFlags<CSignal> = NoSave;
 template<typename T> constexpr EMetaFlags TypeFlags = NoFlags;
 template<IsDescribed T> constexpr EMetaFlags TypeFlags<T> = CMetadata<T>::Flags;
-
-template<typename T> concept IsDiffedByMembers = IsDescribed<T> && !(TypeFlags<T> & NoDiff);
 
 namespace Detail
 {
@@ -914,6 +914,14 @@ template<typename T> constexpr bool CanCopyConstruct = Detail::Supports<Detail::
 template<typename T> constexpr bool CanCopyAssign = Detail::Supports<Detail::EOp::CopyAssign, T>;
 template<typename T> constexpr bool CanCompareEqual = Detail::Supports<Detail::EOp::CompareEqual, T>;
 
+// Values of types marked IsComparedByPointee are equal when they point to the same object or to equal objects
+template<typename T>
+bool AreValuesEqual(const T& a, const T& b)
+{
+	if constexpr (IsComparedByPointee<T>) return a == b || (a && b && *a == *b);
+	else return a == b;
+}
+
 // Runtime view of any type. Members are listed only for described types.
 struct CTypeInfo
 {
@@ -976,13 +984,7 @@ template<typename T> const T& ObjectAt(const void* pObj) { return *std::launder(
 template<typename T> void CopyConstructOp(void* pDest, const void* pSrc) { new (pDest) T(ObjectAt<T>(pSrc)); }
 template<typename T> void CopyAssignOp(void* pDest, const void* pSrc) { ObjectAt<T>(pDest) = ObjectAt<T>(pSrc); }
 template<typename T> void DestructOp(void* pObj) { ObjectAt<T>(pObj).~T(); }
-template<typename T> bool ArePointeesEqual(const T& a, const T& b) { return a == b || (a && b && *a == *b); }
-
-template<typename T> bool EqualsOp(const void* pA, const void* pB)
-{
-	if constexpr (IsComparedByPointee<T>) return ArePointeesEqual(ObjectAt<T>(pA), ObjectAt<T>(pB));
-	else return ObjectAt<T>(pA) == ObjectAt<T>(pB);
-}
+template<typename T> bool EqualsOp(const void* pA, const void* pB) { return AreValuesEqual(ObjectAt<T>(pA), ObjectAt<T>(pB)); }
 
 template<typename T>
 consteval CTypeInfo MakeTypeInfo()
@@ -1189,35 +1191,55 @@ consteval auto MakeAccessors(std::index_sequence<I...>)
 template<typename T>
 inline constexpr auto MemberAccessors = Detail::MakeAccessors<T>(std::make_index_sequence<CMetadata<T>::MemberCount>{});
 
-template<typename T, typename U>
-bool IsEqualByValue(const T& a, const U& b)
+namespace Detail
 {
-	if constexpr (std::is_same_v<T, U> && IsDescribed<T>)
+
+template<typename T, CFixedString... Names>
+consteval bool AreMembers() { return ((FindMemberIndex<T>(Names.View()) != NO_MEMBER_INDEX) && ...); }
+
+template<typename T, bool Listed, CFixedString... Names, typename F>
+constexpr void ForEachMemberListed(F&& Callback)
+{
+	static_assert(AreMembers<T, Names...>(), "Type has no member with a listed name");
+	ForEachMember<T>([&Callback](auto Member)
 	{
-		bool Result = true;
-		ForEachMember<T>([&Result, &a, &b](auto Member)
-		{
-			if constexpr (!Member.Has(NoCompare))
-				Result = Result && IsEqualByValue(Member.Get(a), Member.Get(b));
-		});
-		return Result;
-	}
-	else if constexpr (std::is_same_v<T, U> && (std::is_array_v<T> || requires { requires IsDescribed<TRangeValue<T>>; }))
+		if constexpr (((decltype(Member)::Name == Names.View()) || ...) == Listed) Callback(Member);
+	});
+}
+
+template<typename T, bool Listed, CFixedString... Names>
+bool AreMembersListedEqual(const T& a, const T& b)
+{
+	bool Result = true;
+	ForEachMemberListed<T, Listed, Names...>([&Result, &a, &b](auto Member)
 	{
-		using TElement = TRangeValue<T>;
-		if constexpr (std::is_array_v<TElement> || IsDescribed<TElement>)
-			return std::equal(std::begin(a), std::end(a), std::begin(b), std::end(b), IsEqualByValue<TElement, TElement>);
-		else
-			return std::equal(std::begin(a), std::end(a), std::begin(b), std::end(b)); // The STL uses memcmp where it gives the same result
-	}
-	else if constexpr (std::is_same_v<T, U> && IsComparedByPointee<T>)
-	{
-		return Detail::ArePointeesEqual(a, b);
-	}
-	else
-	{
-		return a == b;
-	}
+		Result = Result && AreValuesEqual(Member.Get(a), Member.Get(b));
+	});
+	return Result;
+}
+
+}
+
+// Visits only the listed members, e.g. ForEachMember<T, "Name", "Value">(Callback)
+template<typename T, CFixedString... Names, typename F> requires (sizeof...(Names) > 0)
+constexpr void ForEachMember(F&& Callback) { Detail::ForEachMemberListed<T, true, Names...>(Callback); }
+
+template<typename T, CFixedString... Names, typename F>
+constexpr void ForEachMemberExcept(F&& Callback)
+{
+	static_assert(sizeof...(Names) > 0, "List at least one excluded member");
+	Detail::ForEachMemberListed<T, false, Names...>(Callback);
+}
+
+// Compares the listed members, or all members if none listed
+template<typename T, CFixedString... Names>
+bool AreMembersEqual(const T& a, const T& b) { return Detail::AreMembersListedEqual<T, (sizeof...(Names) > 0), Names...>(a, b); }
+
+template<typename T, CFixedString... Names>
+bool AreMembersEqualExcept(const T& a, const T& b)
+{
+	static_assert(sizeof...(Names) > 0, "List at least one excluded member");
+	return Detail::AreMembersListedEqual<T, false, Names...>(a, b);
 }
 
 template<typename T>

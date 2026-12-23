@@ -1,5 +1,5 @@
 #pragma once
-#include <Data/Metadata.h>
+#include <Data/Serialization.h>
 #include <Data/CategorizationTraits.h>
 #include <Data/FixedArray.h> // for specialization
 #include <IO/BinaryWriter.h>
@@ -36,7 +36,7 @@ struct BinaryFormat
 		{
 			DEM::Meta::ForEachMember<T>([&Output, &Value](auto Member)
 			{
-				if constexpr (!Member.Has(DEM::Meta::NoSave))
+				if constexpr (Serialization::IsSaved<decltype(Member)>)
 					Serialize(Output, Member.Get(Value));
 			});
 		}
@@ -76,7 +76,7 @@ struct BinaryFormat
 	template<typename T>
 	static inline bool SerializeIfChanged(IO::CBinaryWriter& Output, const T& Value, const T& BaseValue)
 	{
-		if (Meta::IsEqualByValue(BaseValue, Value)) return false;
+		if (Serialization::SerializesEqually(BaseValue, Value)) return false;
 		Serialize(Output, Value);
 		return true;
 	}
@@ -95,12 +95,12 @@ struct BinaryFormat
 	template<typename T, typename std::enable_if_t<Meta::is_not_collection_v<T>>* = nullptr>
 	static inline bool SerializeDiff(IO::CBinaryWriter& Output, const T& Value, const T& BaseValue)
 	{
-		if constexpr (DEM::Meta::IsDiffedByMembers<T>)
+		if constexpr (Serialization::IsDiffedByMembers<T>)
 		{
 			bool HasDiff = false;
 			DEM::Meta::ForEachMember<T>([&Output, &Value, &BaseValue, &HasDiff](auto Member)
 			{
-				if constexpr (!Member.Has(DEM::Meta::NoSave))
+				if constexpr (Serialization::IsSaved<decltype(Member)>)
 				{
 					// Write the code to identify the member. If member is equal in both objects, this will be reverted.
 					// TODO: PROFILE! Code is written for each member, but changed % is typically much less than 100.
@@ -139,7 +139,7 @@ struct BinaryFormat
 
 		size_t FirstChange = 0;
 		for (; FirstChange < ArraySize; ++FirstChange)
-			if (!Meta::IsEqualByValue(Vector[FirstChange], BaseVector[FirstChange])) break;
+			if (!Serialization::SerializesEqually(Vector[FirstChange], BaseVector[FirstChange])) break;
 
 		if (FirstChange == ArraySize) return false;
 
@@ -175,7 +175,7 @@ struct BinaryFormat
 		size_t FirstChange = 0;
 		const size_t MinSize = std::min(Vector.size(), BaseVector.size());
 		for (; FirstChange < MinSize; ++FirstChange)
-			if (!Meta::IsEqualByValue(Vector[FirstChange], BaseVector[FirstChange])) break;
+			if (!Serialization::SerializesEqually(Vector[FirstChange], BaseVector[FirstChange])) break;
 
 		if (FirstChange == MinSize && Vector.size() == BaseVector.size()) return false;
 
@@ -254,7 +254,7 @@ struct BinaryFormat
 		{
 			auto BaseIt = BaseMap.find(Key);
 			if (BaseIt == BaseMap.cend()) ++ AddedCount;
-			else if (!Meta::IsEqualByValue(BaseIt->second, Value)) ++ModifiedCount;
+			else if (!Serialization::SerializesEqually(BaseIt->second, Value)) ++ModifiedCount;
 		}
 		for (const auto& [Key, Value] : BaseMap)
 			if (!Map.contains(Key)) ++DeletedCount;
@@ -285,7 +285,7 @@ struct BinaryFormat
 			for (const auto& [Key, Value] : Map)
 			{
 				auto BaseIt = BaseMap.find(Key);
-				if (BaseIt != BaseMap.cend() && !Meta::IsEqualByValue(BaseIt->second, Value))
+				if (BaseIt != BaseMap.cend() && !Serialization::SerializesEqually(BaseIt->second, Value))
 				{
 					Serialize(Output, Key);
 					SerializeDiff(Output, Value, BaseIt->second);
@@ -319,7 +319,7 @@ struct BinaryFormat
 		{
 			DEM::Meta::ForEachMember<T>([&Input, &Value](auto Member)
 			{
-				if constexpr (Member.Has(DEM::Meta::NoSave))
+				if constexpr (!Serialization::IsSaved<decltype(Member)>)
 				{
 					return;
 				}
@@ -393,7 +393,7 @@ struct BinaryFormat
 	template<typename T, typename std::enable_if_t<Meta::is_not_collection_v<T>>* = nullptr>
 	static inline void DeserializeDiff(IO::CBinaryReader& Input, T& Value)
 	{
-		if constexpr (DEM::Meta::IsDiffedByMembers<T>)
+		if constexpr (Serialization::IsDiffedByMembers<T>)
 		{
 			auto Code = Input.Read<DEM::Meta::TMemberCode>();
 			while (Code != DEM::Meta::NO_MEMBER_CODE)
@@ -402,7 +402,7 @@ struct BinaryFormat
 				bool IsLoaded = false;
 				DEM::Meta::WithMember<T>(Code, [&Input, &Value, &IsLoaded](auto Member)
 				{
-					if constexpr (!Member.Has(DEM::Meta::NoSave))
+					if constexpr (Serialization::IsSaved<decltype(Member)>)
 					{
 						IsLoaded = true;
 						if constexpr (Member.IsField)
@@ -541,7 +541,7 @@ struct BinaryFormat
 			size_t Size = 0;
 			DEM::Meta::ForEachMember<TValue>([&Size](auto Member)
 			{
-				if constexpr (!Member.Has(DEM::Meta::NoSave))
+				if constexpr (Serialization::IsSaved<decltype(Member)>)
 					Size = AddMaxSizes(Size, GetMaxSize<DEM::Meta::TMemberValue<decltype(Member)>>());
 			});
 			return Size;
@@ -553,14 +553,14 @@ struct BinaryFormat
 	template<typename TValue>
 	static constexpr size_t GetMaxDiffSize()
 	{
-		if constexpr (DEM::Meta::IsDiffedByMembers<TValue>)
+		if constexpr (Serialization::IsDiffedByMembers<TValue>)
 		{
 			constexpr size_t CodeSize = sizeof(DEM::Meta::TMemberCode);
 			size_t Size = CodeSize; // Terminating code
 			DEM::Meta::ForEachMember<TValue>([&Size](auto Member)
 			{
 				using TMember = DEM::Meta::TMemberValue<decltype(Member)>;
-				if constexpr (!Member.Has(DEM::Meta::NoSave))
+				if constexpr (Serialization::IsSaved<decltype(Member)>)
 					Size = AddMaxSizes(Size, AddMaxSizes(CodeSize, Member.Has(DEM::Meta::NoDiff) ? GetMaxSize<TMember>() : GetMaxDiffSize<TMember>()));
 			});
 			return Size;

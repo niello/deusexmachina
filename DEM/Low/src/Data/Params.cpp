@@ -82,6 +82,7 @@ void CParams::MergeDiff(CParams& OutChangedData, const CParams& Diff) const
 }
 //---------------------------------------------------------------------
 
+// TODO: here and below, diff values of described types by members through type-erased serialization ops, not with operator ==
 void CParams::GetDiff(CParams& OutDiff, const CParams& ChangedData) const
 {
 	// Cnanged data no longer contains my param, set nullptr as its new value in diff

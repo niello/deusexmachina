@@ -26,20 +26,10 @@ static void EnumerateUsedContextKeys(const Game::CConditionData& Condition, std:
 	{
 		Out.push_back(Condition.Params->Get<CStrID>(sidLeft));
 	}
-	else if (Condition.Type == Game::CAndCondition::Type || Condition.Type == Game::COrCondition::Type)
+	else if (Condition.Type == Game::CAndCondition::Type || Condition.Type == Game::COrCondition::Type || Condition.Type == Game::CNotCondition::Type)
 	{
 		for (const auto& Param : *Condition.Params)
-		{
-			Game::CConditionData Inner;
-			ParamsFormat::Deserialize(Param.GetRawValue(), Inner);
-			EnumerateUsedContextKeys(Inner, Out);
-		}
-	}
-	else if (Condition.Type == Game::CNotCondition::Type)
-	{
-		Game::CConditionData Inner;
-		ParamsFormat::Deserialize(Condition.Params, Inner);
-		EnumerateUsedContextKeys(Inner, Out);
+			EnumerateUsedContextKeys(Param.GetRawValue().GetValue<Game::CConditionData>(), Out);
 	}
 }
 //---------------------------------------------------------------------

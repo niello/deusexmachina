@@ -2,7 +2,7 @@
 #include <Items/EquipmentScheme.h>
 #include <Game/ECS/Entity.h>
 #include <Events/Signal.h>
-#include <Data/Metadata.h>
+#include <Data/Serialization.h>
 
 // Stores an equipment of a character
 
@@ -53,7 +53,7 @@ struct ParamsFormat<DEM::RPG::CEquipmentComponent>
 
 	static inline bool SerializeDiff(Data::CData& Output, const DEM::RPG::CEquipmentComponent& Value, const DEM::RPG::CEquipmentComponent& BaseValue)
 	{
-		if (!DEM::Meta::IsEqualByValue(Value, BaseValue))
+		if (!DEM::Serialization::SerializesEqually(Value, BaseValue))
 		{
 			// Output = ...;
 			return true;
