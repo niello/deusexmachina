@@ -146,7 +146,7 @@ static bool DoCapabilityCommand(Game::CGameSession& Session, const Data::CParams
 	const auto Source = pVars->Get<CStrID>(pVars->Find(CStrID("StatusEffectID")), {});
 
 	//???get from CCharacterSheet instead of metadata? need to improve stat architecture!
-	auto* pStat = Meta::FindMember<CBoolStat>(*pStats, StatID.ToStringView());
+	auto* pStat = Meta::FindMember<CBoolStat>(*pStats, StatID);
 	if (!pStat) return false;
 
 	Logic(*pStat, Source);

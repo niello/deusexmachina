@@ -591,7 +591,7 @@ struct ParamsFormat<T, typename std::enable_if_t<Meta::is_not_collection_v<T> &&
 		DEM::Meta::ForEachMember<T>([&Out, &Value](auto Member)
 		{
 			if constexpr (Serialization::IsSaved<decltype(Member)> && Member.Code != SkipCode)
-				DEM::ParamsFormat::SerializeKeyValue(*Out, CStrID(Member.Name), WithMemberFormat<decltype(Member)>(Member.Get(Value)));
+				DEM::ParamsFormat::SerializeKeyValue(*Out, Meta::NameID<decltype(Member)>, WithMemberFormat<decltype(Member)>(Member.Get(Value)));
 		});
 		Output = std::move(Out);
 	}
@@ -608,7 +608,7 @@ struct ParamsFormat<T, typename std::enable_if_t<Meta::is_not_collection_v<T> &&
 	{
 		if constexpr (Serialization::IsSaved<TMember>)
 		{
-			const auto* pParam = Input.Find(CStrID(TMember::Name));
+			const auto* pParam = Input.Find(Meta::NameID<TMember>);
 			if (!pParam) return;
 
 			if constexpr (TMember::IsField)
@@ -637,7 +637,7 @@ struct ParamsFormat<T, typename std::enable_if_t<Meta::is_not_collection_v<T> &&
 		DEM::Meta::ForEachMember<T>([&Out, &Value, &BaseValue](auto Member)
 		{
 			if constexpr (Serialization::IsSaved<decltype(Member)>)
-				DEM::ParamsFormat::SerializeKeyValueDiff<Member.Has(DEM::Meta::NoDiff)>(*Out, CStrID(Member.Name),
+				DEM::ParamsFormat::SerializeKeyValueDiff<Member.Has(DEM::Meta::NoDiff)>(*Out, Meta::NameID<decltype(Member)>,
 					WithMemberFormat<decltype(Member)>(Member.Get(Value)), WithMemberFormat<decltype(Member)>(Member.Get(BaseValue)));
 		});
 		if (Out->GetCount())

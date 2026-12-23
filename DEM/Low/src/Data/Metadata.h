@@ -1,6 +1,7 @@
 #pragma once
 #include <Data/FunctionTraits.h>
 #include <Data/Hash.h>
+#include <Data/StringID.h>
 #include <Data/TypeName.h>
 #include <Data/TypeTraits.h>
 #include <Data/ValueList.h>
@@ -32,7 +33,7 @@
 // or inside the class with DEM_META_INTRUSIVE_BEGIN to describe private members. Consumers iterate members with
 // Meta::ForEachMember<T>([](auto Member) { ... }), where Member is an empty handle with constexpr properties.
 // Methods are iterated the same way with Meta::ForEachMethod<T>. Both are also found by name: TMemberNamed and
-// TMethodNamed for names known at compile time, WithMember and WithMethod for runtime names.
+// TMethodNamed for names known at compile time, WithMember and WithMethod for runtime names, as strings or CStrIDs.
 // Type flags are added to all members and methods of the type and to all members of this type in other types.
 
 #ifndef DEM_EDITOR
@@ -771,6 +772,23 @@ struct CFieldKey
 	V T::*           Ptr;
 };
 
+// NB: keys by CStrID are interned at dynamic initialization, so other static initializers may see them empty
+struct CIDKey
+{
+	CStrID   ID;
+	uint16_t Index;
+};
+
+template<typename T, typename V>
+struct CFieldIDKey
+{
+	CStrID ID;
+	V T::* Ptr;
+};
+
+// Interned name of a member or method handle
+template<typename THandle> inline const CStrID NameID{ THandle::Name };
+
 struct CTypeInfo;
 
 struct CMemberInfo
@@ -795,6 +813,19 @@ constexpr const CMemberCodeKey* FindKeyByCode(std::span<const CMemberCodeKey> Ke
 {
 	auto It = std::lower_bound(Keys.begin(), Keys.end(), Code, [](const CMemberCodeKey& Key, TMemberCode Value) { return Key.Code < Value; });
 	return (It != Keys.end() && It->Code == Code) ? &*It : nullptr;
+}
+
+template<typename TKeys>
+auto FindKeyByID(const TKeys& Keys, CStrID ID)
+{
+	auto It = std::lower_bound(Keys.begin(), Keys.end(), ID, [](const auto& Key, CStrID Value) { return Key.ID < Value; });
+	return (It != Keys.end() && It->ID == ID) ? &*It : nullptr;
+}
+
+template<typename TKey>
+void SortByID(std::span<TKey> Keys)
+{
+	std::sort(Keys.begin(), Keys.end(), [](const TKey& a, const TKey& b) { return a.ID < b.ID; });
 }
 
 template<size_t... I, typename... TItems>
@@ -822,6 +853,18 @@ consteval auto MakeMemberCodeKeys()
 template<typename T> inline constexpr auto MemberNameKeys = MakeNameKeys(CMetadata<T>::Desc.Members);
 template<typename T> inline constexpr auto MethodNameKeys = MakeNameKeys(CMetadata<T>::Desc.Methods);
 template<typename T> inline constexpr auto MemberCodeKeys = MakeMemberCodeKeys<T>();
+
+// Interns names directly, because NameID of the same handle may be not initialized yet
+template<typename T, template<typename, size_t> typename THandleAt, size_t... I>
+auto MakeIDKeys(std::index_sequence<I...>)
+{
+	std::array<CIDKey, sizeof...(I)> Keys{ CIDKey{ CStrID(THandleAt<T, I>::Name), static_cast<uint16_t>(I) }... };
+	SortByID<CIDKey>(Keys);
+	return Keys;
+}
+
+template<typename T> inline const auto MemberIDKeys = MakeIDKeys<T, TMemberAt>(std::make_index_sequence<CMetadata<T>::MemberCount>{});
+template<typename T> inline const auto MethodIDKeys = MakeIDKeys<T, TMethodAt>(std::make_index_sequence<CMetadata<T>::MethodCount>{});
 
 template<typename T, typename V>
 consteval size_t CountFieldsOfType()
@@ -854,6 +897,23 @@ template<typename T> consteval CTypeInfo MakeTypeInfo();
 
 // Fields of T with value type V, sorted by name. Properties are not included.
 template<typename T, typename V> inline constexpr auto FieldKeys = Detail::MakeFieldKeys<T, V>();
+
+namespace Detail
+{
+
+template<typename T, typename V>
+auto MakeFieldIDKeys()
+{
+	std::array<CFieldIDKey<T, V>, FieldKeys<T, V>.size()> Keys;
+	for (size_t i = 0; i < Keys.size(); ++i)
+		Keys[i] = { CStrID(FieldKeys<T, V>[i].Name), FieldKeys<T, V>[i].Ptr };
+	SortByID<CFieldIDKey<T, V>>(Keys);
+	return Keys;
+}
+
+}
+
+template<typename T, typename V> inline const auto FieldIDKeys = Detail::MakeFieldIDKeys<T, V>();
 
 namespace Detail
 {
@@ -941,6 +1001,7 @@ struct CTypeInfo
 	std::span<const CMemberInfo>    Members;
 	std::span<const CNameKey>       MemberNameKeys;
 	std::span<const CMemberCodeKey> MemberCodeKeys;
+	std::span<const CIDKey>         MemberIDKeys;
 
 	constexpr const CMemberInfo* FindMember(std::string_view MemberName) const
 	{
@@ -951,6 +1012,12 @@ struct CTypeInfo
 	constexpr const CMemberInfo* FindMember(TMemberCode Code) const
 	{
 		const auto* pKey = Detail::FindKeyByCode(MemberCodeKeys, Code);
+		return pKey ? &Members[pKey->Index] : nullptr;
+	}
+
+	const CMemberInfo* FindMember(CStrID ID) const
+	{
+		const auto* pKey = Detail::FindKeyByID(MemberIDKeys, ID);
 		return pKey ? &Members[pKey->Index] : nullptr;
 	}
 };
@@ -996,6 +1063,7 @@ consteval CTypeInfo MakeTypeInfo()
 		Info.Members = MemberInfos<T>;
 		Info.MemberNameKeys = MemberNameKeys<T>;
 		Info.MemberCodeKeys = MemberCodeKeys<T>;
+		Info.MemberIDKeys = MemberIDKeys<T>;
 	}
 	else
 	{
@@ -1034,6 +1102,20 @@ template<typename T>
 constexpr size_t FindMethodIndex(std::string_view Name)
 {
 	const auto* pKey = Detail::FindKeyByName(Detail::MethodNameKeys<T>, Name);
+	return pKey ? pKey->Index : NO_MEMBER_INDEX;
+}
+
+template<typename T>
+size_t FindMemberIndex(CStrID ID)
+{
+	const auto* pKey = Detail::FindKeyByID(Detail::MemberIDKeys<T>, ID);
+	return pKey ? pKey->Index : NO_MEMBER_INDEX;
+}
+
+template<typename T>
+size_t FindMethodIndex(CStrID ID)
+{
+	const auto* pKey = Detail::FindKeyByID(Detail::MethodIDKeys<T>, ID);
 	return pKey ? pKey->Index : NO_MEMBER_INDEX;
 }
 
@@ -1126,11 +1208,23 @@ bool WithMember(TMemberCode Code, F&& Callback)
 	return Detail::VisitIndex<TMemberAt, T, CMetadata<T>::MemberCount>(FindMemberIndex<T>(Code), Callback);
 }
 
+template<typename T, typename F>
+bool WithMember(CStrID ID, F&& Callback)
+{
+	return Detail::VisitIndex<TMemberAt, T, CMetadata<T>::MemberCount>(FindMemberIndex<T>(ID), Callback);
+}
+
 // The callback receives a method handle, and must compile for every method of T, e.g. with if constexpr on Invoke
 template<typename T, typename F>
 bool WithMethod(std::string_view Name, F&& Callback)
 {
 	return Detail::VisitIndex<TMethodAt, T, CMetadata<T>::MethodCount>(FindMethodIndex<T>(Name), Callback);
+}
+
+template<typename T, typename F>
+bool WithMethod(CStrID ID, F&& Callback)
+{
+	return Detail::VisitIndex<TMethodAt, T, CMetadata<T>::MethodCount>(FindMethodIndex<T>(ID), Callback);
 }
 
 template<typename T, typename V>
@@ -1145,6 +1239,21 @@ template<typename V, typename T>
 auto* FindMember(T& Obj, std::string_view Name)
 {
 	const auto Ptr = FindFieldPtr<std::remove_const_t<T>, V>(Name);
+	return Ptr ? &(Obj.*Ptr) : nullptr;
+}
+
+template<typename T, typename V>
+V T::* FindFieldPtr(CStrID ID)
+{
+	static_assert(!FieldKeys<T, V>.empty(), "Type has no fields of the requested value type");
+	const auto* pKey = Detail::FindKeyByID(FieldIDKeys<T, V>, ID);
+	return pKey ? pKey->Ptr : nullptr;
+}
+
+template<typename V, typename T>
+auto* FindMember(T& Obj, CStrID ID)
+{
+	const auto Ptr = FindFieldPtr<std::remove_const_t<T>, V>(ID);
 	return Ptr ? &(Obj.*Ptr) : nullptr;
 }
 

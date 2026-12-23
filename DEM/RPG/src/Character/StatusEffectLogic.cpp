@@ -187,7 +187,7 @@ static void RefreshModifiersWithMagnitude(Game::CGameSession& Session, CStatusEf
 
 	for (const auto& [StatID, Record] : Stack.ActiveMagnitudeStatModifiers)
 	{
-		auto* pStat = Meta::FindMember<CNumericStat>(*pStats, StatID.ToStringView());
+		auto* pStat = Meta::FindMember<CNumericStat>(*pStats, StatID);
 		if (!pStat) continue;
 
 		//???store sol::function in record instead of string?
@@ -962,7 +962,7 @@ bool AddNumericStatModifierFromStatusEffect(DEM::Game::CGameSession& Session, co
 	const auto Type = Game::EvaluateCommandValue(&Params, CStrID("Type"), EModifierType::Add);
 
 	//???get from CCharacterSheet instead of metadata? need to improve stat architecture!
-	auto* pStat = Meta::FindMember<CNumericStat>(*pStats, StatID.ToStringView());
+	auto* pStat = Meta::FindMember<CNumericStat>(*pStats, StatID);
 	if (!pStat) return false;
 
 	//!!!DBG TMP!
