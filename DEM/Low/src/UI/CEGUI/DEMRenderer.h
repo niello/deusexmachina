@@ -1,6 +1,5 @@
 #pragma once
 #include <Data/RefCounted.h>
-#include <Data/Hash.h>
 #include <Render/RenderFwd.h>
 
 #include <CEGUI/Renderer.h>
@@ -74,16 +73,5 @@ public:
 	virtual const String&	getIdentifierString() const override { return RendererID; }
 	virtual bool			isTexCoordSystemFlipped() const override { return false; }
 };
-
-}
-
-namespace DEM::Utils
-{
-
-template<> inline unsigned int Hash<CEGUI::String>(const CEGUI::String& Key)
-{
-	return Hash(Key.c_str(), Key.size());
-}
-//---------------------------------------------------------------------
 
 }

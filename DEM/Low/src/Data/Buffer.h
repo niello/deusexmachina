@@ -1,6 +1,5 @@
 #pragma once
 #include <Data/Ptr.h>
-#include <Data/Hash.h>
 
 // Different RAM data holders. All store raw memory pointers, but differently
 // manage memory ownership, lifetime and destruction. These holders aren't
@@ -27,7 +26,6 @@ public:
 	virtual void*       Resize(UPTR NewSize) { return nullptr; }
 	virtual bool        IsOwning() const = 0;
 
-	uint32_t            GetHash() const { return DEM::Utils::Hash(GetConstPtr(), GetSize()); }
 	int                 Compare(const IBuffer& Other) const { return Compare(Other.GetConstPtr(), Other.GetSize()); }
 	int                 Compare(const void* pOtherData, UPTR OtherSize) const;
 

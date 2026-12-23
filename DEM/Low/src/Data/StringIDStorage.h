@@ -14,7 +14,7 @@ protected:
 
 	struct CRecord
 	{
-		uintptr_t	Hash;
+		uint64_t	Hash;
 		const char*	pStr;	// For already stored StrIDs it is a StrID-valid pointer
 
 		bool operator ==(const CRecord& Other) const { return Hash == Other.Hash && strcmp(pStr, Other.pStr) == 0; }

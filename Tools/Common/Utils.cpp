@@ -1,6 +1,6 @@
 #include "Utils.h"
 #include <Logging.h>
-#include <MurmurHash3.h>
+#include <Data/Hash.h> // The engine's, so class hashes match CRTTI::GetNameHash
 #include <array>
 
 static constexpr std::array<uint32_t, 256> BuildCRCTable()
@@ -56,10 +56,7 @@ uint32_t CalcCRC(const uint8_t* pData, size_t Size)
 
 int ClassNameHash(std::string_view ClassName)
 {
-	uint32_t Result = 0;
-	if (!ClassName.empty())
-		MurmurHash3_x86_32(ClassName.data(), static_cast<int>(ClassName.size()), 0xB0F57EE3, &Result);
-	return static_cast<int>(Result);
+	return static_cast<int>(static_cast<uint32_t>(DEM::Utils::Hash(ClassName)));
 }
 //---------------------------------------------------------------------
 

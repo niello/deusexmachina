@@ -1,5 +1,6 @@
 #pragma once
 #include <Render/VideoDriverFactory.h>
+#include <Data/Hash.h>
 #include <vector>
 
 // Direct3D 11 and DXGI 1.1 implementation of CVideoDriverFactory
@@ -45,7 +46,7 @@ protected:
 #endif
 	UPTR                          AdapterCount = 0;		// Valid during a lifetime of the DXGI factory object
 	std::vector<Data::PBuffer>    ShaderSignatures;
-	std::unordered_map<U32, UPTR> ShaderSigIDToIndex;
+	std::unordered_map<U32, UPTR, DEM::Utils::CHash> ShaderSigIDToIndex;
 	std::string                   _ShaderInputSignaturesDir;
 
 public:

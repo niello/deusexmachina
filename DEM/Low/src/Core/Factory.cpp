@@ -19,7 +19,7 @@ void CFactory::Register(const CRTTI& RTTI, TCreateFunc pCreate, TCreateInplaceFu
 
 const CFactory::CClass* CFactory::FindClass(std::string_view ClassName) const
 {
-	const CClass* pClass = FindClass(Utils::Hash(ClassName));
+	const CClass* pClass = FindClass(static_cast<uint32_t>(Utils::Hash(ClassName)));
 	return (pClass && pClass->pRTTI->GetName() == ClassName) ? pClass : nullptr;
 }
 //---------------------------------------------------------------------

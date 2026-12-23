@@ -78,7 +78,7 @@ struct hash<CStrID>
 {
 	size_t operator()(const CStrID _Keyval) const noexcept
 	{
-		return std::hash<const char*>{}(_Keyval.CStr());
+		return static_cast<size_t>(DEM::Utils::Hash(_Keyval.GetID()));
 	}
 };
 

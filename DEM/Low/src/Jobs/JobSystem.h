@@ -1,5 +1,6 @@
 #pragma once
 #include "Worker.h"
+#include <Data/Hash.h>
 #include <thread>
 #include <vector>
 #include <string_view>
@@ -50,7 +51,7 @@ protected:
 	};
 
 	std::mutex                                    _WaitListMutex;
-	std::unordered_multimap<CJobCounter, CWaiter> _WaitList; //???!!!Need a list of CWaiter* nodes? Use lock-free hash map?!
+	std::unordered_multimap<CJobCounter, CWaiter, Utils::CHash> _WaitList; //???!!!Need a list of CWaiter* nodes? Use lock-free hash map?!
 
 	// TODO: add pool or handle manager for dependency counters, not to allocate a new shared_ptr with atomic each time the counter is needed
 

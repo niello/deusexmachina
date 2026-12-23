@@ -1,5 +1,6 @@
 #pragma once
 #include <Data/SparseArray2.hpp>
+#include <Data/Hash.h>
 #include <Math/SIMDMath.h>
 #include <System/Allocators/PoolAllocator.h>
 #include <map>
@@ -80,7 +81,7 @@ public:
 protected:
 
 	Data::CSparseArray2<CSpatialTreeNode, U32>       _TreeNodes;
-	std::unordered_map<TSceneMorton, U32>                 _MortonToIndex;
+	std::unordered_map<TSceneMorton, U32, DEM::Utils::CHash> _MortonToIndex;
 	std::vector<decltype(_MortonToIndex)::node_type> _MortonToIndexPool;
 
 	std::map<UPTR, CSpatialRecord>                   _Renderables;

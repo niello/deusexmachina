@@ -48,7 +48,7 @@ if(MSVC)
 elseif(DEM_CPU_ARCH STREQUAL "AVX")
 	set(DEM_CPU_ARCH_FLAGS -mavx)
 elseif(DEM_CPU_ARCH STREQUAL "AVX2")
-	set(DEM_CPU_ARCH_FLAGS -mavx2 -mfma -mf16c) # The set MSVC /arch:AVX2 allows
+	set(DEM_CPU_ARCH_FLAGS -mavx2 -mfma -mf16c -mbmi -mbmi2 -mlzcnt) # The set MSVC /arch:AVX2 allows
 endif()
 add_compile_options(${DEM_CPU_ARCH_FLAGS})
 

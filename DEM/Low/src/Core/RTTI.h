@@ -24,7 +24,7 @@ public:
 
 	constexpr CRTTI(std::string_view ClassName, const CRTTI* pParentClass, size_t InstSize, size_t Alignment)
 		: Name(ClassName)
-		, NameHash(Utils::Hash(ClassName))
+		, NameHash(static_cast<uint32_t>(Utils::Hash(ClassName)))
 		, pParent(pParentClass)
 		, InstanceSize(InstSize)
 		, InstanceAlignment(Alignment)

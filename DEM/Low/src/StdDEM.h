@@ -139,28 +139,6 @@ typedef UPTR				HHandle;
 #define n_stricmp _stricmp
 #endif
 
-#ifdef _MSC_VER
-    #define DEM_FORCE_INLINE __forceinline
-#elif defined(__GNUC__)
-    #define DEM_FORCE_INLINE inline __attribute__((__always_inline__))
-#elif defined(__CLANG__)
-    #if __has_attribute(__always_inline__)
-        #define DEM_FORCE_INLINE inline __attribute__((__always_inline__))
-    #else
-        #define DEM_FORCE_INLINE inline
-    #endif
-#else
-    #define DEM_FORCE_INLINE inline
-#endif
-
-#ifdef _MSC_VER
-    #define DEM_NO_INLINE __declspec(noinline)
-#elif defined(__GNUC__) ||  defined(__CLANG__)
-	#define DEM_NO_INLINE __attribute__((noinline))
-#else
-    #define DEM_NO_INLINE
-#endif
-
 // MSVC ignores the standard attribute for ABI compatibility
 #ifdef _MSC_VER
     #define DEM_NO_UNIQUE_ADDRESS [[msvc::no_unique_address]]

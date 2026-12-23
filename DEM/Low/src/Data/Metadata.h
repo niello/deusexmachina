@@ -139,8 +139,7 @@ template<typename T> struct CMetadata;
 
 constexpr TMemberCode HashMemberName(std::string_view Name)
 {
-	const uint32_t Hash = Utils::Hash(Name);
-	return static_cast<TMemberCode>(Hash ^ (Hash >> 16));
+	return static_cast<TMemberCode>(Utils::Hash(Name));
 }
 
 template<typename T>

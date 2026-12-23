@@ -1,5 +1,6 @@
 #pragma once
 #include <Frame/RenderableAttribute.h>
+#include <Data/Hash.h>
 
 // Scene node attribute with renderable terrain
 
@@ -53,7 +54,7 @@ protected:
 
 	// Cached information about lights affecting parts of the terrain
 	std::map<UPTR, CLightInfo>                 _Lights; // Light UID -> Info
-	std::unordered_map<TMorton, CQuadTreeNode> _Nodes;  // Morton code -> List of lights affecting the node
+	std::unordered_map<TMorton, CQuadTreeNode, DEM::Utils::CHash> _Nodes;  // Morton code -> List of lights affecting the node
 
 	std::vector<TMorton>                       _PrevAffectedNodes; // Stored here to avoid per frame allocations
 

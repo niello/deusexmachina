@@ -99,7 +99,7 @@ protected:
 	};
 
 	CPool<CTmpCB>				        TmpCBPool;
-	std::unordered_map<const CSM30ConstantBufferParam*, CTmpCB*> TmpConstantBuffers;
+	std::unordered_map<const CSM30ConstantBufferParam*, CTmpCB*, DEM::Utils::CHash> TmpConstantBuffers;
 	CTmpCB*								pPendingCBHead = nullptr;
 
 	Events::PSub						Sub_OnPaint; // Fullscreen-only, so only one swap chain will be subscribed

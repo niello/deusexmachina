@@ -7,10 +7,7 @@ namespace DEM::Scripting
 
 size_t CScriptFragmentCache::CKeyHash::operator()(const CKey& Key) const noexcept
 {
-	const std::hash<CStrID> IDHash;
-	size_t Hash = IDHash(Key.Code);
-	Hash ^= IDHash(Key.Args) + 0x9e3779b9 + (Hash << 6) + (Hash >> 2);
-	return Hash ^ static_cast<size_t>(Key.Kind);
+	return static_cast<size_t>(Utils::HashCombine(Utils::HashCombine(Key.Code.GetID(), Key.Args.GetID()), static_cast<uint64_t>(Key.Kind)));
 }
 //---------------------------------------------------------------------
 

@@ -53,6 +53,28 @@ const int DEM_THREAD_COUNT = 1;
 #pragma warning(disable : 4530)	// C++ exception handler used, but unwind semantics not enabled
 #endif
 
+#ifdef _MSC_VER
+    #define DEM_FORCE_INLINE __forceinline
+#elif defined(__GNUC__)
+    #define DEM_FORCE_INLINE inline __attribute__((__always_inline__))
+#elif defined(__CLANG__)
+    #if __has_attribute(__always_inline__)
+        #define DEM_FORCE_INLINE inline __attribute__((__always_inline__))
+    #else
+        #define DEM_FORCE_INLINE inline
+    #endif
+#else
+    #define DEM_FORCE_INLINE inline
+#endif
+
+#ifdef _MSC_VER
+    #define DEM_NO_INLINE __declspec(noinline)
+#elif defined(__GNUC__) ||  defined(__CLANG__)
+	#define DEM_NO_INLINE __attribute__((noinline))
+#else
+    #define DEM_NO_INLINE
+#endif
+
 //------------------------------------------------------------------------------
 // Only do __attributes__ for GCC.
 //------------------------------------------------------------------------------

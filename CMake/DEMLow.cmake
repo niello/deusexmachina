@@ -67,7 +67,6 @@ set(DEM_L1_LOW_HEADERS
 	DEM/Low/src/Data/List.h
 	DEM/Low/src/Data/LuaTextResolver.h
 	DEM/Low/src/Data/Metadata.h
-	DEM/Low/src/Data/MurmurHash3.h
 	DEM/Low/src/Data/Param.h
 	DEM/Low/src/Data/Params.h
 	DEM/Low/src/Data/ParamsTextResolver.h
