@@ -12,9 +12,6 @@
 namespace Frame
 {
 static const vector4 PickerTargetEmptyValue{ std::bit_cast<float>(INVALID_INDEX_T<U32>), std::bit_cast<float>(INVALID_INDEX_T<U32>), 1.f, 0.f };
-static const CStrID sidPickViewProj("PickViewProj");
-static const CStrID sidAlphaThreshold("AlphaThreshold");
-static const CStrID sidObjectIndex("ObjectIndex");
 
 // Set the object index as a shader constant. This works like a kind of a mix-in, providing additional
 // shader parameters required by the GPU picker (external rendering facility) alongside any input set.
@@ -32,10 +29,10 @@ public:
 		// Set per-batch constants only with the first instance
 		if (!InstanceIndex)
 		{
-			PerInstanceParams.SetMatrix(PerInstanceParams.GetParamTable().GetConstant(sidPickViewProj), _ViewProj);
-			PerInstanceParams.SetFloat(PerInstanceParams.GetParamTable().GetConstant(sidAlphaThreshold), 0.5f); // TODO: make tuneable!
+			PerInstanceParams.SetMatrix(PerInstanceParams.GetParamTable().GetConstant("PickViewProj"_sid), _ViewProj);
+			PerInstanceParams.SetFloat(PerInstanceParams.GetParamTable().GetConstant("AlphaThreshold"_sid), 0.5f); // TODO: make tuneable!
 		}
-		PerInstanceParams.SetUInt(PerInstanceParams.GetParamTable().GetConstant(sidObjectIndex)[InstanceIndex], _ObjectIndex);
+		PerInstanceParams.SetUInt(PerInstanceParams.GetParamTable().GetConstant("ObjectIndex"_sid)[InstanceIndex], _ObjectIndex);
 	}
 };
 //---------------------------------------------------------------------

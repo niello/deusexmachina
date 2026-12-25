@@ -123,9 +123,7 @@ void CTerrainAttribute::UpdateRenderable(CView& View, Render::IRenderable& Rende
 		pTerrain->Material = ResMgr.GetMaterial(_MaterialUID);
 		if (pTerrain->Material && pTerrain->Material->GetEffect())
 		{
-			static const CStrID InputSet_CDLOD("CDLOD");
-
-			pTerrain->ShaderTechIndex = View.RegisterEffect(*pTerrain->Material->GetEffect(), InputSet_CDLOD);
+			pTerrain->ShaderTechIndex = View.RegisterEffect(*pTerrain->Material->GetEffect(), "CDLOD"_sid);
 			pTerrain->RenderQueueMask = (1 << pTerrain->Material->GetEffect()->GetType());
 			pTerrain->MaterialKey = pTerrain->Material->GetSortingKey();
 			pTerrain->ShaderTechKey = View.GetShaderTechCache()[pTerrain->ShaderTechIndex]->GetSortingKey(); //???FIXME: now we use non-overridden tech key for all phases

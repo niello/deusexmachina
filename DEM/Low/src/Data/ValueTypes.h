@@ -38,7 +38,7 @@ namespace Data
 // Visitors get it for a void value, a value of an unlisted type or an unknown code
 struct CVoid {};
 
-template<typename T, uint8_t TCode, DEM::Meta::CFixedString TName>
+template<typename T, uint8_t TCode, CFixedString TName>
 struct CValueType
 {
 	using TValue = T;

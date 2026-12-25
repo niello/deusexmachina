@@ -24,10 +24,6 @@
 
 namespace DEM::RPG
 {
-static const CStrID sidAction("Action");
-static const CStrID sidAttack("Attack");
-static const CStrID sidWeaponHands("WeaponHands");
-static const CStrID sidActionSpeedMul("ActionSpeedMul");
 
 void RebuildCharacterAppearance(Game::CGameWorld& World, Game::HEntity EntityID, CAppearanceComponent& AppearanceComponent, Resources::CResourceManager& RsrcMgr);
 
@@ -201,8 +197,8 @@ static void InitStrike(Game::CGameWorld& World, CAttackAbilityInstance& Instance
 	// Setup character animation
 	if (auto pAnimComponent = World.FindComponent<Game::CAnimationComponent>(Instance.Actor))
 	{
-		pAnimComponent->Controller.GetParams().Set<CStrID>(sidAction, sidAttack);
-		pAnimComponent->Controller.GetParams().Set<int>(sidWeaponHands, Hands);
+		pAnimComponent->Controller.GetParams().Set<CStrID>("Action"_sid, "Attack"_sid);
+		pAnimComponent->Controller.GetParams().Set<int>("WeaponHands"_sid, Hands);
 		//pAnimComponent->Controller.SetBool(sidIsInCombat, true);
 
 		// Apply AC param changes to receive correct animation length
@@ -213,7 +209,7 @@ static void InitStrike(Game::CGameWorld& World, CAttackAbilityInstance& Instance
 		constexpr float MinSpeedMul = 0.75f;
 
 		const float AnimLength = pAnimComponent->Controller.GetExpectedAnimationLength();
-		pAnimComponent->Controller.GetParams().Set<float>(sidActionSpeedMul, std::max(MinSpeedMul, AnimLength / Period));
+		pAnimComponent->Controller.GetParams().Set<float>("ActionSpeedMul"_sid, std::max(MinSpeedMul, AnimLength / Period));
 	}
 }
 //---------------------------------------------------------------------
@@ -223,30 +219,30 @@ static void ApplyDamageFromAbility(Game::CGameSession& Session, Game::CGameWorld
 	if (Instance.DamageType == EDamageType::COUNT) return;
 
 	Game::CGameVarStorage Vars;
-	Vars.Set(CStrID("Target"), Instance.Targets[0].Entity);
-	Vars.Set(CStrID("Damage"), Instance.Damage); //!!!DBG TMP! Need damage before and after calculation, and other params!
-	Vars.Set(CStrID("DamageType"), Instance.DamageType);
+	Vars.Set("Target"_sid, Instance.Targets[0].Entity);
+	Vars.Set("Damage"_sid, Instance.Damage); //!!!DBG TMP! Need damage before and after calculation, and other params!
+	Vars.Set("DamageType"_sid, Instance.DamageType);
 
 	//???don't calculate damage in advance? only check hit/miss type? or need for special effects / animation choosing?
 	const auto EffectiveDamage = InflictDamage(Session, Instance.Targets[0].Entity, Instance.Location, Instance.Damage, Instance.DamageType, Instance.Actor);
 
 	//!!!DBG TMP! Need better damage flow logic!
 	if (EffectiveDamage > 0 && IsPhysicalDamageType(Instance.DamageType))
-		Vars.Set<int>(CStrID("PhysicalDamage"), EffectiveDamage);
+		Vars.Set<int>("PhysicalDamage"_sid, EffectiveDamage);
 
 	//!!!instead of OnHit, must use same triggers as status effects!
 	if (const auto* pWeaponComponent = FindCurrentWeapon(World, Instance.Actor))
 	{
-		Vars.Set(CStrID("SourceCreature"), Instance.Actor);
+		Vars.Set("SourceCreature"_sid, Instance.Actor);
 		//Vars.Set(CStrID("SourceItemStack"), WeaponItemStackID); //!!!TODO: get entity ID with weapon ptr!
-		Vars.Set(CStrID("SourceAbility"), CStrID("Attack"));
+		Vars.Set("SourceAbility"_sid, "Attack"_sid);
 		Game::ExecuteCommandList(pWeaponComponent->OnHit, Session, &Vars);
 	}
 
 	//???no special commands from ability here? need special abilities (not generic attack ability) to cast additional effects?
 
-	TriggerStatusEffects(Session, World, Instance.Actor, CStrID("OnDamageDealt"), Vars);
-	TriggerStatusEffects(Session, World, Instance.Targets[0].Entity, CStrID("OnDamaged"), Vars);
+	TriggerStatusEffects(Session, World, Instance.Actor, "OnDamageDealt"_sid, Vars);
+	TriggerStatusEffects(Session, World, Instance.Targets[0].Entity, "OnDamaged"_sid, Vars);
 
 	Instance.DamageType = EDamageType::COUNT; // Reset applied damage
 }
@@ -281,8 +277,8 @@ void CAttackAbility::OnStart(Game::CGameSession& Session, Game::CAbilityInstance
 				ApplyDamageFromAbility(Session, *pWorld, AttackInstance);
 				if (auto pAnimComponent = pWorld->FindComponent<Game::CAnimationComponent>(AttackInstance.Actor))
 				{
-					pAnimComponent->Controller.GetParams().Set<CStrID>(sidAction, CStrID::Empty);
-					pAnimComponent->Controller.GetParams().Set<float>(sidActionSpeedMul, 1.f);
+					pAnimComponent->Controller.GetParams().Set<CStrID>("Action"_sid, CStrID::Empty);
+					pAnimComponent->Controller.GetParams().Set<float>("ActionSpeedMul"_sid, 1.f);
 				}
 			}
 		});
@@ -327,8 +323,8 @@ void CAttackAbility::OnEnd(Game::CGameSession& Session, Game::CAbilityInstance& 
 
 	if (auto pAnimComponent = pWorld->FindComponent<Game::CAnimationComponent>(Instance.Actor))
 	{
-		pAnimComponent->Controller.GetParams().Set<CStrID>(sidAction, CStrID::Empty);
-		pAnimComponent->Controller.GetParams().Set<float>(sidActionSpeedMul, 1.f);
+		pAnimComponent->Controller.GetParams().Set<CStrID>("Action"_sid, CStrID::Empty);
+		pAnimComponent->Controller.GetParams().Set<float>("ActionSpeedMul"_sid, 1.f);
 	}
 
 	AttackInstance.AnimEventConn.Disconnect();

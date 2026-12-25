@@ -73,7 +73,7 @@ void CCoreServer::Trigger()
 			{
 				//!!!???pre-create params once per timer?!
 				Data::PParams P = n_new(Data::CParams);
-				P->Set(CStrID("Name"), std::string(It->first.CStr()));
+				P->Set("Name"_sid, std::string(It->first.CStr()));
 				EventSrv->FireEvent(Timer.EventID, P);
 				if (Timer.Loop) Timer.CurrTime -= Timer.Time;
 				else
@@ -121,13 +121,13 @@ void CCoreServer::Save(Data::CParams& TimeParams)
 		for (auto& [Key, Src] : TimeSources)
 		{
 			Data::PParams SGTimeSrc = n_new(Data::CParams);
-			SGTimeSrc->Set(CStrID("Time"), Src->GetTime());
-			SGTimeSrc->Set(CStrID("Factor"), Src->GetFactor());
-			SGTimeSrc->Set(CStrID("FrameID"), (int)Src->GetFrameID());
-			SGTimeSrc->Set(CStrID("PauseCount"), Src->GetPauseCount());
+			SGTimeSrc->Set("Time"_sid, Src->GetTime());
+			SGTimeSrc->Set("Factor"_sid, Src->GetFactor());
+			SGTimeSrc->Set("FrameID"_sid, (int)Src->GetFrameID());
+			SGTimeSrc->Set("PauseCount"_sid, Src->GetPauseCount());
 			SGTimeSrcs->Set(Key, SGTimeSrc);
 		}
-		TimeParams.Set(CStrID("TimeSources"), SGTimeSrcs);
+		TimeParams.Set("TimeSources"_sid, SGTimeSrcs);
 	}
 
 	if (Timers.size())
@@ -136,16 +136,16 @@ void CCoreServer::Save(Data::CParams& TimeParams)
 		for (auto& [Key, Timer] : Timers)
 		{
 			Data::PParams SGTimer = n_new(Data::CParams);
-			SGTimer->Set(CStrID("Time"), Timer.Time);
-			SGTimer->Set(CStrID("CurrTime"), Timer.CurrTime);
-			SGTimer->Set(CStrID("Loop"), Timer.Loop);
-			SGTimer->Set(CStrID("Active"), Timer.Active);
+			SGTimer->Set("Time"_sid, Timer.Time);
+			SGTimer->Set("CurrTime"_sid, Timer.CurrTime);
+			SGTimer->Set("Loop"_sid, Timer.Loop);
+			SGTimer->Set("Active"_sid, Timer.Active);
 			if (Timer.TimeSrc.IsValid())
-				SGTimer->Set(CStrID("TimeSrc"), Timer.TimeSrc);
-			SGTimer->Set(CStrID("EventID"), Timer.EventID);
+				SGTimer->Set("TimeSrc"_sid, Timer.TimeSrc);
+			SGTimer->Set("EventID"_sid, Timer.EventID);
 			SGTimers->Set(Key, SGTimer);
 		}
-		TimeParams.Set(CStrID("Timers"), SGTimers);
+		TimeParams.Set("Timers"_sid, SGTimers);
 	}
 }
 //---------------------------------------------------------------------
@@ -153,34 +153,34 @@ void CCoreServer::Save(Data::CParams& TimeParams)
 void CCoreServer::Load(const Data::CParams& TimeParams)
 {
 	Data::PParams SubSection;
-	if (TimeParams.TryGet<Data::PParams>(SubSection, CStrID("TimeSources")) && SubSection->GetCount())
+	if (TimeParams.TryGet<Data::PParams>(SubSection, "TimeSources"_sid) && SubSection->GetCount())
 	{
 		for (UPTR i = 0; i < SubSection->GetCount(); ++i)
 		{
 			const Data::CParam& Prm = SubSection->Get(i);
 			Data::PParams TimeSrcDesc = Prm.GetValue<Data::PParams>();
 			PTimeSource TimeSrc = TimeSources[Prm.GetName()];
-			TimeSrc->FrameID = TimeSrcDesc->Get<int>(CStrID("FrameID"));
-			TimeSrcDesc->TryGet(TimeSrc->Time, CStrID("Time"));
-			TimeSrcDesc->TryGet(TimeSrc->TimeFactor, CStrID("TimeFactor"));
-			TimeSrcDesc->TryGet(TimeSrc->PauseCounter, CStrID("PauseCounter"));
+			TimeSrc->FrameID = TimeSrcDesc->Get<int>("FrameID"_sid);
+			TimeSrcDesc->TryGet(TimeSrc->Time, "Time"_sid);
+			TimeSrcDesc->TryGet(TimeSrc->TimeFactor, "TimeFactor"_sid);
+			TimeSrcDesc->TryGet(TimeSrc->PauseCounter, "PauseCounter"_sid);
 		}
 	}
 
 	Timers.clear();
-	if (TimeParams.TryGet<Data::PParams>(SubSection, CStrID("Timers")) && SubSection->GetCount())
+	if (TimeParams.TryGet<Data::PParams>(SubSection, "Timers"_sid) && SubSection->GetCount())
 	{
 		for (UPTR i = 0; i < SubSection->GetCount(); ++i)
 		{
 			const Data::CParam& Prm = SubSection->Get(i);
 			Data::PParams TimerDesc = Prm.GetValue<Data::PParams>();
 			CTimer& Timer = Timers[Prm.GetName()];
-			TimerDesc->TryGet(Timer.Time, CStrID("Time"));
-			TimerDesc->TryGet(Timer.CurrTime, CStrID("CurrTime"));
-			TimerDesc->TryGet(Timer.Loop, CStrID("Loop"));
-			TimerDesc->TryGet(Timer.Active, CStrID("Active"));
-			Timer.TimeSrc = TimerDesc->Get(CStrID("TimeSrc"), CStrID::Empty);
-			Timer.EventID = TimerDesc->Get<CStrID>(CStrID("EventID"));
+			TimerDesc->TryGet(Timer.Time, "Time"_sid);
+			TimerDesc->TryGet(Timer.CurrTime, "CurrTime"_sid);
+			TimerDesc->TryGet(Timer.Loop, "Loop"_sid);
+			TimerDesc->TryGet(Timer.Active, "Active"_sid);
+			Timer.TimeSrc = TimerDesc->Get("TimeSrc"_sid, CStrID::Empty);
+			Timer.EventID = TimerDesc->Get<CStrID>("EventID"_sid);
 		}
 	}
 }

@@ -87,7 +87,7 @@ bool CRenderPhaseGeometry::Init(CRenderPath& Owner, CGraphicsResourceManager& Gf
 {
 	if (!CRenderPhase::Init(Owner, GfxMgr, PhaseName, Desc)) FAIL;
 
-	const Data::CData& RTValue = Desc.Get(CStrID("RenderTarget")).GetRawValue();
+	const Data::CData& RTValue = Desc.Get("RenderTarget"_sid).GetRawValue();
 	if (RTValue.IsVoid() || RTValue == CStrID::Empty) _RenderTargetIDs.SetSize(0);
 	else if (RTValue.IsA<Data::PDataArray>())
 	{
@@ -108,7 +108,7 @@ bool CRenderPhaseGeometry::Init(CRenderPath& Owner, CGraphicsResourceManager& Gf
 	}
 	else FAIL;
 
-	const Data::CData& DSValue = Desc.Get(CStrID("DepthStencilBuffer")).GetRawValue();
+	const Data::CData& DSValue = Desc.Get("DepthStencilBuffer"_sid).GetRawValue();
 	if (DSValue.IsVoid()) _DepthStencilID = CStrID::Empty;
 	else if (DSValue.IsA<CStrID>())
 	{
@@ -116,7 +116,7 @@ bool CRenderPhaseGeometry::Init(CRenderPath& Owner, CGraphicsResourceManager& Gf
 	}
 	else FAIL;
 
-	const auto& RenderQueuesDesc = *Desc.Get<Data::PDataArray>(CStrID("RenderQueues"));
+	const auto& RenderQueuesDesc = *Desc.Get<Data::PDataArray>("RenderQueues"_sid);
 	_RenderQueueIndices.resize(RenderQueuesDesc.size());
 	for (UPTR i = 0; i < RenderQueuesDesc.size(); ++i)
 	{
@@ -128,7 +128,7 @@ bool CRenderPhaseGeometry::Init(CRenderPath& Owner, CGraphicsResourceManager& Gf
 	}
 
 	Data::PParams EffectsDesc;
-	if (Desc.TryGet(EffectsDesc, CStrID("Effects")))
+	if (Desc.TryGet(EffectsDesc, "Effects"_sid))
 	{
 		std::map<Render::EEffectType, CStrID> EffectOverrides;
 		for (UPTR i = 0; i < EffectsDesc->GetCount(); ++i)

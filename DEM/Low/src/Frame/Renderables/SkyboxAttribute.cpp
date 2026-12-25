@@ -56,14 +56,13 @@ void CSkyboxAttribute::UpdateRenderable(CView& View, Render::IRenderable& Render
 
 	if (!pSkybox->Mesh)
 	{
-		static const CStrID MeshUID("#Mesh_BoxCW");
-		if (!View.GetGraphicsManager()->GetResourceManager()->FindResource(MeshUID))
+		if (!View.GetGraphicsManager()->GetResourceManager()->FindResource("#Mesh_BoxCW"_sid))
 		{
 			// NB: CW box is created, because rendering is CCW, but front sides of polygons must be inside the skybox
-			View.GetGraphicsManager()->GetResourceManager()->RegisterResource(MeshUID.CStr(), n_new(Resources::CMeshGeneratorBox(true)));
+			View.GetGraphicsManager()->GetResourceManager()->RegisterResource("#Mesh_BoxCW", n_new(Resources::CMeshGeneratorBox(true)));
 		}
 
-		pSkybox->Mesh = View.GetGraphicsManager()->GetMesh(MeshUID);
+		pSkybox->Mesh = View.GetGraphicsManager()->GetMesh("#Mesh_BoxCW"_sid);
 		pSkybox->GeometryKey = pSkybox->Mesh->GetSortingKey();
 	}
 
@@ -81,12 +80,10 @@ void CSkyboxAttribute::UpdateRenderable(CView& View, Render::IRenderable& Render
 	}
 	else if (!pSkybox->Material || pSkybox->Material->GetUID() != _MaterialUID)
 	{
-		static const CStrID InputSet_Skybox("Skybox");
-
 		pSkybox->Material = View.GetGraphicsManager()->GetMaterial(_MaterialUID);
 		if (pSkybox->Material && pSkybox->Material->GetEffect())
 		{
-			pSkybox->ShaderTechIndex = View.RegisterEffect(*pSkybox->Material->GetEffect(), InputSet_Skybox);
+			pSkybox->ShaderTechIndex = View.RegisterEffect(*pSkybox->Material->GetEffect(), "Skybox"_sid);
 			pSkybox->RenderQueueMask = (1 << pSkybox->Material->GetEffect()->GetType());
 			pSkybox->MaterialKey = pSkybox->Material->GetSortingKey();
 			pSkybox->ShaderTechKey = View.GetShaderTechCache()[pSkybox->ShaderTechIndex]->GetSortingKey(); //???FIXME: now we use non-overridden tech key for all phases

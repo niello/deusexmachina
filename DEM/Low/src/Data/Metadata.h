@@ -7,6 +7,7 @@
 #include <Data/ValueList.h>
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
@@ -17,6 +18,7 @@
 #include <string_view>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 // Compile-time description of types without code generation. Place the description right after the type, in its namespace:
 //
@@ -34,6 +36,7 @@
 // Meta::ForEachMember<T>([](auto Member) { ... }), where Member is an empty handle with constexpr properties.
 // Methods are iterated the same way with Meta::ForEachMethod<T>. Both are also found by name: TMemberNamed and
 // TMethodNamed for names known at compile time, WithMember and WithMethod for runtime names, as strings or CStrIDs.
+// Index and Find functions also accept only a hash, e.g. ID.GetHash(). It is faster, but a wrong name may match by accident.
 // Type flags are added to all members and methods of the type and to all members of this type in other types.
 
 #ifndef DEM_EDITOR
@@ -137,10 +140,42 @@ struct CTypeName
 
 template<typename T> struct CMetadata;
 
-constexpr TMemberCode HashMemberName(std::string_view Name)
+struct CHashedName
 {
-	return static_cast<TMemberCode>(Utils::Hash(Name));
-}
+	uint64_t         Hash = 0;
+	std::string_view Text;
+
+	constexpr CHashedName() = default;
+	template<std::convertible_to<std::string_view> T>
+	constexpr CHashedName(const T& Name) : Hash(Utils::Hash(std::string_view(Name))), Text(Name) {}
+	CHashedName(CStrID Name) : Hash(Name.GetHash()), Text(Name.ToStringView()) {}
+
+	constexpr bool operator ==(const CHashedName&) const = default;
+	constexpr bool operator ==(uint64_t OtherHash) const { return Hash == OtherHash; }
+};
+
+// Perfect hash table, every name has its own slot. Empty slots lead to the first name.
+struct CNameTable
+{
+	std::span<const CHashedName> Names;
+	std::span<const uint8_t>     Slots;
+	int                          Shift = 0;
+
+	constexpr size_t Find(uint64_t Hash) const { return FindInSlot(Hash, Hash); }
+	constexpr size_t Find(const CHashedName& Name) const { return FindInSlot(Name.Hash, Name); }
+
+	static constexpr size_t GetSlot(uint64_t Hash, size_t SlotCount, int Shift) { return (Hash >> Shift) & (SlotCount - 1); }
+
+private:
+
+	template<typename TName>
+	constexpr size_t FindInSlot(uint64_t Hash, const TName& Name) const
+	{
+		if (Names.empty()) return NO_MEMBER_INDEX;
+		const size_t Index = Slots[GetSlot(Hash, Slots.size(), Shift)];
+		return (Names[Index] == Name) ? Index : NO_MEMBER_INDEX;
+	}
+};
 
 template<typename T>
 concept IsDescribed = requires { DEM_MetaDescribe(std::type_identity<T>{}); };
@@ -223,7 +258,7 @@ constexpr void TakeCode(TMemberCode& Code, const T& Extra)
 template<typename... TExtras>
 constexpr TMemberCode CollectCode(std::string_view Name, const TExtras&... Extras)
 {
-	TMemberCode Code = HashMemberName(Name);
+	TMemberCode Code = static_cast<TMemberCode>(Utils::Hash(Name));
 	(TakeCode(Code, Extras), ...);
 	return Code;
 }
@@ -325,12 +360,12 @@ consteval CEqualPair FindEqualPair(const std::array<TValue, N>& Values)
 }
 
 template<size_t N>
-consteval CMemberError FindMemberError(const std::array<std::string_view, N>& Names, const std::array<TMemberCode, N>& Codes)
+consteval CMemberError FindMemberError(const std::array<uint64_t, N>& NameHashes, const std::array<TMemberCode, N>& Codes)
 {
 	for (size_t i = 0; i < N; ++i)
 		if (Codes[i] == NO_MEMBER_CODE) return { EMemberError::ReservedCode, i + 1, 0, NO_MEMBER_CODE };
 	// Names first, because equal names also give equal automatic codes
-	if (const auto [First, Second] = FindEqualPair(Names); First)
+	if (const auto [First, Second] = FindEqualPair(NameHashes); First)
 		return { EMemberError::DuplicateName, First, Second, Codes[First - 1] };
 	if (const auto [First, Second] = FindEqualPair(Codes); First)
 		return { EMemberError::DuplicateCode, First, Second, Codes[First - 1] };
@@ -345,7 +380,7 @@ template<typename T, size_t FirstMember, size_t SecondMember, TMemberCode Code>
 struct CMemberCodeCollision { static_assert(FirstMember == 0, "Member codes collide, set an explicit Code() for one of the members"); };
 
 template<typename T, size_t FirstMember, size_t SecondMember>
-struct CMemberNameCollision { static_assert(FirstMember == 0, "Member names must be unique"); };
+struct CMemberNameCollision { static_assert(FirstMember == 0, "Member names and their hashes must be unique"); };
 
 template<typename T, CMemberError Error>
 consteval bool ReportMemberError()
@@ -361,7 +396,7 @@ consteval bool ReportMemberError()
 }
 
 template<typename T, size_t FirstMethod, size_t SecondMethod>
-struct CMethodNameCollision { static_assert(FirstMethod == 0, "Method names must be unique, give overloads different names with Name()"); };
+struct CMethodNameCollision { static_assert(FirstMethod == 0, "Method names and their hashes must be unique, give overloads different names with Name()"); };
 
 template<typename T, CEqualPair Collision>
 consteval bool ReportMethodError()
@@ -592,16 +627,22 @@ constexpr auto FlattenParts(const TParts&... Parts)
 	}
 }
 
-template<size_t... I, typename... TMembers>
-consteval CMemberError FindMemberError(const CValueListImpl<std::index_sequence<I...>, TMembers...>& Members)
+template<size_t... I, typename... TItems>
+consteval auto GetNames(const CValueListImpl<std::index_sequence<I...>, TItems...>& Items)
 {
-	return FindMemberError<sizeof...(I)>({ GetAt<I>(Members).Name... }, { GetAt<I>(Members).Code... });
+	return std::array<CHashedName, sizeof...(I)>{ GetAt<I>(Items).Name... };
 }
 
-template<size_t... I, typename... TMethods>
-consteval CEqualPair FindMethodNameCollision(const CValueListImpl<std::index_sequence<I...>, TMethods...>& Methods)
+template<size_t... I, typename... TItems>
+consteval auto GetNameHashes(const CValueListImpl<std::index_sequence<I...>, TItems...>& Items)
 {
-	return FindEqualPair(std::array<std::string_view, sizeof...(I)>{ GetAt<I>(Methods).Name... });
+	return std::array<uint64_t, sizeof...(I)>{ Utils::Hash(GetAt<I>(Items).Name)... };
+}
+
+template<size_t... I, typename... TMembers>
+consteval auto GetMemberCodes(const CValueListImpl<std::index_sequence<I...>, TMembers...>& Members)
+{
+	return std::array<TMemberCode, sizeof...(I)>{ GetAt<I>(Members).Code... };
 }
 
 }
@@ -657,8 +698,8 @@ struct CMetadata
 	static_assert(!HasDeclaredName || !HasOwnTypeName<T>, "Type is named inside the class with DEM_TYPE_NAME, remove DEM_META_NAME");
 	static_assert(!HasDeclaredName || !std::is_polymorphic_v<T>, "Polymorphic classes are named inside the class with DEM_TYPE_NAME instead of DEM_META_NAME");
 	static_assert(!Desc.Name.empty() || HasOwnTypeName<T> || Detail::IsPortableTypeName(Name), "Automatic type name differs between compilers for templates, local and anonymous namespace types, add DEM_META_NAME");
-	static_assert(Detail::ReportMemberError<T, Detail::FindMemberError(Desc.Members)>());
-	static_assert(Detail::ReportMethodError<T, Detail::FindMethodNameCollision(Desc.Methods)>());
+	static_assert(Detail::ReportMemberError<T, Detail::FindMemberError(Detail::GetNameHashes(Desc.Members), Detail::GetMemberCodes(Desc.Members))>());
+	static_assert(Detail::ReportMethodError<T, Detail::FindEqualPair(Detail::GetNameHashes(Desc.Methods))>());
 
 	static constexpr bool Has(EMetaFlags Mask) { return (Flags & Mask) == Mask; }
 
@@ -752,12 +793,6 @@ constexpr void ForEachMethod(F&& Callback)
 
 // Every runtime table is a separate variable template, so that it is instantiated only when used
 
-struct CNameKey
-{
-	std::string_view Name;
-	uint16_t         Index;
-};
-
 struct CMemberCodeKey
 {
 	TMemberCode Code;
@@ -771,21 +806,7 @@ struct CFieldKey
 	V T::*           Ptr;
 };
 
-// NB: keys by CStrID are interned at dynamic initialization, so other static initializers may see them empty
-struct CIDKey
-{
-	CStrID   ID;
-	uint16_t Index;
-};
-
-template<typename T, typename V>
-struct CFieldIDKey
-{
-	CStrID ID;
-	V T::* Ptr;
-};
-
-// Interned name of a member or method handle
+// Interned name of a member or method handle. NB: other static initializers may see it empty.
 template<typename THandle> inline const CStrID NameID{ THandle::Name };
 
 struct CTypeInfo;
@@ -801,69 +822,70 @@ struct CMemberInfo
 namespace Detail
 {
 
-template<typename TKeys>
-constexpr auto FindKeyByName(const TKeys& Keys, std::string_view Name)
+struct CSlotLayout
 {
-	auto It = std::lower_bound(Keys.begin(), Keys.end(), Name, [](const auto& Key, std::string_view Value) { return Key.Name < Value; });
-	return (It != Keys.end() && It->Name == Name) ? &*It : nullptr;
-}
+	size_t SlotCount = 1;
+	int    Shift = 0;
+};
 
-constexpr const CMemberCodeKey* FindKeyByCode(std::span<const CMemberCodeKey> Keys, TMemberCode Code)
+// Finds the smallest table and a shift of the hash that give every name its own slot
+template<size_t N>
+consteval CSlotLayout FindSlotLayout(const std::array<CHashedName, N>& Names)
 {
-	auto It = std::lower_bound(Keys.begin(), Keys.end(), Code, [](const CMemberCodeKey& Key, TMemberCode Value) { return Key.Code < Value; });
-	return (It != Keys.end() && It->Code == Code) ? &*It : nullptr;
-}
-
-template<typename TKeys>
-auto FindKeyByID(const TKeys& Keys, CStrID ID)
-{
-	auto It = std::lower_bound(Keys.begin(), Keys.end(), ID, [](const auto& Key, CStrID Value) { return Key.ID < Value; });
-	return (It != Keys.end() && It->ID == ID) ? &*It : nullptr;
-}
-
-template<typename TKey>
-void SortByID(std::span<TKey> Keys)
-{
-	std::sort(Keys.begin(), Keys.end(), [](const TKey& a, const TKey& b) { return a.ID < b.ID; });
-}
-
-template<size_t... I, typename... TItems>
-consteval auto MakeNameKeys(const CValueListImpl<std::index_sequence<I...>, TItems...>& Items)
-{
-	std::array<CNameKey, sizeof...(I)> Keys{ CNameKey{ GetAt<I>(Items).Name, static_cast<uint16_t>(I) }... };
-	std::sort(Keys.begin(), Keys.end(), [](const CNameKey& a, const CNameKey& b) { return a.Name < b.Name; });
-	return Keys;
-}
-
-template<typename T>
-consteval auto MakeMemberCodeKeys()
-{
-	std::array<CMemberCodeKey, CMetadata<T>::MemberCount> Keys{};
-	uint16_t Index = 0;
-	ForEachMember<T>([&Keys, &Index](auto Member)
+	for (size_t SlotCount = std::bit_ceil(N); SlotCount <= 0x10000; SlotCount *= 2)
 	{
-		Keys[Index] = { Member.Code, Index };
-		++Index;
-	});
+		std::vector<int> LastShifts(SlotCount, -1);
+		int* pLastShifts = LastShifts.data(); // Compiles faster than operator []
+		for (int Shift = 0; Shift < 64; ++Shift)
+		{
+			size_t i = 0;
+			for (; i < N; ++i)
+			{
+				int& LastShift = pLastShifts[CNameTable::GetSlot(Names[i].Hash, SlotCount, Shift)];
+				if (LastShift == Shift) break;
+				LastShift = Shift;
+			}
+			if (i == N) return { SlotCount, Shift };
+		}
+	}
+	return {}; // Only for equal names, reported by CMetadata
+}
+
+template<CSlotLayout Layout, size_t N>
+consteval auto MakeSlots(const std::array<CHashedName, N>& Names)
+{
+	static_assert(N <= 256, "Too many names for 8-bit slots");
+	std::array<uint8_t, Layout.SlotCount> Slots{};
+	for (size_t i = 0; i < N; ++i)
+		Slots[CNameTable::GetSlot(Names[i].Hash, Layout.SlotCount, Layout.Shift)] = static_cast<uint8_t>(i);
+	return Slots;
+}
+
+template<const auto& Names> inline constexpr CSlotLayout SlotLayout = FindSlotLayout(Names);
+template<const auto& Names> inline constexpr auto Slots = MakeSlots<SlotLayout<Names>>(Names);
+template<const auto& Names> inline constexpr CNameTable NameTable{ Names, Slots<Names>, SlotLayout<Names>.Shift };
+
+template<typename T> inline constexpr auto MemberNames = GetNames(CMetadata<T>::Desc.Members);
+template<typename T> inline constexpr auto MethodNames = GetNames(CMetadata<T>::Desc.Methods);
+
+template<typename TKeys>
+constexpr size_t FindIndexByCode(const TKeys& Keys, TMemberCode Code)
+{
+	const auto It = std::lower_bound(Keys.begin(), Keys.end(), Code, [](const CMemberCodeKey& Key, TMemberCode Value) { return Key.Code < Value; });
+	return (It != Keys.end() && It->Code == Code) ? It->Index : NO_MEMBER_INDEX;
+}
+
+template<size_t N>
+consteval auto MakeMemberCodeKeys(const std::array<TMemberCode, N>& Codes)
+{
+	std::array<CMemberCodeKey, N> Keys{};
+	for (size_t i = 0; i < N; ++i)
+		Keys[i] = { Codes[i], static_cast<uint16_t>(i) };
 	std::sort(Keys.begin(), Keys.end(), [](const CMemberCodeKey& a, const CMemberCodeKey& b) { return a.Code < b.Code; });
 	return Keys;
 }
 
-template<typename T> inline constexpr auto MemberNameKeys = MakeNameKeys(CMetadata<T>::Desc.Members);
-template<typename T> inline constexpr auto MethodNameKeys = MakeNameKeys(CMetadata<T>::Desc.Methods);
-template<typename T> inline constexpr auto MemberCodeKeys = MakeMemberCodeKeys<T>();
-
-// Interns names directly, because NameID of the same handle may be not initialized yet
-template<typename T, template<typename, size_t> typename THandleAt, size_t... I>
-auto MakeIDKeys(std::index_sequence<I...>)
-{
-	std::array<CIDKey, sizeof...(I)> Keys{ CIDKey{ CStrID(THandleAt<T, I>::Name), static_cast<uint16_t>(I) }... };
-	SortByID<CIDKey>(Keys);
-	return Keys;
-}
-
-template<typename T> inline const auto MemberIDKeys = MakeIDKeys<T, TMemberAt>(std::make_index_sequence<CMetadata<T>::MemberCount>{});
-template<typename T> inline const auto MethodIDKeys = MakeIDKeys<T, TMethodAt>(std::make_index_sequence<CMetadata<T>::MethodCount>{});
+template<typename T> inline constexpr auto MemberCodeKeys = MakeMemberCodeKeys(GetMemberCodes(CMetadata<T>::Desc.Members));
 
 template<typename T, typename V>
 consteval size_t CountFieldsOfType()
@@ -886,7 +908,6 @@ consteval auto MakeFieldKeys()
 		if constexpr (Member.IsField && std::is_same_v<typename decltype(Member)::TValue, V>)
 			Keys[Index++] = { Member.Name, Member.FieldPtr() };
 	});
-	std::sort(Keys.begin(), Keys.end(), [](const CFieldKey<T, V>& a, const CFieldKey<T, V>& b) { return a.Name < b.Name; });
 	return Keys;
 }
 
@@ -894,28 +915,23 @@ template<typename T> consteval CTypeInfo MakeTypeInfo();
 
 }
 
-// Fields of T with value type V, sorted by name. Properties are not included.
+// Fields of T with value type V in the order of description. Properties are not included.
 template<typename T, typename V> inline constexpr auto FieldKeys = Detail::MakeFieldKeys<T, V>();
 
 namespace Detail
 {
 
 template<typename T, typename V>
-auto MakeFieldIDKeys()
+consteval auto MakeFieldNames()
 {
-	std::array<CFieldIDKey<T, V>, FieldKeys<T, V>.size()> Keys;
-	for (size_t i = 0; i < Keys.size(); ++i)
-		Keys[i] = { CStrID(FieldKeys<T, V>[i].Name), FieldKeys<T, V>[i].Ptr };
-	SortByID<CFieldIDKey<T, V>>(Keys);
-	return Keys;
+	std::array<CHashedName, FieldKeys<T, V>.size()> Names{};
+	for (size_t i = 0; i < Names.size(); ++i)
+		Names[i] = FieldKeys<T, V>[i].Name;
+	return Names;
 }
 
-}
+template<typename T, typename V> inline constexpr auto FieldNames = MakeFieldNames<T, V>();
 
-template<typename T, typename V> inline const auto FieldIDKeys = Detail::MakeFieldIDKeys<T, V>();
-
-namespace Detail
-{
 enum class EOp { CopyConstruct, CopyAssign, CompareEqual };
 
 template<EOp Op, typename T> constexpr bool IsDeclared =
@@ -998,27 +1014,16 @@ struct CTypeInfo
 	bool (*Equals)(const void* pA, const void* pB);
 
 	std::span<const CMemberInfo>    Members;
-	std::span<const CNameKey>       MemberNameKeys;
 	std::span<const CMemberCodeKey> MemberCodeKeys;
-	std::span<const CIDKey>         MemberIDKeys;
+	CNameTable                      MemberNames;
 
-	constexpr const CMemberInfo* FindMember(std::string_view MemberName) const
-	{
-		const auto* pKey = Detail::FindKeyByName(MemberNameKeys, MemberName);
-		return pKey ? &Members[pKey->Index] : nullptr;
-	}
+	constexpr const CMemberInfo* FindMember(const CHashedName& MemberName) const { return GetMember(MemberNames.Find(MemberName)); }
+	constexpr const CMemberInfo* FindMember(uint64_t Hash) const { return GetMember(MemberNames.Find(Hash)); }
+	constexpr const CMemberInfo* FindMember(TMemberCode Code) const { return GetMember(Detail::FindIndexByCode(MemberCodeKeys, Code)); }
 
-	constexpr const CMemberInfo* FindMember(TMemberCode Code) const
-	{
-		const auto* pKey = Detail::FindKeyByCode(MemberCodeKeys, Code);
-		return pKey ? &Members[pKey->Index] : nullptr;
-	}
+private:
 
-	const CMemberInfo* FindMember(CStrID ID) const
-	{
-		const auto* pKey = Detail::FindKeyByID(MemberIDKeys, ID);
-		return pKey ? &Members[pKey->Index] : nullptr;
-	}
+	constexpr const CMemberInfo* GetMember(size_t Index) const { return (Index != NO_MEMBER_INDEX) ? &Members[Index] : nullptr; }
 };
 
 template<typename T> inline constexpr CTypeInfo TypeInfo = Detail::MakeTypeInfo<T>();
@@ -1060,9 +1065,8 @@ consteval CTypeInfo MakeTypeInfo()
 	{
 		Info.Name = CMetadata<T>::Name;
 		Info.Members = MemberInfos<T>;
-		Info.MemberNameKeys = MemberNameKeys<T>;
+		Info.MemberNames = NameTable<MemberNames<T>>;
 		Info.MemberCodeKeys = MemberCodeKeys<T>;
-		Info.MemberIDKeys = MemberIDKeys<T>;
 	}
 	else
 	{
@@ -1084,46 +1088,26 @@ consteval CTypeInfo MakeTypeInfo()
 }
 
 template<typename T>
-constexpr size_t FindMemberIndex(std::string_view Name)
-{
-	const auto* pKey = Detail::FindKeyByName(Detail::MemberNameKeys<T>, Name);
-	return pKey ? pKey->Index : NO_MEMBER_INDEX;
-}
+constexpr size_t FindMemberIndex(const CHashedName& Name) { return Detail::NameTable<Detail::MemberNames<T>>.Find(Name); }
 
 template<typename T>
-constexpr size_t FindMemberIndex(TMemberCode Code)
-{
-	const auto* pKey = Detail::FindKeyByCode(Detail::MemberCodeKeys<T>, Code);
-	return pKey ? pKey->Index : NO_MEMBER_INDEX;
-}
+constexpr size_t FindMemberIndex(uint64_t Hash) { return Detail::NameTable<Detail::MemberNames<T>>.Find(Hash); }
 
 template<typename T>
-constexpr size_t FindMethodIndex(std::string_view Name)
-{
-	const auto* pKey = Detail::FindKeyByName(Detail::MethodNameKeys<T>, Name);
-	return pKey ? pKey->Index : NO_MEMBER_INDEX;
-}
+constexpr size_t FindMemberIndex(TMemberCode Code) { return Detail::FindIndexByCode(Detail::MemberCodeKeys<T>, Code); }
 
 template<typename T>
-size_t FindMemberIndex(CStrID ID)
-{
-	const auto* pKey = Detail::FindKeyByID(Detail::MemberIDKeys<T>, ID);
-	return pKey ? pKey->Index : NO_MEMBER_INDEX;
-}
+constexpr size_t FindMethodIndex(const CHashedName& Name) { return Detail::NameTable<Detail::MethodNames<T>>.Find(Name); }
 
 template<typename T>
-size_t FindMethodIndex(CStrID ID)
-{
-	const auto* pKey = Detail::FindKeyByID(Detail::MethodIDKeys<T>, ID);
-	return pKey ? pKey->Index : NO_MEMBER_INDEX;
-}
+constexpr size_t FindMethodIndex(uint64_t Hash) { return Detail::NameTable<Detail::MethodNames<T>>.Find(Hash); }
 
 namespace Detail
 {
 
 // Fallbacks to 0 are not to cause follow-up errors after the failed check
 
-template<typename T, CFixedString Name>
+template<typename T, Data::CFixedString Name>
 consteval size_t RequireMemberIndex()
 {
 	constexpr size_t Index = FindMemberIndex<T>(Name.View());
@@ -1131,7 +1115,7 @@ consteval size_t RequireMemberIndex()
 	return (Index != NO_MEMBER_INDEX) ? Index : 0;
 }
 
-template<typename T, CFixedString Name>
+template<typename T, Data::CFixedString Name>
 consteval size_t RequireMethodIndex()
 {
 	constexpr size_t Index = FindMethodIndex<T>(Name.View());
@@ -1141,10 +1125,10 @@ consteval size_t RequireMethodIndex()
 
 }
 
-template<typename T, CFixedString Name>
+template<typename T, Data::CFixedString Name>
 using TMemberNamed = TMemberAt<T, Detail::RequireMemberIndex<T, Name>()>;
 
-template<typename T, CFixedString Name>
+template<typename T, Data::CFixedString Name>
 using TMethodNamed = TMethodAt<T, Detail::RequireMethodIndex<T, Name>()>;
 
 namespace Detail
@@ -1196,7 +1180,7 @@ constexpr bool VisitMethod(size_t Index, F&& Callback)
 // These call VisitIndex directly, because MSVC doesn't always inline VisitMember into them, adding a jump
 
 template<typename T, typename F>
-bool WithMember(std::string_view Name, F&& Callback)
+bool WithMember(const CHashedName& Name, F&& Callback)
 {
 	return Detail::VisitIndex<TMemberAt, T, CMetadata<T>::MemberCount>(FindMemberIndex<T>(Name), Callback);
 }
@@ -1207,52 +1191,25 @@ bool WithMember(TMemberCode Code, F&& Callback)
 	return Detail::VisitIndex<TMemberAt, T, CMetadata<T>::MemberCount>(FindMemberIndex<T>(Code), Callback);
 }
 
-template<typename T, typename F>
-bool WithMember(CStrID ID, F&& Callback)
-{
-	return Detail::VisitIndex<TMemberAt, T, CMetadata<T>::MemberCount>(FindMemberIndex<T>(ID), Callback);
-}
-
 // The callback receives a method handle, and must compile for every method of T, e.g. with if constexpr on Invoke
 template<typename T, typename F>
-bool WithMethod(std::string_view Name, F&& Callback)
+bool WithMethod(const CHashedName& Name, F&& Callback)
 {
 	return Detail::VisitIndex<TMethodAt, T, CMetadata<T>::MethodCount>(FindMethodIndex<T>(Name), Callback);
 }
 
-template<typename T, typename F>
-bool WithMethod(CStrID ID, F&& Callback)
-{
-	return Detail::VisitIndex<TMethodAt, T, CMetadata<T>::MethodCount>(FindMethodIndex<T>(ID), Callback);
-}
-
-template<typename T, typename V>
-constexpr V T::* FindFieldPtr(std::string_view Name)
+template<typename T, typename V, typename TName>
+constexpr V T::* FindFieldPtr(const TName& Name)
 {
 	static_assert(!FieldKeys<T, V>.empty(), "Type has no fields of the requested value type");
-	const auto* pKey = Detail::FindKeyByName(FieldKeys<T, V>, Name);
-	return pKey ? pKey->Ptr : nullptr;
+	const size_t Index = Detail::NameTable<Detail::FieldNames<T, V>>.Find(Name);
+	return (Index != NO_MEMBER_INDEX) ? FieldKeys<T, V>[Index].Ptr : nullptr;
 }
 
-template<typename V, typename T>
-auto* FindMember(T& Obj, std::string_view Name)
+template<typename V, typename T, typename TName>
+auto* FindMember(T& Obj, const TName& Name)
 {
 	const auto Ptr = FindFieldPtr<std::remove_const_t<T>, V>(Name);
-	return Ptr ? &(Obj.*Ptr) : nullptr;
-}
-
-template<typename T, typename V>
-V T::* FindFieldPtr(CStrID ID)
-{
-	static_assert(!FieldKeys<T, V>.empty(), "Type has no fields of the requested value type");
-	const auto* pKey = Detail::FindKeyByID(FieldIDKeys<T, V>, ID);
-	return pKey ? pKey->Ptr : nullptr;
-}
-
-template<typename V, typename T>
-auto* FindMember(T& Obj, CStrID ID)
-{
-	const auto Ptr = FindFieldPtr<std::remove_const_t<T>, V>(ID);
 	return Ptr ? &(Obj.*Ptr) : nullptr;
 }
 
@@ -1302,10 +1259,10 @@ inline constexpr auto MemberAccessors = Detail::MakeAccessors<T>(std::make_index
 namespace Detail
 {
 
-template<typename T, CFixedString... Names>
+template<typename T, Data::CFixedString... Names>
 consteval bool AreMembers() { return ((FindMemberIndex<T>(Names.View()) != NO_MEMBER_INDEX) && ...); }
 
-template<typename T, bool Listed, CFixedString... Names, typename F>
+template<typename T, bool Listed, Data::CFixedString... Names, typename F>
 constexpr void ForEachMemberListed(F&& Callback)
 {
 	static_assert(AreMembers<T, Names...>(), "Type has no member with a listed name");
@@ -1315,7 +1272,7 @@ constexpr void ForEachMemberListed(F&& Callback)
 	});
 }
 
-template<typename T, bool Listed, CFixedString... Names>
+template<typename T, bool Listed, Data::CFixedString... Names>
 bool AreMembersListedEqual(const T& a, const T& b)
 {
 	bool Result = true;
@@ -1329,10 +1286,10 @@ bool AreMembersListedEqual(const T& a, const T& b)
 }
 
 // Visits only the listed members, e.g. ForEachMember<T, "Name", "Value">(Callback)
-template<typename T, CFixedString... Names, typename F> requires (sizeof...(Names) > 0)
+template<typename T, Data::CFixedString... Names, typename F> requires (sizeof...(Names) > 0)
 constexpr void ForEachMember(F&& Callback) { Detail::ForEachMemberListed<T, true, Names...>(Callback); }
 
-template<typename T, CFixedString... Names, typename F>
+template<typename T, Data::CFixedString... Names, typename F>
 constexpr void ForEachMemberExcept(F&& Callback)
 {
 	static_assert(sizeof...(Names) > 0, "List at least one excluded member");
@@ -1340,10 +1297,10 @@ constexpr void ForEachMemberExcept(F&& Callback)
 }
 
 // Compares the listed members, or all members if none listed
-template<typename T, CFixedString... Names>
+template<typename T, Data::CFixedString... Names>
 bool AreMembersEqual(const T& a, const T& b) { return Detail::AreMembersListedEqual<T, (sizeof...(Names) > 0), Names...>(a, b); }
 
-template<typename T, CFixedString... Names>
+template<typename T, Data::CFixedString... Names>
 bool AreMembersEqualExcept(const T& a, const T& b)
 {
 	static_assert(sizeof...(Names) > 0, "List at least one excluded member");

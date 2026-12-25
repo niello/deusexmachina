@@ -72,12 +72,12 @@ void RegisterBasicTypes(sol::state& State)
 	State.new_usertype<CStrID>("CStrID"
 		, sol::constructors<sol::types<>, sol::types<const char*>, sol::types<const CStrID&>>()
 		, sol::meta_function::to_string, &CStrID::CStr
-		, sol::meta_function::length, [](CStrID ID) { return ID.CStr() ? strlen(ID.CStr()) : 0; }
-		, sol::meta_function::index, [](CStrID ID, size_t i) { return ID.CStr() ? ID.CStr()[i - 1] : '\0'; }
+		, sol::meta_function::length, [](CStrID ID) { return ID.ToStringView().size(); }
+		, sol::meta_function::index, [](CStrID ID, size_t i) { const auto Str = ID.ToStringView(); return i - 1 < Str.size() ? Str[i - 1] : '\0'; }
 		, sol::meta_function::concatenation, sol::overload(
-			[](const char* a, CStrID b) { return std::string(a) + (b.CStr() ? b.CStr() : ""); }
-			, [](CStrID a, const char* b) { return std::string(a.CStr() ? a.CStr() : "") + b; }
-			, [](CStrID a, CStrID b) { return std::string(a.CStr() ? a.CStr() : "") + (b.CStr() ? b.CStr() : ""); })
+			[](const char* a, CStrID b) { return std::string(a).append(b.ToStringView()); }
+			, [](CStrID a, const char* b) { return a.ToString() + b; }
+			, [](CStrID a, CStrID b) { return a.ToString().append(b.ToStringView()); })
 		, sol::meta_function::equal_to, [](CStrID a, CStrID b) { return a == b; }
 	);
 	sol::table CStrIDTable = State["CStrID"];

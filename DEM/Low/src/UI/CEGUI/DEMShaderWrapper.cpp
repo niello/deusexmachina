@@ -27,57 +27,40 @@ CDEMShaderWrapper::~CDEMShaderWrapper() = default;
 void CDEMShaderWrapper::setInputSet(BlendMode BlendMode, bool Clipped, bool Opaque)
 {
 	// TODO CEGUI: use small opaque white texture for not textured geometry for batching everything together?
-	static const CStrID TexturedRegularUnclipped("TexturedRegularUnclippedUI");
-	static const CStrID TexturedPremultipliedUnclipped("TexturedPremultipliedUnclippedUI");
-	static const CStrID TexturedOpaqueUnclipped("TexturedOpaqueUnclippedUI");
-	static const CStrID TexturedRegularClipped("TexturedRegularClippedUI");
-	static const CStrID TexturedPremultipliedClipped("TexturedPremultipliedClippedUI");
-	static const CStrID TexturedOpaqueClipped("TexturedOpaqueClippedUI");
-	static const CStrID ColoredRegularUnclipped("ColoredRegularUnclippedUI");
-	static const CStrID ColoredPremultipliedUnclipped("ColoredPremultipliedUnclippedUI");
-	static const CStrID ColoredOpaqueUnclipped("ColoredOpaqueUnclippedUI");
-	static const CStrID ColoredRegularClipped("ColoredRegularClippedUI");
-	static const CStrID ColoredPremultipliedClipped("ColoredPremultipliedClippedUI");
-	static const CStrID ColoredOpaqueClipped("ColoredOpaqueClippedUI");
 
 	CStrID NewInputSet;
 	if (_LinearSampler)
 	{
 		// Textured materials
 		if (Opaque)
-			NewInputSet = Clipped ? TexturedOpaqueClipped : TexturedOpaqueUnclipped;
+			NewInputSet = Clipped ? "TexturedOpaqueClippedUI"_sid : "TexturedOpaqueUnclippedUI"_sid;
 		else if (BlendMode == BlendMode::RttPremultiplied)
-			NewInputSet = Clipped ? TexturedPremultipliedClipped : TexturedPremultipliedUnclipped;
+			NewInputSet = Clipped ? "TexturedPremultipliedClippedUI"_sid : "TexturedPremultipliedUnclippedUI"_sid;
 		else
-			NewInputSet = Clipped ? TexturedRegularClipped : TexturedRegularUnclipped;
+			NewInputSet = Clipped ? "TexturedRegularClippedUI"_sid : "TexturedRegularUnclippedUI"_sid;
 	}
 	else
 	{
 		// Colored materials
 		if (Opaque)
-			NewInputSet = Clipped ? ColoredOpaqueClipped : ColoredOpaqueUnclipped;
+			NewInputSet = Clipped ? "ColoredOpaqueClippedUI"_sid : "ColoredOpaqueUnclippedUI"_sid;
 		else if (BlendMode == BlendMode::RttPremultiplied)
-			NewInputSet = Clipped ? ColoredPremultipliedClipped : ColoredPremultipliedUnclipped;
+			NewInputSet = Clipped ? "ColoredPremultipliedClippedUI"_sid : "ColoredPremultipliedUnclippedUI"_sid;
 		else
-			NewInputSet = Clipped ? ColoredRegularClipped : ColoredRegularUnclipped;
+			NewInputSet = Clipped ? "ColoredRegularClippedUI"_sid : "ColoredRegularUnclippedUI"_sid;
 	}
 
 	auto It = _TechCache.find(NewInputSet);
 	if (It == _TechCache.cend())
 	{
-		static const CStrID sidTextureID("BoundTexture");
-		static const CStrID sidSamplerID("LinearSampler");
-		static const CStrID sidWVP("WVP");
-		static const CStrID sidAlphaPercentage("AlphaPercentage");
-
 		const auto* pTech = _Effect->GetTechByInputSet(NewInputSet);
 		n_assert_dbg(pTech);
 		if (!pTech) return;
 
-		Render::IResourceParam* pMainTextureParam = pTech->GetParamTable().GetResource(sidTextureID);
-		Render::ISamplerParam* pLinearSamplerParam = pTech->GetParamTable().GetSampler(sidSamplerID);
-		Render::CShaderConstantParam WVPParam = pTech->GetParamTable().GetConstant(sidWVP);
-		Render::CShaderConstantParam AlphaPercentageParam = pTech->GetParamTable().GetConstant(sidAlphaPercentage);
+		Render::IResourceParam* pMainTextureParam = pTech->GetParamTable().GetResource("BoundTexture"_sid);
+		Render::ISamplerParam* pLinearSamplerParam = pTech->GetParamTable().GetSampler("LinearSampler"_sid);
+		Render::CShaderConstantParam WVPParam = pTech->GetParamTable().GetConstant("WVP"_sid);
+		Render::CShaderConstantParam AlphaPercentageParam = pTech->GetParamTable().GetConstant("AlphaPercentage"_sid);
 
 		CTechCache NewCache
 		{

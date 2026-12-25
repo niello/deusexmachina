@@ -123,7 +123,7 @@ void CUIServer::Trigger(float FrameTime)
 
 	CEGUISystem->injectTimePulse(FrameTime);
 
-	EventSrv->FireEvent(CStrID("OnUIUpdate"));
+	EventSrv->FireEvent("OnUIUpdate"_sid);
 }
 //---------------------------------------------------------------------
 

@@ -302,8 +302,8 @@ CStrID CApplication::ActivateUser(CStrID UserID, Input::PInputTranslator&& Input
 	}
 
 	Data::PParams Params = n_new(Data::CParams(1));
-	Params->Set(CStrID("UserID"), UserID);
-	EventSrv->FireEvent(CStrID("OnUserActivated"), Params);
+	Params->Set("UserID"_sid, UserID);
+	EventSrv->FireEvent("OnUserActivated"_sid, Params);
 
 	//???need current user at all? maybe end-application must handle it?
 	// Make an activated user current if there was no current user
@@ -315,9 +315,9 @@ CStrID CApplication::ActivateUser(CStrID UserID, Input::PInputTranslator&& Input
 		CurrentUserID = UserID;
 
 		Data::PParams Params = n_new(Data::CParams(2));
-		Params->Set(CStrID("Old"), CStrID::Empty);
-		Params->Set(CStrID("New"), CurrentUserID);
-		EventSrv->FireEvent(CStrID("OnCurrentUserChanged"), Params);
+		Params->Set("Old"_sid, CStrID::Empty);
+		Params->Set("New"_sid, CurrentUserID);
+		EventSrv->FireEvent("OnCurrentUserChanged"_sid, Params);
 	}
 
 	return UserID;
@@ -342,16 +342,16 @@ void CApplication::DeactivateUser(CStrID UserID)
 		CurrentUserID = (NewUserIt == ActiveUsers.end()) ? CStrID::Empty : NewUserIt->ID;
 
 		Data::PParams Params = n_new(Data::CParams(2));
-		Params->Set(CStrID("Old"), UserID);
-		Params->Set(CStrID("New"), CurrentUserID);
-		EventSrv->FireEvent(CStrID("OnCurrentUserChanged"), Params);
+		Params->Set("Old"_sid, UserID);
+		Params->Set("New"_sid, CurrentUserID);
+		EventSrv->FireEvent("OnCurrentUserChanged"_sid, Params);
 	}
 
 	ActiveUsers.erase(It);
 
 	Data::PParams Params = n_new(Data::CParams(1));
-	Params->Set(CStrID("UserID"), UserID);
-	EventSrv->FireEvent(CStrID("OnUserDeactivated"), Params);
+	Params->Set("UserID"_sid, UserID);
+	EventSrv->FireEvent("OnUserDeactivated"_sid, Params);
 }
 //---------------------------------------------------------------------
 
@@ -380,9 +380,8 @@ Input::PInputTranslator CApplication::CreateInput(CStrID UserID) const
 	Input::PInputTranslator NewInput(n_new(Input::CInputTranslator(UserID)));
 
 	// Initialize a bypass context for UI
-	const CStrID sidUIBypass("UIBypass");
-	NewInput->CreateContext(sidUIBypass, true);
-	NewInput->EnableContext(sidUIBypass);
+	NewInput->CreateContext("UIBypass"_sid, true);
+	NewInput->EnableContext("UIBypass"_sid);
 
 	if (InputDesc)
 	{
@@ -405,12 +404,12 @@ void CApplication::ParseCommandLine(const char* pCmdLine)
 	if (!strcmp(pCmdLine, "-O TestFloat=999.0"))
 	{
 		OverrideSettings = n_new(Data::CParams(1));
-		OverrideSettings->Set(CStrID("TestFloat"), 999.f);
+		OverrideSettings->Set("TestFloat"_sid, 999.f);
 
 		Data::PParams Params = n_new(Data::CParams(2));
-		Params->Set(CStrID("UserID"), CStrID::Empty);
-		Params->Set(CStrID("Key"), CStrID("TestFloat"));
-		EventSrv->FireEvent(CStrID("OnSettingChanged"), Params);
+		Params->Set("UserID"_sid, CStrID::Empty);
+		Params->Set("Key"_sid, "TestFloat"_sid);
+		EventSrv->FireEvent("OnSettingChanged"_sid, Params);
 	}
 }
 //---------------------------------------------------------------------
@@ -428,8 +427,8 @@ bool CApplication::LoadGlobalSettings(const char* pFilePath)
 	GlobalSettingsChanged = false;
 
 	Data::PParams Params = n_new(Data::CParams(1));
-	Params->Set(CStrID("UserID"), CStrID::Empty);
-	EventSrv->FireEvent(CStrID("OnSettingsLoaded"), Params);
+	Params->Set("UserID"_sid, CStrID::Empty);
+	EventSrv->FireEvent("OnSettingsLoaded"_sid, Params);
 
 	OK;
 }
@@ -568,9 +567,9 @@ bool CApplication::SetSetting(const char* pKey, const Data::CData& Value, CStrID
 		GlobalSettingsChanged = true;
 
 	Data::PParams Params = n_new(Data::CParams(2));
-	Params->Set(CStrID("UserID"), UserID);
-	Params->Set(CStrID("Key"), Key);
-	EventSrv->FireEvent(CStrID("OnSettingChanged"), Params);
+	Params->Set("UserID"_sid, UserID);
+	Params->Set("Key"_sid, Key);
+	EventSrv->FireEvent("OnSettingChanged"_sid, Params);
 
 	OK;
 }

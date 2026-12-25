@@ -4,11 +4,9 @@
 namespace DEM::RPG
 {
 
-static const CStrID sidActor("Actor");
-
 void CBarterAction::OnStart(Game::CGameSession& Session)
 {
-	_Actor = ResolveEntityID(sidActor);
+	_Actor = ResolveEntityID("Actor"_sid);
 }
 //---------------------------------------------------------------------
 

@@ -539,8 +539,8 @@ int CD3D11GPUDriver::CreateSwapChain(const CRenderTargetDesc& BackBufferDesc, co
 	// Disable DXGI reaction on Alt+Enter & PrintScreen
 	pDXGIFactory->MakeWindowAssociation(pWndWin32->GetHWND(), DXGI_MWA_NO_WINDOW_CHANGES | DXGI_MWA_NO_ALT_ENTER | DXGI_MWA_NO_PRINT_SCREEN);
 
-	ItSC->Sub_OnToggleFullscreen = pWindow->Subscribe<CD3D11GPUDriver>(CStrID("OnToggleFullscreen"), this, &CD3D11GPUDriver::OnOSWindowToggleFullscreen);
-	ItSC->Sub_OnClosing = pWindow->Subscribe<CD3D11GPUDriver>(CStrID("OnClosing"), this, &CD3D11GPUDriver::OnOSWindowClosing);
+	ItSC->Sub_OnToggleFullscreen = pWindow->Subscribe<CD3D11GPUDriver>("OnToggleFullscreen"_sid, this, &CD3D11GPUDriver::OnOSWindowToggleFullscreen);
+	ItSC->Sub_OnClosing = pWindow->Subscribe<CD3D11GPUDriver>("OnClosing"_sid, this, &CD3D11GPUDriver::OnOSWindowClosing);
 
 #if DEM_RENDER_DEBUG
 	ItSC->BackBufferRT->SetDebugName("SwapChain: " + pWindow->GetTitle());

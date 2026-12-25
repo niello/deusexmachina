@@ -9,8 +9,6 @@
 
 namespace Resources
 {
-static const CStrID sidID("ID");
-static const CStrID sidTime("Time");
 
 const DEM::Core::CRTTI& CAnimationLoaderANM::GetResultType() const
 {
@@ -127,13 +125,13 @@ DEM::Core::PObject CAnimationLoaderANM::CreateResource(CStrID UID)
 			if (!ppParams || !*ppParams) continue;
 			Data::PParams Params = *ppParams;
 
-			const CStrID ID = Params->Get<CStrID>(sidID, CStrID::Empty);
+			const CStrID ID = Params->Get<CStrID>("ID"_sid, CStrID::Empty);
 			if (!ID) continue;
 
-			const float Time = std::clamp(Params->Get<float>(sidTime, 0.f), 0.f, Duration);
+			const float Time = std::clamp(Params->Get<float>("Time"_sid, 0.f), 0.f, Duration);
 
-			Params->Remove(sidID);
-			Params->Remove(sidTime);
+			Params->Remove("ID"_sid);
+			Params->Remove("Time"_sid);
 			if (!Params->GetCount())
 				Params = nullptr;
 

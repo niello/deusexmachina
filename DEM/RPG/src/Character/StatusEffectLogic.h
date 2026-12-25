@@ -47,7 +47,7 @@ void TriggerStatusEffect(Game::CGameSession& Session, CStatusEffectStack& Stack,
 	// TODO: method to merge vars from one storage to another in an optimized way, type by type? Or a composite
 	// resolver to combine multiple storages? Then could merge pre-baked stack or instance vars into external Vars.
 	// Or method like Combine(VarStorage Dest, { VarStorage, ... }) for any number of storages, with optimal reserve. Dest is reused.
-	const auto StatusEffectIDHandle = Vars.Set(CStrID("StatusEffectID"), Stack.pEffectData->ID);
+	const auto StatusEffectIDHandle = Vars.Set("StatusEffectID"_sid, Stack.pEffectData->ID);
 
 	for (const auto& Bhv : ItBhvs->second)
 	{
@@ -69,7 +69,7 @@ void TriggerStatusEffects(Game::CGameSession& Session, Game::CGameWorld& World, 
 {
 	if (auto* pStatusEffectComponent = World.FindComponent<CStatusEffectsComponent>(EntityID))
 	{
-		Vars.Set(CStrID("StatusEffectOwner"), EntityID);
+		Vars.Set("StatusEffectOwner"_sid, EntityID);
 
 		for (auto& [ID, Stack] : pStatusEffectComponent->Stacks)
 			TriggerStatusEffect(Session, Stack, EntityID, Event, Vars, Policy);

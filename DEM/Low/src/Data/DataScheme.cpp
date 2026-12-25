@@ -17,20 +17,20 @@ bool CDataScheme::Init(const CParams& Desc)
 
 		Rec.ID = Prm.GetName();
 
-		Rec.Flags.SetTo(WRITE_KEY, Value.Get<bool>(CStrID("WriteKey"), false));
-		Rec.Flags.SetTo(WRITE_COUNT, Value.Get<bool>(CStrID("WriteCount"), true));
-		Rec.Flags.SetTo(WRITE_CHILD_KEYS, Value.Get<bool>(CStrID("WriteChildKeys"), false));
-		Rec.Flags.SetTo(WRITE_CHILD_COUNT, Value.Get<bool>(CStrID("WriteChildCount"), true));
-		Rec.Flags.SetTo(APPLY_SCHEME_TO_SELF, Value.Get<bool>(CStrID("ApplySchemeToSelf"), false));
+		Rec.Flags.SetTo(WRITE_KEY, Value.Get<bool>("WriteKey"_sid, false));
+		Rec.Flags.SetTo(WRITE_COUNT, Value.Get<bool>("WriteCount"_sid, true));
+		Rec.Flags.SetTo(WRITE_CHILD_KEYS, Value.Get<bool>("WriteChildKeys"_sid, false));
+		Rec.Flags.SetTo(WRITE_CHILD_COUNT, Value.Get<bool>("WriteChildCount"_sid, true));
+		Rec.Flags.SetTo(APPLY_SCHEME_TO_SELF, Value.Get<bool>("ApplySchemeToSelf"_sid, false));
 
 		std::string FourCC;
-		if (Value.TryGet<std::string>(FourCC, CStrID("FourCC")))
+		if (Value.TryGet<std::string>(FourCC, "FourCC"_sid))
 			Rec.FourCC.FromString(FourCC.c_str());
 		else Rec.FourCC = 0;
 
 		Rec.pType = nullptr;
 		CData* TypeIDVal;
-		if (Value.TryGet(TypeIDVal, CStrID("Type")))
+		if (Value.TryGet(TypeIDVal, "Type"_sid))
 		{
 			if (const auto* pTypeCode = TypeIDVal->As<int>())
 			{
@@ -46,7 +46,7 @@ bool CDataScheme::Init(const CParams& Desc)
 		}
 
 		CData* SchemeVal;
-		if (Value.TryGet(SchemeVal, CStrID("Scheme")))
+		if (Value.TryGet(SchemeVal, "Scheme"_sid))
 		{
 			if (const auto* pSchemeDesc = SchemeVal->As<PParams>())
 			{
@@ -58,7 +58,7 @@ bool CDataScheme::Init(const CParams& Desc)
 		}
 
 		CParam* pDflt;
-		if (Value.TryGet(pDflt, CStrID("Default")))
+		if (Value.TryGet(pDflt, "Default"_sid))
 			Rec.Default = pDflt->GetRawValue();
 
 		Records.push_back(std::move(Rec));

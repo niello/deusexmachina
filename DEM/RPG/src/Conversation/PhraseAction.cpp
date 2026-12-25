@@ -6,18 +6,13 @@
 namespace DEM::RPG
 {
 
-static const CStrID sidSpeaker("Speaker");
-static const CStrID sidText("Text");
-static const CStrID sidTime("Time");
-static const CStrID sidConversationOwner("ConversationOwner");
-
 // Check that the phrase is said from the same conversation to which an actor is bound, including 'no conversation' case
 bool CPhraseAction::IsMatchingConversation(Game::HEntity Speaker, Game::CGameSession& Session, const Game::CGameVarStorage& Vars)
 {
 	auto* pConvMgr = Session.FindFeature<CConversationManager>();
 	if (!pConvMgr) return false;
 
-	const int Raw = Vars.Get<int>(Vars.Find(sidConversationOwner), static_cast<int>(Game::HEntity{}.Raw));
+	const int Raw = Vars.Get<int>(Vars.Find("ConversationOwner"_sid), static_cast<int>(Game::HEntity{}.Raw));
 	const Game::HEntity ConversationOwner{ static_cast<DEM::Game::HEntity::TRawValue>(Raw) };
 	const auto EngagedConvKey = pConvMgr->GetConversationKey(Speaker);
 	return EngagedConvKey == ConversationOwner;
@@ -26,7 +21,7 @@ bool CPhraseAction::IsMatchingConversation(Game::HEntity Speaker, Game::CGameSes
 
 void CPhraseAction::OnStart(Game::CGameSession& Session)
 {
-	_Speaker = ResolveEntityID(sidSpeaker);
+	_Speaker = ResolveEntityID("Speaker"_sid);
 	_PhraseEndConn = {};
 	_State = EState::Created;
 }
@@ -36,7 +31,7 @@ void CPhraseAction::Update(Flow::CUpdateContext& Ctx)
 {
 	if (_State == EState::Created)
 	{
-		std::string_view TextStr = _pPrototype->Params->Get<std::string>(sidText, EmptyString);
+		std::string_view TextStr = _pPrototype->Params->Get<std::string>("Text"_sid, EmptyString);
 		if (TextStr.empty()) return Break(Ctx);
 
 		// Set this before SayPhrase call because it can set finished state immediately!
@@ -46,7 +41,7 @@ void CPhraseAction::Update(Flow::CUpdateContext& Ctx)
 		auto* pConvMgr = Ctx.pSession->FindFeature<CConversationManager>();
 		if (pConvMgr && IsMatchingConversation(_Speaker, *Ctx.pSession, _pPlayer->GetVars()))
 		{
-			const float Time = _pPrototype->Params->Get<float>(sidTime, -1.f);
+			const float Time = _pPrototype->Params->Get<float>("Time"_sid, -1.f);
 			_PhraseEndConn = pConvMgr->SayPhrase(_Speaker, std::string(TextStr), Time, [this](bool Ok) { _State = Ok ? EState::Finished : EState::Error; });
 		}
 		else

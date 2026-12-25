@@ -6,29 +6,22 @@
 namespace DEM::Flow
 {
 
-static const CStrID sidName("Name");
-static const CStrID sidValue("Value");
-static const CStrID sidStorage("Storage");
-static const CStrID sidLocal("Local");
-static const CStrID sidSession("Session");
-static const CStrID sidPersistent("Persistent");
-
 void CSetVarAction::Update(Flow::CUpdateContext& Ctx)
 {
-	if (const CStrID Name = _pPrototype->Params->Get<CStrID>(sidName, CStrID::Empty))
+	if (const CStrID Name = _pPrototype->Params->Get<CStrID>("Name"_sid, CStrID::Empty))
 	{
-		if (auto* pValueParam = _pPrototype->Params->Find(sidValue))
+		if (auto* pValueParam = _pPrototype->Params->Find("Value"_sid))
 		{
-			const CStrID Storage = _pPrototype->Params->Get<CStrID>(sidStorage, sidLocal);
-			if (Storage == sidLocal)
+			const CStrID Storage = _pPrototype->Params->Get<CStrID>("Storage"_sid, "Local"_sid);
+			if (Storage == "Local"_sid)
 			{
 				_pPlayer->GetVars().TrySet(Name, pValueParam->GetRawValue());
 			}
 			else if (auto* pSessionVars = Ctx.pSession->FindFeature<Game::CSessionVars>())
 			{
-				if (Storage == sidSession)
+				if (Storage == "Session"_sid)
 					pSessionVars->Runtime.TrySet(Name, pValueParam->GetRawValue());
-				else if (Storage == sidPersistent)
+				else if (Storage == "Persistent"_sid)
 					pSessionVars->Persistent.TrySet(Name, pValueParam->GetRawValue());
 				else
 					return Throw(Ctx, "CSetVarAction: unknown storage type " + Storage.ToString(), false);

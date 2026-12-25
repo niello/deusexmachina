@@ -5,12 +5,9 @@
 namespace DEM::RPG
 {
 
-static const CStrID sidActor("Actor");
-static const CStrID sidConversationOwner("ConversationOwner");
-
 void CDisengageFromConversationAction::OnStart(Game::CGameSession& Session)
 {
-	_Actor = ResolveEntityID(sidActor);
+	_Actor = ResolveEntityID("Actor"_sid);
 }
 //---------------------------------------------------------------------
 
@@ -18,7 +15,7 @@ void CDisengageFromConversationAction::Update(Flow::CUpdateContext& Ctx)
 {
 	if (auto pConvMgr = Ctx.pSession->FindFeature<CConversationManager>())
 	{
-		const int Raw = _pPlayer->GetVars().Get<int>(_pPlayer->GetVars().Find(sidConversationOwner), static_cast<int>(Game::HEntity{}.Raw));
+		const int Raw = _pPlayer->GetVars().Get<int>(_pPlayer->GetVars().Find("ConversationOwner"_sid), static_cast<int>(Game::HEntity{}.Raw));
 		Game::HEntity ConversationOwner{ static_cast<DEM::Game::HEntity::TRawValue>(Raw) };
 		if (ConversationOwner)
 		{

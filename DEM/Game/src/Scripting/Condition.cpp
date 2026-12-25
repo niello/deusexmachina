@@ -8,17 +8,14 @@
 
 namespace DEM::Game
 {
-static const CStrID sidLeft("Left");
-static const CStrID sidOp("Op");
-static const CStrID sidRight("Right");
+
+// Constants instead of _sid because Compare is instantiated for every pair of value types
 static const CStrID sidOpLess("<");
 static const CStrID sidOpLessEq("<=");
 static const CStrID sidOpGreater(">");
 static const CStrID sidOpGreaterEq(">=");
 static const CStrID sidOpEq("==");
 static const CStrID sidOpNeq("!=");
-static const CStrID sidCode("Code");
-static const CStrID sidCodeArgs("Vars");
 
 template<typename T, typename U>
 static inline bool Compare(const T& Left, CStrID Op, const U& Right)
@@ -203,11 +200,11 @@ bool CVarCmpConstCondition::Evaluate(const CConditionContext& Ctx) const
 	const auto& Params = Ctx.Condition.Params;
 	if (!Params) return true;
 
-	const auto [pLeftVars, Left] = FindVar(Ctx.Session, Ctx.pVars, Params->Get<CStrID>(sidLeft));
+	const auto [pLeftVars, Left] = FindVar(Ctx.Session, Ctx.pVars, Params->Get<CStrID>("Left"_sid));
 	if (!Left) return false;
 
-	const auto* pRightParam = Params->Find(sidRight);
-	return pRightParam && CompareVarData(Left, Params->Get<CStrID>(sidOp), pRightParam->GetRawValue(), *pLeftVars);
+	const auto* pRightParam = Params->Find("Right"_sid);
+	return pRightParam && CompareVarData(Left, Params->Get<CStrID>("Op"_sid), pRightParam->GetRawValue(), *pLeftVars);
 }
 //---------------------------------------------------------------------
 
@@ -216,9 +213,9 @@ void CVarCmpConstCondition::GetText(std::string& Out, const CConditionContext& C
 	const auto& Params = Ctx.Condition.Params;
 	if (!Params) return;
 
-	Out.append(Params->Get<CStrID>(sidLeft).ToStringView());
-	Out.append(Params->Get<CStrID>(sidOp).ToStringView());
-	if (const auto* pRightParam = Params->Find(sidRight))
+	Out.append(Params->Get<CStrID>("Left"_sid).ToStringView());
+	Out.append(Params->Get<CStrID>("Op"_sid).ToStringView());
+	if (const auto* pRightParam = Params->Find("Right"_sid))
 		Out.append(Data::ToString(pRightParam->GetRawValue()));
 	else
 		Out.append("<MISSING>");
@@ -230,11 +227,11 @@ bool CVarCmpVarCondition::Evaluate(const CConditionContext& Ctx) const
 	const auto& Params = Ctx.Condition.Params;
 	if (!Params) return true;
 
-	const auto [pLeftVars, Left] = FindVar(Ctx.Session, Ctx.pVars, Params->Get<CStrID>(sidLeft));
+	const auto [pLeftVars, Left] = FindVar(Ctx.Session, Ctx.pVars, Params->Get<CStrID>("Left"_sid));
 	if (!Left) return false;
 
-	const auto [pRightVars, Right] = FindVar(Ctx.Session, Ctx.pVars, Params->Get<CStrID>(sidRight));
-	return Right && CompareVarVar(Left, Params->Get<CStrID>(sidOp), Right, *pLeftVars, *pRightVars);
+	const auto [pRightVars, Right] = FindVar(Ctx.Session, Ctx.pVars, Params->Get<CStrID>("Right"_sid));
+	return Right && CompareVarVar(Left, Params->Get<CStrID>("Op"_sid), Right, *pLeftVars, *pRightVars);
 }
 //---------------------------------------------------------------------
 
@@ -243,10 +240,10 @@ bool CLuaStringCondition::Evaluate(const CConditionContext& Ctx) const
 	const auto& Params = Ctx.Condition.Params;
 	if (!Params) return true;
 
-	const auto Code = Scripting::GetLuaCode(Params->FindValue(sidCode));
+	const auto Code = Scripting::GetLuaCode(Params->FindValue("Code"_sid));
 	if (!Code) return true;
 
-	return Scripting::LuaCall<bool>(Ctx.Session.GetApp().ScriptFragments().Get(Code, sidCodeArgs), Ctx.pVars);
+	return Scripting::LuaCall<bool>(Ctx.Session.GetApp().ScriptFragments().Get(Code, "Vars"_sid), Ctx.pVars);
 }
 //---------------------------------------------------------------------
 
@@ -254,8 +251,6 @@ bool CLuaStringCondition::Evaluate(const CConditionContext& Ctx) const
 
 namespace DEM::Serialization
 {
-static const CStrID sidType("Type");
-static const CStrID sidParams("Params");
 
 static bool IsComposite(CStrID Type)
 {
@@ -267,17 +262,17 @@ static bool IsComposite(CStrID Type)
 void ParamsFormat<Game::CConditionData, void>::Serialize(Data::CData& Output, const Game::CConditionData& Value)
 {
 	Data::PParams Out(n_new(Data::CParams(2)));
-	Out->Set(sidType, Value.Type);
+	Out->Set("Type"_sid, Value.Type);
 
 	if (!Value.Params || !IsComposite(Value.Type))
 	{
-		Out->Set(sidParams, Value.Params);
+		Out->Set("Params"_sid, Value.Params);
 	}
 	else if (Value.Type == Game::CNotCondition::Type)
 	{
 		Data::CData Child;
 		Serialize(Child, Value.Params->begin()->GetRawValue().GetValue<Game::CConditionData>());
-		Out->Set(sidParams, std::move(Child));
+		Out->Set("Params"_sid, std::move(Child));
 	}
 	else
 	{
@@ -288,7 +283,7 @@ void ParamsFormat<Game::CConditionData, void>::Serialize(Data::CData& Output, co
 			Serialize(Child, Param.GetRawValue().GetValue<Game::CConditionData>());
 			Children->Set(Param.GetName(), std::move(Child));
 		}
-		Out->Set(sidParams, std::move(Children));
+		Out->Set("Params"_sid, std::move(Children));
 	}
 
 	Output = std::move(Out);
@@ -300,10 +295,10 @@ void ParamsFormat<Game::CConditionData, void>::Deserialize(const Data::CData& In
 	const auto* pInput = Input.As<Data::PParams>();
 	if (!pInput) return;
 
-	if (const auto* pType = (*pInput)->Find(sidType))
+	if (const auto* pType = (*pInput)->Find("Type"_sid))
 		DEM::ParamsFormat::Deserialize(pType->GetRawValue(), Value.Type);
 
-	const auto* pParams = (*pInput)->Find(sidParams);
+	const auto* pParams = (*pInput)->Find("Params"_sid);
 	if (!pParams) return;
 
 	const auto& ParamsData = pParams->GetRawValue();

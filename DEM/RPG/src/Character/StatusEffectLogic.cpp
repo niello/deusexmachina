@@ -10,7 +10,6 @@
 
 namespace DEM::RPG
 {
-static const CStrID sidFormulaArgs("Vars, Params");
 
 static void OnAggregatedMagnitudeChanged(Game::CGameSession& Session, CStatusEffectStack& Stack, Game::HEntity OwnerID, float NewMagnitude);
 static void OnSeparateMagnitudeChanged(Game::CGameSession& Session, CStatusEffectStack& Stack, CStatusEffectInstance& Instance, Game::HEntity OwnerID, float PrevMagnitude);
@@ -78,10 +77,10 @@ static float UpdateAggregation(CStatusEffectStack& Stack)
 //???!!!store Vars in instance? not to rebuild each time
 static void FillInstanceContext(Game::CGameVarStorage& Vars, const CStatusEffectInstance& Instance)
 {
-	Vars.Set(CStrID("SourceCreature"), Instance.SourceCreatureID);
-	Vars.Set(CStrID("SourceItemStack"), Instance.SourceItemStackID);
-	Vars.Set(CStrID("SourceAbility"), Instance.SourceAbilityID);
-	Vars.Set(CStrID("SourceStatusEffect"), Instance.SourceStatusEffectID);
+	Vars.Set("SourceCreature"_sid, Instance.SourceCreatureID);
+	Vars.Set("SourceItemStack"_sid, Instance.SourceItemStackID);
+	Vars.Set("SourceAbility"_sid, Instance.SourceAbilityID);
+	Vars.Set("SourceStatusEffect"_sid, Instance.SourceStatusEffectID);
 
 	// TODO: set tags to context?
 }
@@ -96,7 +95,7 @@ static void RunBhvAggregated(Game::CGameSession& Session, CStatusEffectStack& St
 		FillInstanceContext(Vars, *Stack.pAggregatedInstance);
 
 	// TODO: pass and modify duration the same way? at least for separate?
-	const auto MagnitudeHandle = Vars.Set(CStrID("Magnitude"), Magnitude);
+	const auto MagnitudeHandle = Vars.Set("Magnitude"_sid, Magnitude);
 	Game::ExecuteCommandList(Bhv.Commands, Session, &Vars);
 	const float NewMagnitude = std::clamp(Vars.Get<float>(MagnitudeHandle, 0.f), 0.f, Stack.pEffectData->MaxAggregatedMagnitude);
 
@@ -154,7 +153,7 @@ static void RunBhvSeparate(Game::CGameSession& Session, CStatusEffectStack& Stac
 	FillInstanceContext(Vars, Instance);
 
 	// TODO: pass and modify duration the same way?
-	const auto MagnitudeHandle = Vars.Set(CStrID("Magnitude"), Magnitude);
+	const auto MagnitudeHandle = Vars.Set("Magnitude"_sid, Magnitude);
 	Game::ExecuteCommandList(Bhv.Commands, Session, &Vars);
 	const float NewMagnitude = std::max(Vars.Get<float>(MagnitudeHandle, 0.f), 0.f);
 
@@ -181,9 +180,9 @@ static void RefreshModifiersWithMagnitude(Game::CGameSession& Session, CStatusEf
 	const auto EffectID = Stack.pEffectData->ID;
 
 	Game::CGameVarStorage Vars;
-	Vars.Set(CStrID("StatusEffectOwner"), OwnerID);
-	Vars.Set(CStrID("StatusEffectID"), EffectID);
-	Vars.Set(CStrID("Magnitude"), Magnitude);
+	Vars.Set("StatusEffectOwner"_sid, OwnerID);
+	Vars.Set("StatusEffectID"_sid, EffectID);
+	Vars.Set("Magnitude"_sid, Magnitude);
 
 	for (const auto& [StatID, Record] : Stack.ActiveMagnitudeStatModifiers)
 	{
@@ -191,7 +190,7 @@ static void RefreshModifiersWithMagnitude(Game::CGameSession& Session, CStatusEf
 		if (!pStat) continue;
 
 		//???store sol::function in record instead of string?
-		const float Value = Scripting::LuaCall<float>(Session.GetApp().ScriptFragments().Get(Record.FormulaStr, sidFormulaArgs), &Vars, Record.pParams);
+		const float Value = Scripting::LuaCall<float>(Session.GetApp().ScriptFragments().Get(Record.FormulaStr, "Vars, Params"_sid), &Vars, Record.pParams);
 		if (Value != Record.Value)
 		{
 			//!!!DBG TMP!
@@ -214,19 +213,19 @@ static void OnAggregatedMagnitudeChanged(Game::CGameSession& Session, CStatusEff
 
 	RefreshModifiersWithMagnitude(Session, Stack, OwnerID, Stack.AggregatedMagnitude);
 
-	auto ItBhvs = Stack.pEffectData->Behaviours.find(CStrID("OnMagnitudeChanged"));
+	auto ItBhvs = Stack.pEffectData->Behaviours.find("OnMagnitudeChanged"_sid);
 	if (ItBhvs != Stack.pEffectData->Behaviours.cend())
 	{
 		Game::CGameVarStorage Vars;
-		Vars.Set(CStrID("StatusEffectOwner"), OwnerID);
-		Vars.Set(CStrID("StatusEffectID"), Stack.pEffectData->ID);
-		Vars.Set(CStrID("PrevMagnitude"), PrevMagnitude);
+		Vars.Set("StatusEffectOwner"_sid, OwnerID);
+		Vars.Set("StatusEffectID"_sid, Stack.pEffectData->ID);
+		Vars.Set("PrevMagnitude"_sid, PrevMagnitude);
 
 		// NB: an aggregated magnitude can change in subsequent commands
 		for (const auto& Bhv : ItBhvs->second)
 		{
 			//!!!FIXME: duplicated Set, see inside RunBhvAggregated! needed for bhv condition!
-			Vars.Set(CStrID("Magnitude"), Stack.AggregatedMagnitude);
+			Vars.Set("Magnitude"_sid, Stack.AggregatedMagnitude);
 
 			if (Game::EvaluateCondition(Bhv.Condition, Session, &Vars))
 				RunBhvAggregated(Session, Stack, OwnerID, Bhv, Vars, Stack.AggregatedMagnitude);
@@ -243,18 +242,18 @@ static void OnSeparateMagnitudeChanged(Game::CGameSession& Session, CStatusEffec
 	RefreshModifiersWithMagnitude(Session, Stack, OwnerID, NewMagnitude);
 
 	const auto& Effect = *Stack.pEffectData;
-	auto ItBhvs = Effect.Behaviours.find(CStrID("OnMagnitudeChanged"));
+	auto ItBhvs = Effect.Behaviours.find("OnMagnitudeChanged"_sid);
 	if (ItBhvs != Effect.Behaviours.cend())
 	{
 		Game::CGameVarStorage Vars;
-		Vars.Set(CStrID("StatusEffectOwner"), OwnerID);
-		Vars.Set(CStrID("StatusEffectID"), Effect.ID);
-		Vars.Set(CStrID("PrevMagnitude"), PrevMagnitude);
+		Vars.Set("StatusEffectOwner"_sid, OwnerID);
+		Vars.Set("StatusEffectID"_sid, Effect.ID);
+		Vars.Set("PrevMagnitude"_sid, PrevMagnitude);
 
 		for (const auto& Bhv : ItBhvs->second)
 		{
 			//!!!FIXME: duplicated Set, see inside RunBhvSeparate! needed for bhv condition!
-			Vars.Set(CStrID("Magnitude"), NewMagnitude);
+			Vars.Set("Magnitude"_sid, NewMagnitude);
 
 			if (Game::EvaluateCondition(Bhv.Condition, Session, &Vars))
 				RunBhvSeparate(Session, Stack, OwnerID, Instance, Bhv, Vars);
@@ -281,7 +280,7 @@ bool Command_ApplyStatusEffect(Game::CGameSession& Session, const Data::CParams*
 	auto* pWorld = Session.FindFeature<Game::CGameWorld>();
 	if (!pWorld) return false;
 
-	const CStrID ID = pParams->Get<CStrID>(CStrID("ID"), {});
+	const CStrID ID = pParams->Get<CStrID>("ID"_sid, {});
 	auto Rsrc = Session.GetApp().ResourceManager().RegisterResource<CStatusEffectData>(ID.CStr());
 	if (!Rsrc) return false;
 
@@ -289,26 +288,26 @@ bool Command_ApplyStatusEffect(Game::CGameSession& Session, const Data::CParams*
 	if (!pEffectData) return false;
 
 	// TODO: use ResolveEntityID? to allow direct ID.
-	const auto TargetVarID = pParams->Get<CStrID>(CStrID("Target"), CStrID("Target"));
+	const auto TargetVarID = pParams->Get<CStrID>("Target"_sid, "Target"_sid);
 	const auto TargetEntityID = pVars->Get<Game::HEntity>(pVars->Find(TargetVarID), {});
 	if (!TargetEntityID) return false;
 
 	PStatusEffectInstance Instance(new CStatusEffectInstance());
-	Instance->SourceCreatureID = pVars->Get<Game::HEntity>(pVars->Find(CStrID("SourceCreature")), {});
-	Instance->SourceItemStackID = pVars->Get<Game::HEntity>(pVars->Find(CStrID("SourceItemStack")), {});
-	Instance->SourceAbilityID = pVars->Get<CStrID>(pVars->Find(CStrID("SourceAbility")), {});
-	Instance->SourceStatusEffectID = pVars->Get<CStrID>(pVars->Find(CStrID("StatusEffectID")), {});
+	Instance->SourceCreatureID = pVars->Get<Game::HEntity>(pVars->Find("SourceCreature"_sid), {});
+	Instance->SourceItemStackID = pVars->Get<Game::HEntity>(pVars->Find("SourceItemStack"_sid), {});
+	Instance->SourceAbilityID = pVars->Get<CStrID>(pVars->Find("SourceAbility"_sid), {});
+	Instance->SourceStatusEffectID = pVars->Get<CStrID>(pVars->Find("StatusEffectID"_sid), {});
 
 	Data::CData TagsDesc;
-	if (pParams->TryGet(TagsDesc, CStrID("Tags")))
+	if (pParams->TryGet(TagsDesc, "Tags"_sid))
 		ParamsFormat::Deserialize(TagsDesc, Instance->Tags);
 
 	Data::CData ConditionDesc;
-	if (pParams->TryGet(ConditionDesc, CStrID("ValidityCondition")))
+	if (pParams->TryGet(ConditionDesc, "ValidityCondition"_sid))
 		ParamsFormat::Deserialize(ConditionDesc, Instance->ValidityCondition);
 
-	Instance->Magnitude = Game::EvaluateCommandNumericValue(Session, pParams, pVars, CStrID("Magnitude"), 1.f);
-	Instance->RemainingTime = Game::EvaluateCommandNumericValue(Session, pParams, pVars, CStrID("Duration"), STATUS_EFFECT_INFINITE);
+	Instance->Magnitude = Game::EvaluateCommandNumericValue(Session, pParams, pVars, "Magnitude"_sid, 1.f);
+	Instance->RemainingTime = Game::EvaluateCommandNumericValue(Session, pParams, pVars, "Duration"_sid, STATUS_EFFECT_INFINITE);
 
 	// NB: positive magnitude check is inside
 	return AddStatusEffect(Session, *pWorld, TargetEntityID, *pEffectData, std::move(Instance));
@@ -323,14 +322,14 @@ bool Command_RemoveStatusEffects(Game::CGameSession& Session, const Data::CParam
 	if (!pWorld) return false;
 
 	// TODO: use ResolveEntityID? to allow direct ID.
-	const auto TargetVarID = pParams->Get<CStrID>(CStrID("Target"), CStrID("Target"));
+	const auto TargetVarID = pParams->Get<CStrID>("Target"_sid, "Target"_sid);
 	const auto TargetEntityID = pVars->Get<Game::HEntity>(pVars->Find(TargetVarID), {});
 	if (!TargetEntityID) return false;
 
 	auto* pStatusEffectComponent = pWorld->FindOrAddComponent<CStatusEffectsComponent>(TargetEntityID);
 	if (!pStatusEffectComponent) return false;
 
-	if (const auto SourceStatusEffectVar = pParams->Get<CStrID>(CStrID("SourceStatusEffect"), {}))
+	if (const auto SourceStatusEffectVar = pParams->Get<CStrID>("SourceStatusEffect"_sid, {}))
 	{
 		if (const auto SourceStatusEffect = pVars->Get<CStrID>(pVars->Find(SourceStatusEffectVar), {}))
 		{
@@ -374,15 +373,15 @@ bool Command_ModifyStatusEffectMagnitude(Game::CGameSession& Session, const Data
 {
 	if (!pVars) return false;
 
-	const auto MagnitudeHandle = pVars->Find(CStrID("Magnitude"));
+	const auto MagnitudeHandle = pVars->Find("Magnitude"_sid);
 	if (!MagnitudeHandle || !pVars->IsA<float>(MagnitudeHandle)) return false;
 
 	float Magnitude = pVars->Get<float>(MagnitudeHandle);
 
-	const auto Amount = Game::EvaluateCommandNumericValue(Session, pParams, pVars, CStrID("Amount"), 1.f);
+	const auto Amount = Game::EvaluateCommandNumericValue(Session, pParams, pVars, "Amount"_sid, 1.f);
 
 	enum class EOp { Mul, Add, Set };
-	const EOp Op = Game::EvaluateCommandValue(pParams, CStrID("Op"), EOp::Add);
+	const EOp Op = Game::EvaluateCommandValue(pParams, "Op"_sid, EOp::Add);
 	switch (Op)
 	{
 		case EOp::Mul: Magnitude *= Amount; break;
@@ -554,8 +553,8 @@ static void RunStackLevelBehaviour(Game::CGameSession& Session, CStatusEffectSta
 	auto ItBhvs = Effect.Behaviours.find(ID);
 	if (ItBhvs == Effect.Behaviours.cend()) return;
 
-	const auto StatusEffectIDHandle = Vars.Set(CStrID("StatusEffectID"), Effect.ID);
-	Vars.Set(CStrID("Magnitude"), 0.f);
+	const auto StatusEffectIDHandle = Vars.Set("StatusEffectID"_sid, Effect.ID);
+	Vars.Set("Magnitude"_sid, 0.f);
 
 	for (const auto& Bhv : ItBhvs->second)
 		if (Game::EvaluateCondition(Bhv.Condition, Session, &Vars))
@@ -597,7 +596,7 @@ bool AddStatusEffect(Game::CGameSession& Session, Game::CGameWorld& World, Game:
 	}
 
 	Game::CGameVarStorage Vars;
-	Vars.Set(CStrID("StatusEffectOwner"), TargetID);
+	Vars.Set("StatusEffectOwner"_sid, TargetID);
 	FillInstanceContext(Vars, *Instance);
 	if (!Game::EvaluateCondition(Instance->ValidityCondition, Session, &Vars)) return false;
 
@@ -682,8 +681,8 @@ bool AddStatusEffect(Game::CGameSession& Session, Game::CGameWorld& World, Game:
 				if (pInstance->Magnitude <= 0.f) return;
 
 				if (!EventVars) EventVars = std::make_unique<Game::CGameVarStorage>();
-				EventVars->Set(CStrID("SourceCreature"), pInstance->SourceCreatureID);
-				EventVars->Set(CStrID("SourceItemStack"), pInstance->SourceItemStackID);
+				EventVars->Set("SourceCreature"_sid, pInstance->SourceCreatureID);
+				EventVars->Set("SourceItemStack"_sid, pInstance->SourceItemStackID);
 
 				if (!Game::EvaluateCondition(pInstance->ValidityCondition, Session, EventVars.get()))
 				{
@@ -707,7 +706,7 @@ bool AddStatusEffect(Game::CGameSession& Session, Game::CGameWorld& World, Game:
 	::Sys::Log("[SE] Applied status effect '{}' on {}\n"_format(Effect.ID, TargetID));
 
 	if (IsNewStack)
-		RunStackLevelBehaviour(Session, Stack, Vars, CStrID("OnAdded"));
+		RunStackLevelBehaviour(Session, Stack, Vars, "OnAdded"_sid);
 
 	auto& NewInstance = *Stack.Instances.back();
 	if (!NewInstance.SuspendBehaviourCounter)
@@ -835,8 +834,8 @@ static void RunOnTimeBehaviour(Game::CGameSession& Session, CStatusEffectStack& 
 
 	Vars.Load(*Bhv.Params);
 
-	const float Delay = Bhv.Params->Get<float>(CStrID("Delay"), 0.f);
-	const float Period = Bhv.Params->Get<float>(CStrID("Period"), 0.f);
+	const float Delay = Bhv.Params->Get<float>("Delay"_sid, 0.f);
+	const float Period = Bhv.Params->Get<float>("Period"_sid, 0.f);
 
 	if (Stack.pEffectData->Aggregated)
 	{
@@ -886,7 +885,7 @@ void UpdateStatusEffects(Game::CGameSession& Session, Game::CGameWorld& World, f
 	{
 		//???!!!store Vars in stack? or even in instance? not to rebuild each time
 		Game::CGameVarStorage Vars;
-		Vars.Set(CStrID("StatusEffectOwner"), EntityID);
+		Vars.Set("StatusEffectOwner"_sid, EntityID);
 
 		//!!!FIXME: adding stacks in commands inside the loop can invalidate iteration!
 
@@ -895,7 +894,7 @@ void UpdateStatusEffects(Game::CGameSession& Session, Game::CGameWorld& World, f
 			auto& [ID, Stack] = *ItStack;
 			const auto& Effect = *Stack.pEffectData;
 
-			Vars.Set(CStrID("StatusEffectID"), Effect.ID);
+			Vars.Set("StatusEffectID"_sid, Effect.ID);
 
 			// Remove instances expired by conditions or magnitude before further processing
 			RemoveExpiredInstances(Session, Stack, EntityID, Vars);
@@ -903,7 +902,7 @@ void UpdateStatusEffects(Game::CGameSession& Session, Game::CGameWorld& World, f
 			if (!Stack.Instances.empty())
 			{
 				// Trigger OnTime behaviours on this stack
-				auto ItBhvs = Effect.Behaviours.find(CStrID("OnTime"));
+				auto ItBhvs = Effect.Behaviours.find("OnTime"_sid);
 				if (ItBhvs != Effect.Behaviours.cend())
 					for (const auto& Bhv : ItBhvs->second)
 						RunOnTimeBehaviour(Session, Stack, EntityID, Bhv, Vars, dt);
@@ -919,7 +918,7 @@ void UpdateStatusEffects(Game::CGameSession& Session, Game::CGameWorld& World, f
 				::Sys::Log("[SE] Removed status effect '{}' on {}\n"_format(Effect.ID, EntityID));
 
 				// NB: effects spawned by this effect are not removed, use validity condition for it
-				RunStackLevelBehaviour(Session, Stack, Vars, CStrID("OnRemoved"));
+				RunStackLevelBehaviour(Session, Stack, Vars, "OnRemoved"_sid);
 				RemoveStatModifiers(World, EntityID, Effect.ID);
 				ItStack = StatusEffects.Stacks.erase(ItStack);
 				ToggleSuspensionFromEffect(Session, StatusEffects, EntityID, Effect, false);
@@ -938,10 +937,10 @@ bool AddNumericStatModifierFromStatusEffect(DEM::Game::CGameSession& Session, co
 	auto* pWorld = Session.FindFeature<Game::CGameWorld>();
 	if (!pWorld) return false;
 
-	const auto OwnerID = Vars.Get<Game::HEntity>(Vars.Find(CStrID("StatusEffectOwner")), {});
+	const auto OwnerID = Vars.Get<Game::HEntity>(Vars.Find("StatusEffectOwner"_sid), {});
 	if (!OwnerID) return false;
 
-	const CStrID StatID = Params.Get<CStrID>(CStrID("Stat"), {});
+	const CStrID StatID = Params.Get<CStrID>("Stat"_sid, {});
 	if (!StatID) return false;
 
 	auto* pStats = pWorld->FindComponent<Sh2::CStatsComponent>(OwnerID);
@@ -957,9 +956,9 @@ bool AddNumericStatModifierFromStatusEffect(DEM::Game::CGameSession& Session, co
 	// Multi-instance effects without aggregation can't manage modifiers because all instances share the same source ID
 	n_assert(Stack.pEffectData->Aggregated || Stack.Instances.size() == 1);
 
-	const auto Priority = static_cast<U16>(Params.Get<int>(CStrID("Priority"), 0));
-	const auto Value = Game::EvaluateCommandNumericValue(Session, &Params, &Vars, CStrID("Value"), 1.f);
-	const auto Type = Game::EvaluateCommandValue(&Params, CStrID("Type"), EModifierType::Add);
+	const auto Priority = static_cast<U16>(Params.Get<int>("Priority"_sid, 0));
+	const auto Value = Game::EvaluateCommandNumericValue(Session, &Params, &Vars, "Value"_sid, 1.f);
+	const auto Type = Game::EvaluateCommandValue(&Params, "Type"_sid, EModifierType::Add);
 
 	//???get from CCharacterSheet instead of metadata? need to improve stat architecture!
 	auto* pStat = Meta::FindMember<CNumericStat>(*pStats, StatID);
@@ -975,7 +974,7 @@ bool AddNumericStatModifierFromStatusEffect(DEM::Game::CGameSession& Session, co
 	//!!!DBG TMP!
 	::Sys::Log("[SE] Effect '{}': Stat '{}' modified {} -> {}\n"_format(EffectID, StatID, PrevValue, pStat->Get()));
 
-	const auto Formula = Scripting::GetLuaCode(Params.FindValue(CStrID("Value")));
+	const auto Formula = Scripting::GetLuaCode(Params.FindValue("Value"_sid));
 	if (Formula && Formula.ToStringView().find("Vars.Magnitude") != std::string_view::npos)
 		Stack.ActiveMagnitudeStatModifiers.insert_or_assign(StatID, CStatusEffectStack::CStatModifier{ Formula, &Params, Type, Value, Priority });
 	else

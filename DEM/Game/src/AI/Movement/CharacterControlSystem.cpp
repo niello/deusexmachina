@@ -439,8 +439,8 @@ void UpdateCharacterControllerShape(CCharacterControllerComponent& Character)
 
 	// FIXME PHYSICS: where to set? In component (externally)?
 	// TODO: separate for character? E.g. for particles to collide with static & dynamic but don't affect characters.
-	CStrID CollisionGroupID("Dynamic");
-	CStrID CollisionMaskID("All");
+	CStrID CollisionGroupID = "Dynamic"_sid;
+	CStrID CollisionMaskID = "All"_sid;
 
 	const float CapsuleHeight = Character.Height - Character.Radius - Character.Radius - Character.Hover;
 	n_assert(CapsuleHeight > 0.f);
@@ -502,7 +502,7 @@ void CCharacterController::AvoidObstacles()
 	if (ObstacleQuery.getObstacleCircleCount() || ObstacleQuery.getObstacleSegmentCount())
 	{
 		vector3 LinearVel;
-		pActor->GetEntity()->GetAttr(LinVel, CStrID("LinearVelocity"));
+		pActor->GetEntity()->GetAttr(LinVel, "LinearVelocity"_sid);
 		float DesVel[3] = { LinearVel.x, 0.f, LinearVel.z }; // Copy LVel because it is modified inside the call
 		if (AdaptiveVelocitySampling)
 			ObstacleQuery.sampleVelocityAdaptive(pActor->Position.v, pActor->Radius, MaxSpeed[pActor->MvmtType],

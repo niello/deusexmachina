@@ -143,7 +143,7 @@ CPhysicsLevel::CPhysicsLevel(const Math::CAABB& /*Bounds*/)
 	PredefinedCollisionGroups.Static = CollisionGroups.GetMask("Static");
 	PredefinedCollisionGroups.Interactable = CollisionGroups.GetMask("Interactable");
 	PredefinedCollisionGroups.Query = CollisionGroups.GetMask("Query");
-	PredefinedCollisionGroups.All = CollisionGroups.SetAlias(CStrID("All"), std::numeric_limits<U32>().max());
+	PredefinedCollisionGroups.All = CollisionGroups.SetAlias("All"_sid, std::numeric_limits<U32>().max());
 
 	// TODO PERF: test, DBVT is faster according to https://web.archive.org/web/20170704124316/http://bulletphysics.org/mediawiki-1.5.8/index.php/CDTestFramework
 	//const btVector3 Min = Math::ToBullet3(rtm::vector_sub(Bounds.Center, Bounds.Extent));

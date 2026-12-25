@@ -67,17 +67,17 @@ struct ParamsFormat<DEM::RPG::CEquipmentComponent>
 		Data::PParams Desc = Input.GetValue<Data::PParams>();
 		if (!Desc) return;
 
-		Value.QuickSlots.resize(Desc->Get<int>(CStrID("QuickSlotCount"), 0));
+		Value.QuickSlots.resize(Desc->Get<int>("QuickSlotCount"_sid, 0));
 
 		// FIXME: fall back to default code
-		Value.SchemeID = Desc->Get<CStrID>(CStrID("SchemeID"), {});
+		Value.SchemeID = Desc->Get<CStrID>("SchemeID"_sid, {});
 
 		// FIXME: fall back to default code
-		if (auto QuickSlotsDesc = Desc->Find(CStrID("QuickSlots")))
+		if (auto QuickSlotsDesc = Desc->Find("QuickSlots"_sid))
 			DEM::ParamsFormat::Deserialize(QuickSlotsDesc->GetRawValue(), Value.QuickSlots);
 
 		// FIXME: fall back to default code
-		if (auto EquipmentDesc = Desc->Find(CStrID("Equipment")))
+		if (auto EquipmentDesc = Desc->Find("Equipment"_sid))
 			DEM::ParamsFormat::Deserialize(EquipmentDesc->GetRawValue(), Value.Equipment);
 	}
 };

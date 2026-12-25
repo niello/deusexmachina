@@ -22,10 +22,10 @@ bool CRenderPhaseGUI::Init(CRenderPath& Owner, CGraphicsResourceManager& GfxMgr,
 {
 	if (!CRenderPhase::Init(Owner, GfxMgr, PhaseName, Desc)) FAIL;
 
-	RenderTargetID = Desc.Get(CStrID("RenderTarget")).GetValue<CStrID>();
+	RenderTargetID = Desc.Get("RenderTarget"_sid).GetValue<CStrID>();
 
 	std::string ModeStr;
-	if (Desc.TryGet<std::string>(ModeStr, CStrID("Mode")))
+	if (Desc.TryGet<std::string>(ModeStr, "Mode"_sid))
 	{
 		if (!n_stricmp(ModeStr.c_str(), "opaque")) DrawMode = UI::DrawMode_Opaque;
 		else if (!n_stricmp(ModeStr.c_str(), "transparent")) DrawMode = UI::DrawMode_Transparent;
@@ -33,7 +33,7 @@ bool CRenderPhaseGUI::Init(CRenderPath& Owner, CGraphicsResourceManager& GfxMgr,
 	}
 	else DrawMode = UI::DrawMode_All;
 
-	const auto EffectID = CStrID(Desc.Get<std::string>(CStrID("Effect"), EmptyString));
+	const auto EffectID = CStrID(Desc.Get<std::string>("Effect"_sid, EmptyString));
 	if (Render::PEffect Effect = GfxMgr.GetEffect(CStrID(EffectID)))
 	{
 		// TODO: move to effect declaration as a default value

@@ -549,7 +549,7 @@ public:
 		if (!In.IsA<Data::PParams>()) return false;
 
 		// Distinguish templated components from explicit
-		const bool Templated = In.GetValue<Data::PParams>()->Get(CStrID("__UseTpl"), false);
+		const bool Templated = In.GetValue<Data::PParams>()->Get("__UseTpl"_sid, false);
 		const auto State = Templated ? EComponentState::Templated : EComponentState::Explicit;
 
 		// Add a record. Will replace existing one.
@@ -603,7 +603,7 @@ public:
 
 			// Perform format-specific part of writing
 			if (Record.State == EComponentState::Templated)
-				Out.GetValue<Data::PParams>()->Set(CStrID("__UseTpl"), true);
+				Out.GetValue<Data::PParams>()->Set("__UseTpl"_sid, true);
 			else if (Record.State == EComponentState::Deleted)
 				Out.Clear();
 
@@ -659,7 +659,7 @@ public:
 				}
 
 				if (HasDiff && Record.State == EComponentState::Templated)
-					Out.GetValue<Data::PParams>()->Set(CStrID("__UseTpl"), true);
+					Out.GetValue<Data::PParams>()->Set("__UseTpl"_sid, true);
 
 				return HasDiff;
 			}

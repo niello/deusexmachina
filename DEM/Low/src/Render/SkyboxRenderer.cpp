@@ -19,9 +19,8 @@ CSkyboxRenderer::CSkyboxTechInterface* CSkyboxRenderer::GetTechInterface(const C
 
 	if (pTech->GetParamTable().HasParams())
 	{
-		static const CStrID sidWorldMatrix("WorldMatrix");
 		TechInterface.PerInstanceParams = CShaderParamStorage(pTech->GetParamTable(), *_pGPU);
-		TechInterface.ConstWorldMatrix = pTech->GetParamTable().GetConstant(sidWorldMatrix);
+		TechInterface.ConstWorldMatrix = pTech->GetParamTable().GetConstant("WorldMatrix"_sid);
 	}
 
 	return &TechInterface;

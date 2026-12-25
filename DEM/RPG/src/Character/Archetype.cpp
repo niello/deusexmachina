@@ -3,12 +3,11 @@
 
 namespace DEM::RPG
 {
-static const CStrID sidFormulaArgs("Sheet");
 
 static void LoadFormulaScript(CNumericStatDefinition* pDesc, Scripting::CScriptFragmentCache& ScriptFragments)
 {
 	if (pDesc && pDesc->FormulaStr)
-		pDesc->Formula = ScriptFragments.Get(pDesc->FormulaStr, sidFormulaArgs);
+		pDesc->Formula = ScriptFragments.Get(pDesc->FormulaStr, "Sheet"_sid);
 }
 //---------------------------------------------------------------------
 

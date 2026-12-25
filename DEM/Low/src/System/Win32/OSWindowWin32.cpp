@@ -62,7 +62,7 @@ COSWindowWin32::COSWindowWin32(HINSTANCE hInstance, ATOM aWndClass, COSWindowWin
 	::ShowWindow(hWnd, SW_SHOWDEFAULT);
 	_Minimized = (::IsIconic(hWnd) == TRUE);
 
-	FireEvent(CStrID("OnOpened"));
+	FireEvent("OnOpened"_sid);
 }
 //---------------------------------------------------------------------
 
@@ -284,13 +284,13 @@ bool COSWindowWin32::HandleWindowMessage(UINT uMsg, WPARAM wParam, LPARAM lParam
 			switch (LOWORD(wParam))
 			{
 				case ACCEL_TOGGLEFULLSCREEN:
-					if (!pParent) FireEvent(CStrID("OnToggleFullscreen"));
+					if (!pParent) FireEvent("OnToggleFullscreen"_sid);
 					break;
 			}
 			break;
 
 		case WM_PAINT:
-			FireEvent(CStrID("OnPaint"));
+			FireEvent("OnPaint"_sid);
 			break;
 
 		case WM_ERASEBKGND:
@@ -307,7 +307,7 @@ bool COSWindowWin32::HandleWindowMessage(UINT uMsg, WPARAM wParam, LPARAM lParam
 			{
 				_Rect.X = X;
 				_Rect.Y = Y;
-				FireEvent(CStrID("OnMoved"));
+				FireEvent("OnMoved"_sid);
 			}
 
 			break;
@@ -321,7 +321,7 @@ bool COSWindowWin32::HandleWindowMessage(UINT uMsg, WPARAM wParam, LPARAM lParam
 				if (!_Minimized)
 				{
 					_Minimized = true;
-					FireEvent(CStrID("OnMinimized"));
+					FireEvent("OnMinimized"_sid);
 					::ReleaseCapture();
 				}
 			}
@@ -330,7 +330,7 @@ bool COSWindowWin32::HandleWindowMessage(UINT uMsg, WPARAM wParam, LPARAM lParam
 				if (_Minimized)
 				{
 					_Minimized = false;
-					FireEvent(CStrID("OnRestored"));
+					FireEvent("OnRestored"_sid);
 					::ReleaseCapture();
 				}
 
@@ -372,7 +372,7 @@ bool COSWindowWin32::HandleWindowMessage(UINT uMsg, WPARAM wParam, LPARAM lParam
 			if (LOWORD(lParam) == HTCLIENT)
 			{
 				::SetCursor(hClientCursor);
-				FireEvent(CStrID("OnSetCursor"));
+				FireEvent("OnSetCursor"_sid);
 				OutResult = TRUE;
 				OK;
 			}
@@ -380,23 +380,23 @@ bool COSWindowWin32::HandleWindowMessage(UINT uMsg, WPARAM wParam, LPARAM lParam
 		}
 
 		case WM_SETFOCUS:
-			FireEvent(CStrID("OnFocusSet"));
+			FireEvent("OnFocusSet"_sid);
 			::ReleaseCapture();
 			break;
 
 		case WM_KILLFOCUS:
-			FireEvent(CStrID("OnFocusLost"));
+			FireEvent("OnFocusLost"_sid);
 			::ReleaseCapture();
 			break;
 
 		case WM_CLOSE:
-			FireEvent(CStrID("OnClosing"));
+			FireEvent("OnClosing"_sid);
 			::DestroyWindow(hWnd);
 			OutResult = 0;
 			OK;
 
 		case WM_DESTROY:
-			FireEvent(CStrID("OnClosed"));
+			FireEvent("OnClosed"_sid);
 			hWnd = nullptr;
 			OutResult = 0;
 			OK;

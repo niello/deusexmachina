@@ -9,9 +9,6 @@
 namespace DEM::AI
 {
 
-static const CStrID sidLeft("Left");
-static const CStrID sidRight("Right");
-
 // FIXME: move to condition system! Need session for ICondition resolving?!
 //        Pass session or CLogicRegistry into loader on its registration? And move it to CAppStateLoading::Load()!
 static void EnumerateUsedContextKeys(const Game::CConditionData& Condition, std::vector<CStrID>& Out)
@@ -19,12 +16,12 @@ static void EnumerateUsedContextKeys(const Game::CConditionData& Condition, std:
 	// TODO: scripted conditions must report their keys. NEED session for Lua! and ICondition::EnumerateUsedContextKeys.
 	if (Condition.Type == Game::CVarCmpVarCondition::Type)
 	{
-		Out.push_back(Condition.Params->Get<CStrID>(sidLeft));
-		Out.push_back(Condition.Params->Get<CStrID>(sidRight));
+		Out.push_back(Condition.Params->Get<CStrID>("Left"_sid));
+		Out.push_back(Condition.Params->Get<CStrID>("Right"_sid));
 	}
 	else if (Condition.Type == Game::CVarCmpConstCondition::Type)
 	{
-		Out.push_back(Condition.Params->Get<CStrID>(sidLeft));
+		Out.push_back(Condition.Params->Get<CStrID>("Left"_sid));
 	}
 	else if (Condition.Type == Game::CAndCondition::Type || Condition.Type == Game::COrCondition::Type || Condition.Type == Game::CNotCondition::Type)
 	{

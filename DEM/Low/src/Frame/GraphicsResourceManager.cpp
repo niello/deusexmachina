@@ -863,22 +863,19 @@ PRenderPath CGraphicsResourceManager::LoadRenderPath(CStrID UID)
 
 	// Load renderers
 
-	static const CStrID sidRenderer("Renderer");
-	static const CStrID sidObjects("Objects");
-
 	for (const auto& Elm : *RendererDescs)
 	{
 		CRenderPath::CRendererSettings Settings;
 		Settings.SettingsDesc = Elm.GetValue<Data::PParams>();
 
 		// Find the renderer type
-		const Data::CParam& PrmRenderer = Settings.SettingsDesc->Get(sidRenderer);
+		const Data::CParam& PrmRenderer = Settings.SettingsDesc->Get("Renderer"_sid);
 		if (PrmRenderer.IsA<int>()) Settings.pRendererType = DEM::Core::CFactory::Instance().GetRTTI(static_cast<uint32_t>(PrmRenderer.GetValue<int>()));
 		else if (PrmRenderer.IsA<std::string>()) Settings.pRendererType = DEM::Core::CFactory::Instance().GetRTTI(PrmRenderer.GetValue<std::string>());
 		if (!Settings.pRendererType) continue;
 
 		// Renderer is useful only if it can render something
-		const Data::CParam& PrmObject = Settings.SettingsDesc->Get(sidObjects);
+		const Data::CParam& PrmObject = Settings.SettingsDesc->Get("Objects"_sid);
 		if (!PrmObject.IsA<Data::PDataArray>()) continue;
 		const auto& ObjTypes = *PrmObject.GetValue<Data::PDataArray>();
 		for (const auto& ObjTypeData : ObjTypes)
@@ -894,8 +891,8 @@ PRenderPath CGraphicsResourceManager::LoadRenderPath(CStrID UID)
 		if (Settings.RenderableTypes.empty()) continue;
 
 		// Remove processed data to reduce clutter
-		Settings.SettingsDesc->Remove(sidRenderer);
-		Settings.SettingsDesc->Remove(sidObjects);
+		Settings.SettingsDesc->Remove("Renderer"_sid);
+		Settings.SettingsDesc->Remove("Objects"_sid);
 
 		RP->_RendererSettings.push_back(std::move(Settings));
 	}
@@ -909,7 +906,7 @@ PRenderPath CGraphicsResourceManager::LoadRenderPath(CStrID UID)
 		const Data::CParam& Prm = PhaseDescs->Get(i);
 		Data::CParams& PhaseDesc = *Prm.GetValue<Data::PParams>();
 
-		const std::string& PhaseType = PhaseDesc.Get<std::string>(CStrID("Type"), EmptyString); //???use FourCC in PRM?
+		const std::string& PhaseType = PhaseDesc.Get<std::string>("Type"_sid, EmptyString); //???use FourCC in PRM?
 		std::string ClassName = "Frame::CRenderPhase" + PhaseType;
 		Frame::PRenderPhase CurrPhase = DEM::Core::CFactory::Instance().Create<Frame::CRenderPhase>(ClassName);
 

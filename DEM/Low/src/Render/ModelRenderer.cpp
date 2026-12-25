@@ -19,23 +19,16 @@ CModelRenderer::CModelTechInterface* CModelRenderer::GetTechInterface(const CTec
 
 	if (pTech->GetParamTable().HasParams())
 	{
-		static const CStrID sidInstanceData("InstanceData");
-		static const CStrID sidSkinPalette("SkinPalette");
-		static const CStrID sidWorldMatrix("WorldMatrix");
-		static const CStrID sidFirstBoneIndex("FirstBoneIndex");
-		static const CStrID sidLightIndices("LightIndices");
-		static const CStrID sidLightCount("LightCount");
-
 		TechInterface.PerInstanceParams = CShaderParamStorage(pTech->GetParamTable(), GPU);
 
-		TechInterface.ConstInstanceData = pTech->GetParamTable().GetConstant(sidInstanceData);
-		TechInterface.ConstSkinPalette = pTech->GetParamTable().GetConstant(sidSkinPalette);
+		TechInterface.ConstInstanceData = pTech->GetParamTable().GetConstant("InstanceData"_sid);
+		TechInterface.ConstSkinPalette = pTech->GetParamTable().GetConstant("SkinPalette"_sid);
 
 		if (auto Struct = TechInterface.ConstInstanceData[0])
 		{
-			TechInterface.MemberFirstBoneIndex = Struct[sidFirstBoneIndex];
-			TechInterface.MemberWorldMatrix = Struct[sidWorldMatrix];
-			TechInterface.MemberLightIndices = Struct[sidLightIndices];
+			TechInterface.MemberFirstBoneIndex = Struct["FirstBoneIndex"_sid];
+			TechInterface.MemberWorldMatrix = Struct["WorldMatrix"_sid];
+			TechInterface.MemberLightIndices = Struct["LightIndices"_sid];
 
 			// Extend the common buffer if necessary
 			if (TechInterface.MemberLightIndices)

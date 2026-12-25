@@ -1606,10 +1606,8 @@ U32 CanEquipItems(const Game::CGameWorld& World, Game::HEntity ReceiverID, Game:
 	auto pEquippable = FindItemComponent<const CEquippableComponent>(World, StackID);
 
 	// Weapons are equippable to Scabbard / BigScabbard slots based on their size, and don't require explicit slot listing
-	static const CStrID sidScabbard("Scabbard");
-	static const CStrID sidBigScabbard("BigScabbard");
 	if (auto pWeapon = FindItemComponent<const CWeaponComponent>(World, StackID))
-		if (SlotType == sidBigScabbard || (!pWeapon->Big && SlotType == sidScabbard))
+		if (SlotType == "BigScabbard"_sid || (!pWeapon->Big && SlotType == "Scabbard"_sid))
 			return pEquippable ? std::max<U32>(1, pEquippable->MaxStack) : 1;
 
 	if (!pEquippable) return 0;
@@ -2111,7 +2109,7 @@ bool AddItemVisualsToLocation(Game::CGameWorld& World, Game::HEntity StackID, co
 		auto pPhysicsComponent = World.AddComponent<Game::CRigidBodyComponent>(StackID);
 		pPhysicsComponent->ShapeAssetID = pItem->WorldPhysicsID;
 		pPhysicsComponent->Mass = pItemStack->Count * pItem->Weight;
-		pPhysicsComponent->CollisionGroupID = CStrID("Dynamic|Interactable");
+		pPhysicsComponent->CollisionGroupID = "Dynamic|Interactable"_sid;
 		// TODO: physics material?
 	}
 

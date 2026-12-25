@@ -13,11 +13,6 @@
 
 namespace DEM::RPG
 {
-static const CStrID sidConversationInitiator("ConversationInitiator");
-static const CStrID sidConversationOwner("ConversationOwner");
-static const CStrID sidConversationMode("ConversationMode");
-static const CStrID sidForeground("Foreground");
-static const CStrID sidChoiceActionClass("DEM::RPG::CChoiceAction");
 
 struct CConversation
 {
@@ -76,13 +71,13 @@ bool CConversationManager::StartConversation(Flow::PFlowAsset Asset, Game::HEnti
 		Mode = EConversationMode::Background;
 
 		// Conversations with choice actions must be foreground
-		if (Asset->HasAction(sidChoiceActionClass))
+		if (Asset->HasAction("DEM::RPG::CChoiceAction"_sid))
 		{
 			Mode = EConversationMode::Foreground;
 		}
-		else if (auto ModeVar = Asset->GetDefaultVarStorage().Find<CStrID>(sidConversationMode))
+		else if (auto ModeVar = Asset->GetDefaultVarStorage().Find<CStrID>("ConversationMode"_sid))
 		{
-			if (Asset->GetDefaultVarStorage().Get<CStrID>(ModeVar) == sidForeground)
+			if (Asset->GetDefaultVarStorage().Get<CStrID>(ModeVar) == "Foreground"_sid)
 				Mode = EConversationMode::Foreground;
 		}
 	}
@@ -94,8 +89,8 @@ bool CConversationManager::StartConversation(Flow::PFlowAsset Asset, Game::HEnti
 
 	if (!New->Player.Start(std::move(Asset))) return false;
 
-	New->Player.GetVars().Set<int>(sidConversationInitiator, Initiator.Raw);
-	New->Player.GetVars().Set<int>(sidConversationOwner, Target.Raw);
+	New->Player.GetVars().Set<int>("ConversationInitiator"_sid, Initiator.Raw);
+	New->Player.GetVars().Set<int>("ConversationOwner"_sid, Target.Raw);
 
 	//???can write to env table from lua ? could cache entity IDs or components of conversation participants!
 	New->TextResolver._SubResolvers.push_back(_LocalizationResolver);
@@ -325,7 +320,7 @@ Events::CConnection CConversationManager::SayPhrase(Game::HEntity Actor, std::st
 	const auto& Vars = Conv->Player.GetVars();
 
 	// FIXME: instead of passing to each phrase must revisit this logic in a whole! UI needs NPC to player disposition at least.
-	const Game::HEntity Initiator{ static_cast<DEM::Game::HEntity::TRawValue>(Vars.Get<int>(Vars.Find(sidConversationInitiator), static_cast<int>(Game::HEntity{}.Raw))) };
+	const Game::HEntity Initiator{ static_cast<DEM::Game::HEntity::TRawValue>(Vars.Get<int>(Vars.Find("ConversationInitiator"_sid), static_cast<int>(Game::HEntity{}.Raw))) };
 
 	Conn = _View->SayPhrase(Actor, Initiator, Conv->TextResolver.Resolve(Text), (ConvKey == _ForegroundConversation), Time, std::move(OnEnd));
 

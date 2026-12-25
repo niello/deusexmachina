@@ -30,10 +30,10 @@ CDebugDraw::CDebugDraw(Frame::CGraphicsResourceManager& GraphicsMgr)
 	GraphicsMgr.GetResourceManager()->RegisterResource("#Mesh_CylinderCCW12", n_new(Resources::CMeshGeneratorCylinder(12)));
 	GraphicsMgr.GetResourceManager()->RegisterResource("#Mesh_ConeCCW12", n_new(Resources::CMeshGeneratorCone(12)));
 
-	_Shapes[Box] = GraphicsMgr.GetMesh(CStrID("#Mesh_BoxCCW"));
-	_Shapes[Sphere] = GraphicsMgr.GetMesh(CStrID("#Mesh_SphereCCW12"));
-	_Shapes[Cylinder] = GraphicsMgr.GetMesh(CStrID("#Mesh_CylinderCCW12"));
-	_Shapes[Cone] = GraphicsMgr.GetMesh(CStrID("#Mesh_ConeCCW12"));
+	_Shapes[Box] = GraphicsMgr.GetMesh("#Mesh_BoxCCW"_sid);
+	_Shapes[Sphere] = GraphicsMgr.GetMesh("#Mesh_SphereCCW12"_sid);
+	_Shapes[Cylinder] = GraphicsMgr.GetMesh("#Mesh_CylinderCCW12"_sid);
+	_Shapes[Cone] = GraphicsMgr.GetMesh("#Mesh_ConeCCW12"_sid);
 
 	// Position, transformation matrix44, color
 	Render::CVertexComponent ShapeComponents[] = {
@@ -85,10 +85,10 @@ void CDebugDraw::Render(Render::CEffect& Effect, const rtm::matrix4x4f& ViewProj
 
 	if (HasShapes)
 	{
-		if (auto pTech = Effect.GetTechByInputSet(CStrID("DebugShape")))
+		if (auto pTech = Effect.GetTechByInputSet("DebugShape"_sid))
 		{
 			Render::CShaderParamStorage Globals(pTech->GetParamTable(), GPU);
-			Globals.SetMatrix(pTech->GetParamTable().GetConstant(CStrID("ViewProj")), ViewProj);
+			Globals.SetMatrix(pTech->GetParamTable().GetConstant("ViewProj"_sid), ViewProj);
 			Globals.Apply();
 
 			GPU.SetVertexLayout(_ShapeVertexLayout);
@@ -139,10 +139,10 @@ void CDebugDraw::Render(Render::CEffect& Effect, const rtm::matrix4x4f& ViewProj
 
 	if (TriVertices.Count)
 	{
-		if (auto pTech = Effect.GetTechByInputSet(CStrID("DebugTris")))
+		if (auto pTech = Effect.GetTechByInputSet("DebugTris"_sid))
 		{
 			Render::CShaderParamStorage Globals(pTech->GetParamTable(), GPU);
-			Globals.SetMatrix(pTech->GetParamTable().GetConstant(CStrID("ViewProj")), ViewProj);
+			Globals.SetMatrix(pTech->GetParamTable().GetConstant("ViewProj"_sid), ViewProj);
 			Globals.Apply();
 
 			GPU.SetVertexLayout(_PrimitiveBuffer->GetVertexLayout());
@@ -179,11 +179,11 @@ void CDebugDraw::Render(Render::CEffect& Effect, const rtm::matrix4x4f& ViewProj
 
 	if (LineVertices.Count)
 	{
-		if (auto pTech = Effect.GetTechByInputSet(CStrID("DebugLines")))
+		if (auto pTech = Effect.GetTechByInputSet("DebugLines"_sid))
 		{
 			Render::CShaderParamStorage Globals(pTech->GetParamTable(), GPU);
-			Globals.SetMatrix(pTech->GetParamTable().GetConstant(CStrID("ViewProj")), ViewProj);
-			Globals.SetVector(pTech->GetParamTable().GetConstant(CStrID("RTSize")),
+			Globals.SetMatrix(pTech->GetParamTable().GetConstant("ViewProj"_sid), ViewProj);
+			Globals.SetVector(pTech->GetParamTable().GetConstant("RTSize"_sid),
 				vector2(static_cast<float>(pRT->GetDesc().Width), static_cast<float>(pRT->GetDesc().Height)));
 			Globals.Apply();
 
@@ -221,11 +221,11 @@ void CDebugDraw::Render(Render::CEffect& Effect, const rtm::matrix4x4f& ViewProj
 
 	if (Points.Count)
 	{
-		if (auto pTech = Effect.GetTechByInputSet(CStrID("DebugPoints")))
+		if (auto pTech = Effect.GetTechByInputSet("DebugPoints"_sid))
 		{
 			Render::CShaderParamStorage Globals(pTech->GetParamTable(), GPU);
-			Globals.SetMatrix(pTech->GetParamTable().GetConstant(CStrID("ViewProj")), ViewProj);
-			Globals.SetVector(pTech->GetParamTable().GetConstant(CStrID("RTSize")),
+			Globals.SetMatrix(pTech->GetParamTable().GetConstant("ViewProj"_sid), ViewProj);
+			Globals.SetVector(pTech->GetParamTable().GetConstant("RTSize"_sid),
 				vector2(static_cast<float>(pRT->GetDesc().Width), static_cast<float>(pRT->GetDesc().Height)));
 			Globals.Apply();
 

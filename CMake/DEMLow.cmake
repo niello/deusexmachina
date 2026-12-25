@@ -57,6 +57,7 @@ set(DEM_L1_LOW_HEADERS
 	DEM/Low/src/Data/Enum.h
 	DEM/Low/src/Data/FixedArray.h
 	DEM/Low/src/Data/FixedOrderMap.h
+	DEM/Low/src/Data/FixedString.h
 	DEM/Low/src/Data/Flags.h
 	DEM/Low/src/Data/FourCC.h
 	DEM/Low/src/Data/FunctionTraits.h
@@ -83,7 +84,6 @@ set(DEM_L1_LOW_HEADERS
 	DEM/Low/src/Data/SparseArray.hpp
 	DEM/Low/src/Data/SparseArray2.hpp
 	DEM/Low/src/Data/StringID.h
-	DEM/Low/src/Data/StringIDStorage.h
 	DEM/Low/src/Data/StringTokenizer.h
 	DEM/Low/src/Data/StringUtils.h
 	DEM/Low/src/Data/SuperFastHash.h
@@ -405,7 +405,6 @@ set(DEM_L1_LOW_SOURCES
 	DEM/Low/src/Data/ParamsTextResolver.cpp
 	DEM/Low/src/Data/ParamsUtils.cpp
 	DEM/Low/src/Data/StringID.cpp
-	DEM/Low/src/Data/StringIDStorage.cpp
 	DEM/Low/src/Data/StringUtils.cpp
 	DEM/Low/src/Data/TextResolver.cpp
 	DEM/Low/src/Debug/DebugDraw.cpp

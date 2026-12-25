@@ -11,9 +11,6 @@
 
 namespace DEM::AI
 {
-inline const auto sidBBKey = CStrID("BBKey");
-inline const auto sidDefault = CStrID("Default");
-inline const auto sidValue = CStrID("Value");
 
 template<typename T>
 class CParameter
@@ -304,14 +301,14 @@ inline void SerializeParameter(Data::CData& Output, CStrID BBKey, Data::CData&& 
 	if (BBKey)
 	{
 		Data::PParams Out(n_new(Data::CParams(2)));
-		Out->Set(AI::sidBBKey, BBKey);
-		Out->Set(AI::sidDefault, std::move(ValueData));
+		Out->Set("BBKey"_sid, BBKey);
+		Out->Set("Default"_sid, std::move(ValueData));
 		Output = std::move(Out);
 	}
 	else if (ValueData.IsA<CStrID>())
 	{
 		Data::PParams Out(n_new(Data::CParams(1)));
-		Out->Set(AI::sidValue, std::move(ValueData));
+		Out->Set("Value"_sid, std::move(ValueData));
 		Output = std::move(Out);
 	}
 	else
@@ -334,8 +331,8 @@ inline const Data::CData* DeserializeParameter(const Data::CData& Input, CStrID&
 	if (auto* pParams = Input.As<Data::PParams>())
 	{
 		const auto& Params = **pParams;
-		if (Params.TryGet(OutBBKey, AI::sidBBKey)) return Params.FindValue(AI::sidDefault);
-		if (auto* pValue = Params.FindValue(AI::sidValue)) return pValue;
+		if (Params.TryGet(OutBBKey, "BBKey"_sid)) return Params.FindValue("Default"_sid);
+		if (auto* pValue = Params.FindValue("Value"_sid)) return pValue;
 	}
 
 	return &Input;

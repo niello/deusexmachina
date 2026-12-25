@@ -26,28 +26,19 @@ CTerrainRenderer::CTerrainTechInterface* CTerrainRenderer::GetTechInterface(cons
 	auto& ParamTable = pTech->GetParamTable();
 	if (ParamTable.HasParams())
 	{
-		static const CStrID sidInstanceDataVS("InstanceDataVS");
-		static const CStrID sidVSCDLODParams("VSCDLODParams");
-		static const CStrID sidGridConsts("GridConsts");
-		static const CStrID sidFirstInstanceIndex("FirstInstanceIndex");
-		static const CStrID sidInstanceDataPS("InstanceDataPS");
-		static const CStrID sidLightIndices("LightIndices");
-		static const CStrID sidHeightMapVS("HeightMapVS");
-		static const CStrID sidVSLinearSampler("VSLinearSampler");
-
 		TechInterface.PerInstanceParams = CShaderParamStorage(ParamTable, *_pGPU);
 
-		TechInterface.ConstInstanceDataVS = ParamTable.GetConstant(sidInstanceDataVS);
-		TechInterface.ConstVSCDLODParams = ParamTable.GetConstant(sidVSCDLODParams);
-		TechInterface.ConstGridConsts = ParamTable.GetConstant(sidGridConsts);
-		TechInterface.ConstFirstInstanceIndex = ParamTable.GetConstant(sidFirstInstanceIndex);
+		TechInterface.ConstInstanceDataVS = ParamTable.GetConstant("InstanceDataVS"_sid);
+		TechInterface.ConstVSCDLODParams = ParamTable.GetConstant("VSCDLODParams"_sid);
+		TechInterface.ConstGridConsts = ParamTable.GetConstant("GridConsts"_sid);
+		TechInterface.ConstFirstInstanceIndex = ParamTable.GetConstant("FirstInstanceIndex"_sid);
 
-		TechInterface.ConstInstanceDataPS = ParamTable.GetConstant(sidInstanceDataPS);
+		TechInterface.ConstInstanceDataPS = ParamTable.GetConstant("InstanceDataPS"_sid);
 		if (auto Struct = TechInterface.ConstInstanceDataPS[0])
-			TechInterface.MemberLightIndices = Struct[sidLightIndices];
+			TechInterface.MemberLightIndices = Struct["LightIndices"_sid];
 
-		TechInterface.ResourceHeightMap = ParamTable.GetResource(sidHeightMapVS);
-		TechInterface.VSLinearSampler = ParamTable.GetSampler(sidVSLinearSampler);
+		TechInterface.ResourceHeightMap = ParamTable.GetResource("HeightMapVS"_sid);
+		TechInterface.VSLinearSampler = ParamTable.GetSampler("VSLinearSampler"_sid);
 	}
 
 	TechInterface.TechMaxInstanceCount = std::max<U32>(1, TechInterface.ConstInstanceDataVS.GetElementCount());
@@ -175,7 +166,7 @@ void CTerrainRenderer::Render(const CRenderContext& Context, IRenderable& Render
 		CDLODParams.InvSplatSizeZ = Terrain.GetInvSplatSizeZ();
 		if (_pCurrMaterial)
 		{
-			if (const auto& Tex = _pCurrMaterial->GetValues().GetResource(CStrID("TexGeometryNormalMap")))
+			if (const auto& Tex = _pCurrMaterial->GetValues().GetResource("TexGeometryNormalMap"_sid))
 			{
 				// Block compressed textures add extra rows & columns, breaking exact texel -> vertex mapping
 				// TODO: can make better?

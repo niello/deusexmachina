@@ -35,38 +35,24 @@ DEM::Core::PObject CCollisionLoaderHRD::CreateResource(CStrID UID)
 		if (!Parser.ParseBuffer(static_cast<const char*>(Buffer->GetConstPtr()), Buffer->GetSize(), Params)) return nullptr;
 	}
 
-	const CStrID sidType("Type");
-	const CStrID sidOffset("Offset");
-	const CStrID sidSize("Size");
-	const CStrID sidScaling("Scaling");
-	const CStrID sidRadius("Radius");
-	const CStrID sidHeight("Height");
-	const CStrID sidBox("Box");
-	const CStrID sidSphere("Sphere");
-	const CStrID sidCapsuleX("CapsuleX");
-	const CStrID sidCapsuleY("CapsuleY");
-	const CStrID sidCapsuleZ("CapsuleZ");
-	const CStrID sidConvexHull("ConvexHull");
-	const CStrID sidVertices("Vertices");
-
-	const auto Type = Params.Get(sidType, CStrID::Empty);
-	const rtm::vector4f Offset = Math::ToSIMD(Params.Get(sidOffset, vector3::Zero));
-	const rtm::vector4f Scaling = Math::ToSIMD(Params.Get(sidScaling, vector3::One));
-	if (Type == sidBox)
-		return Physics::CCollisionShape::CreateBox(Math::ToSIMD(Params.Get(sidSize, vector3::Zero)), Offset, Scaling);
-	else if (Type == sidSphere)
-		return Physics::CCollisionShape::CreateSphere(Params.Get(sidRadius, 0.f), Offset, Scaling);
-	else if (Type == sidCapsuleX)
-		return Physics::CCollisionShape::CreateCapsuleX(Params.Get(sidRadius, 0.f), Params.Get(sidHeight, 0.f), Offset, Scaling);
-	else if (Type == sidCapsuleY)
-		return Physics::CCollisionShape::CreateCapsuleY(Params.Get(sidRadius, 0.f), Params.Get(sidHeight, 0.f), Offset, Scaling);
-	else if (Type == sidCapsuleZ)
-		return Physics::CCollisionShape::CreateCapsuleZ(Params.Get(sidRadius, 0.f), Params.Get(sidHeight, 0.f), Offset, Scaling);
-	else if (Type == sidConvexHull)
+	const auto Type = Params.Get("Type"_sid, CStrID::Empty);
+	const rtm::vector4f Offset = Math::ToSIMD(Params.Get("Offset"_sid, vector3::Zero));
+	const rtm::vector4f Scaling = Math::ToSIMD(Params.Get("Scaling"_sid, vector3::One));
+	if (Type == "Box"_sid)
+		return Physics::CCollisionShape::CreateBox(Math::ToSIMD(Params.Get("Size"_sid, vector3::Zero)), Offset, Scaling);
+	else if (Type == "Sphere"_sid)
+		return Physics::CCollisionShape::CreateSphere(Params.Get("Radius"_sid, 0.f), Offset, Scaling);
+	else if (Type == "CapsuleX"_sid)
+		return Physics::CCollisionShape::CreateCapsuleX(Params.Get("Radius"_sid, 0.f), Params.Get("Height"_sid, 0.f), Offset, Scaling);
+	else if (Type == "CapsuleY"_sid)
+		return Physics::CCollisionShape::CreateCapsuleY(Params.Get("Radius"_sid, 0.f), Params.Get("Height"_sid, 0.f), Offset, Scaling);
+	else if (Type == "CapsuleZ"_sid)
+		return Physics::CCollisionShape::CreateCapsuleZ(Params.Get("Radius"_sid, 0.f), Params.Get("Height"_sid, 0.f), Offset, Scaling);
+	else if (Type == "ConvexHull"_sid)
 	{
 		// TODO: optimize, e.g. save convex hull in a .msh or simple binary file! May support both binary and HRD arrays!
 		Data::PDataArray VerticesData;
-		if (!Params.TryGet(VerticesData, sidVertices)) return nullptr;
+		if (!Params.TryGet(VerticesData, "Vertices"_sid)) return nullptr;
 
 		const auto VertexCount = VerticesData->size();
 		std::unique_ptr<vector3[]> Vertices(new vector3[VertexCount]);

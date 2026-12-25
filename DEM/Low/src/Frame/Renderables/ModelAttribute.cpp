@@ -110,9 +110,7 @@ void CModelAttribute::UpdateRenderable(CView& View, Render::IRenderable& Rendera
 		pModel->GeometryKey = pModel->Mesh->GetSortingKey() + pModel->pGroup->IndexInMesh;
 	}
 
-	static const CStrID InputSet_Model("Model");
-	static const CStrID InputSet_ModelSkinned("ModelSkinned");
-	const auto PrevInputSet = pModel->pSkinPalette ? InputSet_ModelSkinned : InputSet_Model;
+	const auto PrevInputSet = pModel->pSkinPalette ? "ModelSkinned"_sid : "Model"_sid;
 
 	// Find a skin palette
 	// FIXME: when to update? Don't want to check this each frame! Could check in CreateRenderable(), but then need to detect
@@ -128,7 +126,7 @@ void CModelAttribute::UpdateRenderable(CView& View, Render::IRenderable& Rendera
 	}
 	else pModel->pSkinPalette = nullptr;
 
-	const auto InputSet = pModel->pSkinPalette ? InputSet_ModelSkinned : InputSet_Model;
+	const auto InputSet = pModel->pSkinPalette ? "ModelSkinned"_sid : "Model"_sid;
 
 	// Initialize material
 	if (!_MaterialUID)

@@ -10,9 +10,6 @@
 namespace DEM::RPG
 {
 
-static const CStrID sidSpeaker("Speaker");
-static const CStrID sidText("Text");
-
 void CChoiceAction::CollectChoicesFromLink(CChoiceAction& Root, const Flow::CFlowLink& Link, Game::CGameSession& Session, bool DebugMode, bool IsValid)
 {
 	const auto* pActionData = Root._pPlayer->GetAsset()->FindAction(Link.DestID);
@@ -23,7 +20,7 @@ void CChoiceAction::CollectChoicesFromLink(CChoiceAction& Root, const Flow::CFlo
 	{
 		// Skip answers of invalid speakers
 		auto* pWorld = Session.FindFeature<Game::CGameWorld>();
-		const auto Speaker = Game::ResolveEntityID(pActionData->Params, sidSpeaker, &Root._pPlayer->GetVars());
+		const auto Speaker = Game::ResolveEntityID(pActionData->Params, "Speaker"_sid, &Root._pPlayer->GetVars());
 		const bool IsPhraseValid = IsValid && pWorld && CanSpeak(*pWorld, Speaker) && CPhraseAction::IsMatchingConversation(Speaker, Session, Root._pPlayer->GetVars());
 		if (!IsPhraseValid && !DebugMode) return;
 
@@ -43,7 +40,7 @@ void CChoiceAction::CollectChoicesFromLink(CChoiceAction& Root, const Flow::CFlo
 		// TODO: a list of condition types for which text must be displayed in UI? Or text is for UI only? In debug mode show all conditions.
 		std::string Text = GetConditionText(Link.Condition, Session, &Root._pPlayer->GetVars());
 		if (!Text.empty()) Text.append(": ");
-		Text.append(static_cast<std::string_view>(pActionData->Params->Get<std::string>(sidText, EmptyString)));
+		Text.append(static_cast<std::string_view>(pActionData->Params->Get<std::string>("Text"_sid, EmptyString)));
 		Root._ChoiceTexts.push_back(std::move(Text));
 		Root._ChoiceLinks.push_back(&Link);
 		Root._ChoiceValidFlags.push_back(IsPhraseValid);

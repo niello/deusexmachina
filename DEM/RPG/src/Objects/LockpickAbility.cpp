@@ -210,9 +210,9 @@ void CLockpickAbility::OnStart(Game::CGameSession& Session, Game::CAbilityInstan
 	const int Roll = Math::RandomU32(1, 20) + SkillRollModifier;
 
 	Game::CGameVarStorage Vars;
-	Vars.Set(CStrID("Skill"), CStrID("Lockpicking"));
-	const auto HRoll = Vars.Set(CStrID("Roll"), Roll);
-	TriggerStatusEffects(Session, *pWorld, Instance.Actor, CStrID("OnSkillCheck"), Vars, CBhvParamEqOrMissingPolicy{ CStrID("Skill"), CStrID("Lockpicking") });
+	Vars.Set("Skill"_sid, "Lockpicking"_sid);
+	const auto HRoll = Vars.Set("Roll"_sid, Roll);
+	TriggerStatusEffects(Session, *pWorld, Instance.Actor, "OnSkillCheck"_sid, Vars, CBhvParamEqOrMissingPolicy{ "Skill"_sid, "Lockpicking"_sid });
 
 	// TODO: there also may be forced success or failure (determined by special roll values?).
 	const int Difference = Vars.Get(HRoll, Roll) - pLock->Difficulty;
@@ -222,21 +222,21 @@ void CLockpickAbility::OnStart(Game::CGameSession& Session, Game::CAbilityInstan
 	if (Difference > 0)
 	{
 		// success
-		AnimAction = CStrID("TryOpenDoor"); // FIXME: need correct ID!
+		AnimAction = "TryOpenDoor"_sid; // FIXME: need correct ID!
 
 		::Sys::Log("***DBG Lockpicking succeeded\n");
 	}
 	else if (Difference > JammingFailureThreshold)
 	{
 		// failure
-		AnimAction = CStrID("TryOpenDoor"); // FIXME: need correct ID!
+		AnimAction = "TryOpenDoor"_sid; // FIXME: need correct ID!
 
 		::Sys::Log("***DBG Lockpicking failed\n");
 	}
 	else
 	{
 		// jamming
-		AnimAction = CStrID("TryOpenDoor"); // FIXME: need correct ID!
+		AnimAction = "TryOpenDoor"_sid; // FIXME: need correct ID!
 		pLock->Jamming = JammingFailureThreshold - Difference + 1; //???here or OnEnd or somewhere OnUpdate?
 
 		::Sys::Log("***DBG Lockpicking failed, lock jammed\n");
@@ -244,7 +244,7 @@ void CLockpickAbility::OnStart(Game::CGameSession& Session, Game::CAbilityInstan
 
 	if (auto pAnimComponent = pWorld->FindComponent<Game::CAnimationComponent>(Instance.Actor))
 	{
-		pAnimComponent->Controller.GetParams().Set<CStrID>(CStrID("Action"), AnimAction);
+		pAnimComponent->Controller.GetParams().Set<CStrID>("Action"_sid, AnimAction);
 		SheatheAllItems(*pWorld, Instance.Actor);
 
 		// FIXME: trigger from inside the SheatheAllItems / UnsheatheAllItems
@@ -288,7 +288,7 @@ void CLockpickAbility::OnEnd(Game::CGameSession& Session, Game::CAbilityInstance
 
 	if (auto pAnimComponent = pWorld->FindComponent<Game::CAnimationComponent>(Instance.Actor))
 	{
-		pAnimComponent->Controller.GetParams().Set<CStrID>(CStrID("Action"), CStrID::Empty);
+		pAnimComponent->Controller.GetParams().Set<CStrID>("Action"_sid, CStrID::Empty);
 
 		//!!!FIXME: need to restore previous state, not just unsheathe everything!
 		UnsheatheAllItems(*pWorld, Instance.Actor);

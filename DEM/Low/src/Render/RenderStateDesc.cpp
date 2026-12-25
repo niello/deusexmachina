@@ -59,22 +59,22 @@ void CRenderStateDesc::SetDefaults()
 //---------------------------------------------------------------------
 
 /*
-	RDesc.DepthBias = Desc.Get(CStrID("DepthBias"), 0);
-	RDesc.DepthBiasClamp = Desc.Get(CStrID("DepthBiasClamp"), 0.f);
-	RDesc.SlopeScaledDepthBias = Desc.Get(CStrID("SlopeScaledDepthBias"), 0.f);
-	RDesc.DepthClipEnable = Desc.Get(CStrID("DepthClip"), true);
-	RDesc.ScissorEnable = Desc.Get(CStrID("ScissorTest"), true);
-	RDesc.MultisampleEnable = Desc.Get(CStrID("Multisampling"), true);
-	RDesc.AntialiasedLineEnable = Desc.Get(CStrID("AntialiasedLines"), true);
+	RDesc.DepthBias = Desc.Get("DepthBias"_sid, 0);
+	RDesc.DepthBiasClamp = Desc.Get("DepthBiasClamp"_sid, 0.f);
+	RDesc.SlopeScaledDepthBias = Desc.Get("SlopeScaledDepthBias"_sid, 0.f);
+	RDesc.DepthClipEnable = Desc.Get("DepthClip"_sid, true);
+	RDesc.ScissorEnable = Desc.Get("ScissorTest"_sid, true);
+	RDesc.MultisampleEnable = Desc.Get("Multisampling"_sid, true);
+	RDesc.AntialiasedLineEnable = Desc.Get("AntialiasedLines"_sid, true);
 
 	ID3D11RasterizerState* pRState = nullptr;
 	if (FAILED(pD3DDevice->CreateRasterizerState(&RDesc, &pRState))) goto ProcessFailure;
 
 	D3D11_DEPTH_STENCIL_DESC DSDesc;
-	DSDesc.DepthEnable = Desc.Get(CStrID("DepthEnable"), true);
+	DSDesc.DepthEnable = Desc.Get("DepthEnable"_sid, true);
 	//D3D11_DEPTH_WRITE_MASK DepthWriteMask;
 	//D3D11_COMPARISON_FUNC DepthFunc;
-	DSDesc.StencilEnable = Desc.Get(CStrID("StencilEnable"), true);
+	DSDesc.StencilEnable = Desc.Get("StencilEnable"_sid, true);
 	//UINT8 StencilReadMask;
 	//UINT8 StencilWriteMask;
 	//D3D11_DEPTH_STENCILOP_DESC FrontFace;
@@ -84,8 +84,8 @@ void CRenderStateDesc::SetDefaults()
 	if (FAILED(pD3DDevice->CreateDepthStencilState(&DSDesc, &pDSState))) goto ProcessFailure;
 
 	D3D11_BLEND_DESC BDesc;
-	BDesc.IndependentBlendEnable = Desc.Get(CStrID("IndependentBlendPerTarget"), false);
-	BDesc.AlphaToCoverageEnable = Desc.Get(CStrID("AlphaToCoverage"), false);
+	BDesc.IndependentBlendEnable = Desc.Get("IndependentBlendPerTarget"_sid, false);
+	BDesc.AlphaToCoverageEnable = Desc.Get("AlphaToCoverage"_sid, false);
 	if (BDesc.IndependentBlendEnable)
 	{
 		// CDataArray of sub-descs
@@ -102,7 +102,7 @@ void CRenderStateDesc::SetDefaults()
 	}
 	else
 	{
-		BDesc.RenderTarget[0].BlendEnable = Desc.Get(CStrID("BlendEnable"), false);
+		BDesc.RenderTarget[0].BlendEnable = Desc.Get("BlendEnable"_sid, false);
 		// Init desc, use default values when unspecified
 		//!!!AVOID DUPLICATE CODE!
 		//BOOL BlendEnable;

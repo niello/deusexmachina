@@ -82,8 +82,8 @@ void CLuaConsole::Print(const char* pMsg, U32 ColorARGB)
 bool CLuaConsole::OnLogMsg(Events::CEventDispatcher* pDispatcher, const Events::CEventBase& Event)
 {
 	Data::PParams P = ((const Events::CEvent&)Event).Params;
-	U32 ColorARGB = (P->Get<int>(CStrID("Type")) == Sys::MsgType_Error) ? 0xfff0c0c0 : 0xffb0b0b0;
-	Print(P->Get<const char*>(CStrID("pMsg")), ColorARGB);
+	U32 ColorARGB = (P->Get<int>("Type"_sid) == Sys::MsgType_Error) ? 0xfff0c0c0 : 0xffb0b0b0;
+	Print(P->Get<const char*>("pMsg"_sid), ColorARGB);
 	OK;
 }
 //---------------------------------------------------------------------
@@ -103,7 +103,7 @@ bool CLuaConsole::OnCommand(const CEGUI::EventArgs& e)
 
 	Print(Cmd.c_str(), 0xffffffff);
 
-	if (Cmd == "exit") EventSrv->FireEvent(CStrID("CloseApplication"));
+	if (Cmd == "exit") EventSrv->FireEvent("CloseApplication"_sid);
 	else if (Cmd == "cls") pOutputWnd->resetList();
 	else if (Cmd == "help")
 	{

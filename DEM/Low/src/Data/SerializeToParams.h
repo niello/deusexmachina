@@ -287,8 +287,8 @@ struct ParamsFormat
 
 		Data::PParams Out(n_new(Data::CParams((Added.IsVoid() ? 0 : 1) + (Deleted.IsVoid() ? 0 : 1))));
 
-		if (!Added.IsVoid()) Out->Set(CStrID("Added"), std::move(Added));
-		if (!Deleted.IsVoid()) Out->Set(CStrID("Deleted"), std::move(Deleted));
+		if (!Added.IsVoid()) Out->Set("Added"_sid, std::move(Added));
+		if (!Deleted.IsVoid()) Out->Set("Deleted"_sid, std::move(Deleted));
 
 		Output = std::move(Out);
 		return true;
@@ -491,7 +491,7 @@ struct ParamsFormat
 		}
 
 		Data::PDataArray Deleted;
-		if (pParamsPtr->Get()->TryGet(Deleted, CStrID("Deleted")))
+		if (pParamsPtr->Get()->TryGet(Deleted, "Deleted"_sid))
 		{
 			for (const auto& InItem : *Deleted)
 			{
@@ -502,7 +502,7 @@ struct ParamsFormat
 		}
 
 		Data::PDataArray Added;
-		if (pParamsPtr->Get()->TryGet(Added, CStrID("Added")))
+		if (pParamsPtr->Get()->TryGet(Added, "Added"_sid))
 		{
 			for (const auto& InItem : *Added)
 			{

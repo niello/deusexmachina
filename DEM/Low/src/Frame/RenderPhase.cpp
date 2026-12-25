@@ -11,7 +11,7 @@ bool CRenderPhase::Init(const Data::CParams& Desc, const CRenderPath& Owner)
 {
 	Name = PassName;
 
-	CStrID ShaderID = Desc.Get(CStrID("Shader"), CStrID::Empty);
+	CStrID ShaderID = Desc.Get("Shader"_sid, CStrID::Empty);
 	if (ShaderID.IsValid())
 	{
 		Shader = RenderSrv->ShaderMgr.GetTypedResource(ShaderID);
@@ -22,7 +22,7 @@ bool CRenderPhase::Init(const Data::CParams& Desc, const CRenderPath& Owner)
 	ShaderVars.BeginAdd();
 
 	Data::CParam* pPrm;
-	if (Desc.Get(pPrm, CStrID("ShaderVars")))
+	if (Desc.Get(pPrm, "ShaderVars"_sid))
 	{
 		Data::CParams& Vars = *pPrm->GetValue<Data::PParams>();
 		for (int i = 0; i < Vars.GetCount(); ++i)
@@ -34,7 +34,7 @@ bool CRenderPhase::Init(const Data::CParams& Desc, const CRenderPath& Owner)
 		}
 	}
 
-	if (Desc.Get(pPrm, CStrID("Textures")))
+	if (Desc.Get(pPrm, "Textures"_sid))
 	{
 		Data::CParams& Vars = *pPrm->GetValue<Data::PParams>();
 		for (int i = 0; i < Vars.GetCount(); ++i)
@@ -50,13 +50,13 @@ bool CRenderPhase::Init(const Data::CParams& Desc, const CRenderPath& Owner)
 	//!!!DUPLICATE CODE!-
 
 	Data::PDataArray RTNames;
-	if (Desc.Get<Data::PDataArray>(RTNames, CStrID("RenderTargets")))
+	if (Desc.Get<Data::PDataArray>(RTNames, "RenderTargets"_sid))
 		for (int i = 0; i < RTNames->GetCount() && i < CRenderServer::MaxRenderTargetCount; ++i)
 			RT[i] = RenderTargets[RTNames->At(i).GetValue<CStrID>()];
 
 	ClearFlags = 0;
 
-	if (Desc.Get(pPrm, CStrID("ClearColor")))
+	if (Desc.Get(pPrm, "ClearColor"_sid))
 	{
 		if (pPrm->IsA<int>()) ClearColor = pPrm->GetValue<int>();
 		else if (pPrm->IsA<vector4>())
@@ -68,10 +68,10 @@ bool CRenderPhase::Init(const Data::CParams& Desc, const CRenderPath& Owner)
 		ClearFlags |= Clear_Color;
 	}
 
-	if (Desc.Get(ClearDepth, CStrID("ClearDepth"))) ClearFlags |= Clear_Depth;
+	if (Desc.Get(ClearDepth, "ClearDepth"_sid)) ClearFlags |= Clear_Depth;
 
 	int StencilVal;
-	if (Desc.Get(StencilVal, CStrID("ClearStencil")))
+	if (Desc.Get(StencilVal, "ClearStencil"_sid))
 	{
 		ClearStencil = (U8)StencilVal;
 		ClearFlags |= Clear_Stencil;

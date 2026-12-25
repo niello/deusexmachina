@@ -33,10 +33,9 @@ DEM::Core::PObject CEntityTemplateLoader::CreateResource(CStrID UID)
 
 	// Recurse to base files, merge them into main params
 	std::string BaseName;
-	const CStrID sidBase("_Base_");
-	while (Params.TryGet(BaseName, sidBase))
+	while (Params.TryGet(BaseName, "_Base_"_sid))
 	{
-		Params.Remove(sidBase);
+		Params.Remove("_Base_"_sid);
 
 		{
 			// TODO: can support optional multiple templates in one file through sub-ID

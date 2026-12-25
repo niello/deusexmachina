@@ -135,7 +135,7 @@ bool CD3D9GPUDriver::Reset(D3DPRESENT_PARAMETERS& D3DPresentParams, UPTR TargetS
 	//!!!ReleaseQueries();
 
 	//???call some Release() code instead? kill all except the device itself!
-	EventSrv->FireEvent(CStrID("OnRenderDeviceLost"));
+	EventSrv->FireEvent("OnRenderDeviceLost"_sid);
 
 	HRESULT hr = pD3DDevice->TestCooperativeLevel();
 	while (hr != S_OK && hr != D3DERR_DEVICENOTRESET)
@@ -181,7 +181,7 @@ bool CD3D9GPUDriver::Reset(D3DPRESENT_PARAMETERS& D3DPresentParams, UPTR TargetS
 		{
 			// In a fullscreen mode only the fullscreen swap chain will be valid
 			if (!SC.IsFullscreen()) continue;
-			Sub_OnPaint = SC.TargetWindow->Subscribe<CD3D9GPUDriver>(CStrID("OnPaint"), this, &CD3D9GPUDriver::OnOSWindowPaint);
+			Sub_OnPaint = SC.TargetWindow->Subscribe<CD3D9GPUDriver>("OnPaint"_sid, this, &CD3D9GPUDriver::OnOSWindowPaint);
 		}
 		else
 		{
@@ -213,13 +213,13 @@ bool CD3D9GPUDriver::Reset(D3DPRESENT_PARAMETERS& D3DPresentParams, UPTR TargetS
 
 		n_assert(InitSwapChainRenderTarget(SC));
 
-		SC.Sub_OnToggleFullscreen = SC.TargetWindow->Subscribe<CD3D9GPUDriver>(CStrID("OnToggleFullscreen"), this, &CD3D9GPUDriver::OnOSWindowToggleFullscreen);
-		SC.Sub_OnClosing = SC.TargetWindow->Subscribe<CD3D9GPUDriver>(CStrID("OnClosing"), this, &CD3D9GPUDriver::OnOSWindowClosing);
+		SC.Sub_OnToggleFullscreen = SC.TargetWindow->Subscribe<CD3D9GPUDriver>("OnToggleFullscreen"_sid, this, &CD3D9GPUDriver::OnOSWindowToggleFullscreen);
+		SC.Sub_OnClosing = SC.TargetWindow->Subscribe<CD3D9GPUDriver>("OnClosing"_sid, this, &CD3D9GPUDriver::OnOSWindowClosing);
 
 		if (IsFullscreenNow) break;
 	}
 
-	EventSrv->FireEvent(CStrID("OnRenderDeviceReset"));
+	EventSrv->FireEvent("OnRenderDeviceReset"_sid);
 
 	IsInsideFrame = false;
 
@@ -1206,8 +1206,8 @@ int CD3D9GPUDriver::CreateSwapChain(const CRenderTargetDesc& BackBufferDesc, con
 	ItSC->TargetDisplay = nullptr;
 	ItSC->Desc = SwapChainDesc;
 
-	ItSC->Sub_OnToggleFullscreen = pWindow->Subscribe<CD3D9GPUDriver>(CStrID("OnToggleFullscreen"), this, &CD3D9GPUDriver::OnOSWindowToggleFullscreen);
-	ItSC->Sub_OnClosing = pWindow->Subscribe<CD3D9GPUDriver>(CStrID("OnClosing"), this, &CD3D9GPUDriver::OnOSWindowClosing);
+	ItSC->Sub_OnToggleFullscreen = pWindow->Subscribe<CD3D9GPUDriver>("OnToggleFullscreen"_sid, this, &CD3D9GPUDriver::OnOSWindowToggleFullscreen);
+	ItSC->Sub_OnClosing = pWindow->Subscribe<CD3D9GPUDriver>("OnClosing"_sid, this, &CD3D9GPUDriver::OnOSWindowClosing);
 
 	return std::distance(SwapChains.begin(), ItSC);
 }

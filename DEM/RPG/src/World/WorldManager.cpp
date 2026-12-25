@@ -49,7 +49,7 @@ bool CWorldManager::MakeTransition(const std::vector<CStrID>& EntityIDs, CStrID 
 		if (pEnt)
 		{
 			Entities.Add(pEnt);
-			pEnt->FireEvent(CStrID("OnLevelSaving"));
+			pEnt->FireEvent("OnLevelSaving"_sid);
 			pEnt->Deactivate();
 		}
 	}
@@ -69,7 +69,7 @@ bool CWorldManager::MakeTransition(const std::vector<CStrID>& EntityIDs, CStrID 
 	Game::CEntity* pMarker = nullptr;//GameSrv->GetEntityMgr()->GetEntity(MarkerID);
 	n_assert(pMarker);
 
-	const matrix44& DestTfm = pMarker->GetAttr<matrix44>(CStrID("Transform"));
+	const matrix44& DestTfm = pMarker->GetAttr<matrix44>("Transform"_sid);
 
 	if (Entities.GetCount() > 1)
 	{
@@ -77,7 +77,7 @@ bool CWorldManager::MakeTransition(const std::vector<CStrID>& EntityIDs, CStrID 
 		//!!!need formation to calculate per-entity destinations!
 		Sys::Error("IMPLEMENT ME!!! Need formations, if formation is nullptr may auto-position.");
 	}
-	else Entities[0]->SetAttr<matrix44>(CStrID("Transform"), DestTfm);
+	else Entities[0]->SetAttr<matrix44>("Transform"_sid, DestTfm);
 
 	Game::CGameLevel* pNewLevel = nullptr;//GameSrv->GetLevel(LevelID);
 	n_assert(pNewLevel);

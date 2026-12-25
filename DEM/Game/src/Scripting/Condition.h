@@ -57,7 +57,7 @@ class CFalseCondition : public ICondition
 {
 public:
 
-	inline static const auto Type = CStrID("False");
+	inline static const auto Type = "False"_sid;
 
 	virtual bool Evaluate(const CConditionContext& Ctx) const override { return false; }
 	virtual void GetText(std::string& Out, const CConditionContext& Ctx) const { Out.append("[NEVER]"); }
@@ -67,7 +67,7 @@ class CAndCondition : public ICondition
 {
 public:
 
-	inline static const auto Type = CStrID("And");
+	inline static const auto Type = "And"_sid;
 
 	virtual bool Evaluate(const CConditionContext& Ctx) const override;
 };
@@ -76,7 +76,7 @@ class COrCondition : public ICondition
 {
 public:
 
-	inline static const auto Type = CStrID("Or");
+	inline static const auto Type = "Or"_sid;
 
 	virtual bool Evaluate(const CConditionContext& Ctx) const override;
 };
@@ -85,7 +85,7 @@ class CNotCondition : public ICondition
 {
 public:
 
-	inline static const auto Type = CStrID("Not");
+	inline static const auto Type = "Not"_sid;
 
 	virtual bool Evaluate(const CConditionContext& Ctx) const override;
 };
@@ -94,7 +94,7 @@ class CVarCmpConstCondition : public ICondition
 {
 public:
 
-	inline static const auto Type = CStrID("VarCmpConst");
+	inline static const auto Type = "VarCmpConst"_sid;
 
 	virtual bool Evaluate(const CConditionContext& Ctx) const override;
 	virtual void GetText(std::string& Out, const CConditionContext& Ctx) const;
@@ -104,7 +104,7 @@ class CVarCmpVarCondition : public ICondition
 {
 public:
 
-	inline static const auto Type = CStrID("VarCmpVar");
+	inline static const auto Type = "VarCmpVar"_sid;
 
 	virtual bool Evaluate(const CConditionContext& Ctx) const override;
 };
@@ -113,7 +113,7 @@ class CLuaStringCondition : public ICondition
 {
 public:
 
-	inline static const auto Type = CStrID("LuaString");
+	inline static const auto Type = "LuaString"_sid;
 
 	virtual bool Evaluate(const CConditionContext& Ctx) const override;
 };

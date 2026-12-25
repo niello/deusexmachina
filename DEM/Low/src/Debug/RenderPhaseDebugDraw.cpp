@@ -17,9 +17,9 @@ bool CRenderPhaseDebugDraw::Init(CRenderPath& Owner, CGraphicsResourceManager& G
 {
 	if (!CRenderPhase::Init(Owner, GfxMgr, PhaseName, Desc)) FAIL;
 
-	RenderTargetID = Desc.Get(CStrID("RenderTarget")).GetValue<CStrID>();
+	RenderTargetID = Desc.Get("RenderTarget"_sid).GetValue<CStrID>();
 
-	const auto EffectID = CStrID(Desc.Get<std::string>(CStrID("Effect"), EmptyString));
+	const auto EffectID = CStrID(Desc.Get<std::string>("Effect"_sid, EmptyString));
 	Effect = GfxMgr.GetEffect(CStrID(EffectID));
 
 	OK;

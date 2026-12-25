@@ -26,8 +26,8 @@ public:
 		else
 		{
 			Data::PParams P = n_new(Data::CParams(2));
-			P->Set(CStrID("Data"), Data);
-			P->Set(CStrID("TimeShift"), TimeShift);
+			P->Set("Data"_sid, Data);
+			P->Set("TimeShift"_sid, TimeShift);
 			_Dispatcher.FireEvent(ID, std::move(P));
 		}
 	}

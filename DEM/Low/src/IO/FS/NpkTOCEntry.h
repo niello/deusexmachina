@@ -14,7 +14,7 @@ class CNpkTOCEntry
 {
 public:
 
-	typedef std::map<CStrID, CNpkTOCEntry*, std::less<>> CEntryTable;
+	typedef std::map<CStrID, CNpkTOCEntry*> CEntryTable;
 	typedef CEntryTable::iterator CIterator;
 
 private:
@@ -114,8 +114,8 @@ inline CNpkTOCEntry* CNpkTOCEntry::FindEntry(const char* pName) const
 	std::string Name(pName);
 	std::transform(Name.cbegin(), Name.cend(), Name.begin(), [](auto c) { return std::tolower(c); });
 
-	auto It = pEntries->find(Name.c_str());
-	return (It == pEntries->cend()) ? It->second : nullptr;
+	auto It = pEntries->find(CStrID::Find(Name));
+	return (It != pEntries->cend()) ? It->second : nullptr;
 }
 //---------------------------------------------------------------------
 

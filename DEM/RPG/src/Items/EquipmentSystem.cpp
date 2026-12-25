@@ -282,14 +282,12 @@ void RebuildCharacterAppearance(Game::CGameWorld& World, Game::HEntity EntityID,
 		std::map<Game::HEntity, Scene::CSceneNode*> NewAttachments; // Item stack ID -> Target bone
 
 		// Process scabbards. Other equipment slots can't produce attachments.
-		static const CStrID sidScabbard("Scabbard");
-		static const CStrID sidBigScabbard("BigScabbard");
 		for (auto [SlotID, StackID] : pEquipment->Equipment)
 		{
 			if (!StackID) continue;
 
 			const auto SlotType = pEquipment->Scheme->Slots[SlotID];
-			if (SlotType == sidScabbard || SlotType == sidBigScabbard)
+			if (SlotType == "Scabbard"_sid || SlotType == "BigScabbard"_sid)
 				if (auto pDestNode = GatherAttachment(World, *pEquipment, StackID, SlotID, pRootNode))
 					NewAttachments.emplace(StackID, pDestNode);
 		}
@@ -355,7 +353,7 @@ void RebuildCharacterAppearance(Game::CGameWorld& World, Game::HEntity EntityID,
 					if (pDestNode->IsWorldTransformDirty()) pDestNode->UpdateTransform();
 
 					pItemSceneComponent->RootNode->SetLocalScale(rtm::vector_reciprocal(Math::matrix_extract_scale(pDestNode->GetWorldMatrix()))); // Undo scaling
-					pDestNode->AddChild(CStrID("Equipment"), pItemSceneComponent->RootNode, true);
+					pDestNode->AddChild("Equipment"_sid, pItemSceneComponent->RootNode, true);
 
 					AppearanceComponent.CurrentAttachments.insert(ItNew->first);
 				}
@@ -384,7 +382,7 @@ void RebuildCharacterAppearance(Game::CGameWorld& World, Game::HEntity EntityID,
 					if (pDestNode->IsWorldTransformDirty()) pDestNode->UpdateTransform();
 
 					pItemSceneComponent->RootNode->SetLocalScale(rtm::vector_reciprocal(Math::matrix_extract_scale(pDestNode->GetWorldMatrix()))); // Undo scaling
-					pDestNode->AddChild(CStrID("Equipment"), pItemSceneComponent->RootNode, true);
+					pDestNode->AddChild("Equipment"_sid, pItemSceneComponent->RootNode, true);
 				}
 			}
 		}
@@ -427,9 +425,9 @@ void ProcessEquipmentChanges(Game::CGameWorld& World, Game::CGameSession& Sessio
 				std::string Log = "Item ";
 				Log += StringUtils::ToString(StackID);
 				Log += " moved from ";
-				Log += Rec.PrevSlot.CStr() ? Rec.PrevSlot.CStr() : "outside";
+				Log += Rec.PrevSlot ? Rec.PrevSlot.CStr() : "outside";
 				Log += " to ";
-				Log += Rec.NewSlot.CStr() ? Rec.NewSlot.CStr() : "outside";
+				Log += Rec.NewSlot ? Rec.NewSlot.CStr() : "outside";
 				Log += "\n";
 				::Sys::Log(Log.c_str());
 			}
@@ -494,9 +492,9 @@ void ProcessEquipmentChanges(Game::CGameWorld& World, Game::CGameSession& Sessio
 					if (!pEquippable->OnEquip.empty())
 					{
 						Game::CGameVarStorage Vars;
-						Vars.Set(CStrID("Target"), EntityID);
-						Vars.Set(CStrID("SourceCreature"), EntityID);
-						Vars.Set(CStrID("SourceItemStack"), StackID);
+						Vars.Set("Target"_sid, EntityID);
+						Vars.Set("SourceCreature"_sid, EntityID);
+						Vars.Set("SourceItemStack"_sid, StackID);
 						Game::ExecuteCommandList(pEquippable->OnEquip, Session, &Vars);
 					}
 

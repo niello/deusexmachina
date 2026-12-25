@@ -15,15 +15,14 @@ void InitNewSceneComponent(HEntity EntityID, const CEntity& Entity, CSceneCompon
 	// Instantiate asset, keeping component transform
 	//!!!FIXME: redundant CStrID creation!!!
 	//???need entity ID added to the node name? to attach multiple scene components to one node
-	const CStrID sidAsset("asset");
-	if (!SceneComponent.RootNode->GetChild(sidAsset))
+	if (!SceneComponent.RootNode->GetChild("asset"_sid))
 	{
 		//!!!FIXME: redundant CStrID creation inside if resource exists!!!
 		auto Rsrc = RsrcMgr.RegisterResource<Scene::CSceneNode>(SceneComponent.AssetID.CStr());
 		auto NodeTpl = Rsrc->ValidateObject<Scene::CSceneNode>();
 		if (!NodeTpl) return;
 
-		SceneComponent.RootNode->AddChild(sidAsset, NodeTpl->Clone());
+		SceneComponent.RootNode->AddChild("asset"_sid, NodeTpl->Clone());
 	}
 
 	// Attach our node to the parent if not yet

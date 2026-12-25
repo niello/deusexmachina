@@ -1,5 +1,7 @@
 #pragma once
+#include <Data/FixedString.h>
 #include <Data/Hash.h>
+#include <atomic>
 #include <string>
 
 // Static string identifier. The actual string is stored only once and all CStrIDs reference it
@@ -10,15 +12,23 @@
 namespace Data
 {
 
+struct CStringIDRecord
+{
+	uint64_t              Hash;
+	std::atomic<uint32_t> NextPosition;
+	uint32_t              Length;
+	char                  Text[8]; // Continues after the structure
+};
+
+inline constexpr CStringIDRecord EmptyStringIDRecord{ DEM::Utils::Hash(std::string_view{}) };
+
 class CStringID
 {
 protected:
 
-	friend class CStringIDStorage;
+	const char* pString = EmptyStringIDRecord.Text;
 
-	const char* pString = nullptr;
-
-	explicit CStringID(const char* pStr, int, int) { pString = pStr; }
+	const CStringIDRecord& GetRecord() const { return *reinterpret_cast<const CStringIDRecord*>(pString - offsetof(CStringIDRecord, Text)); }
 
 public:
 
@@ -26,48 +36,54 @@ public:
 
 	static const CStringID Empty;
 
-	CStringID() = default;
-	explicit CStringID(std::string_view Str, bool OnlyExisting = false);
-	CStringID(const CStringID& Other) = default;
-	CStringID(CStringID&& Other) noexcept = default;
-	CStringID& operator =(const CStringID& Other) = default;
-	CStringID& operator =(CStringID&& Other) noexcept = default;
+	constexpr CStringID() = default;
+	explicit CStringID(std::string_view Str);
 
-	uintptr_t	GetID() const { return reinterpret_cast<uintptr_t>(pString); }
-	const char*	CStr() const { return pString; }
-	std::string ToString() const { return pString ? std::string(pString) : std::string(); }
-	auto        ToStringView() const { return pString ? std::string_view(pString) : std::string_view(); }
+	uintptr_t        GetID() const { return reinterpret_cast<uintptr_t>(pString); }
+	uint64_t         GetHash() const { return GetRecord().Hash; }
+	const char*      CStr() const { return pString; }
+	std::string      ToString() const { return std::string(ToStringView()); }
+	std::string_view ToStringView() const { return { pString, GetRecord().Length }; }
 
-	operator	uintptr_t() const { return reinterpret_cast<uintptr_t>(pString); }
-	operator	bool() const { return IsValid(); }
+	constexpr bool   IsValid() const { return pString != EmptyStringIDRecord.Text; }
+	constexpr explicit operator bool() const { return IsValid(); }
 
-	bool		IsValid() const { return pString && *pString; }
-
-	auto		operator <=>(const CStringID& Other) const noexcept = default;
-	bool		operator ==(CStringID Other) const noexcept { return pString == Other.pString; }
-	bool		operator ==(const char* pOther) const { return pString == pOther || (pString && pOther && !std::strcmp(pString, pOther)); }
+	auto             operator <=>(const CStringID& Other) const noexcept = default;
+	constexpr bool   operator ==(const CStringID& Other) const noexcept = default;
+	bool             operator ==(std::string_view Other) const { return ToStringView() == Other; }
 };
 
-inline bool operator <(CStringID a, const char* b)
-{
-	return std::strcmp(a.CStr(), b) < 0;
-}
-
-inline bool operator <(const char* a, CStringID b)
-{
-	return std::strcmp(a, b.CStr()) < 0;
-}
-
-inline bool operator ==(CStringID a, std::string_view b)
-{
-	return a.ToStringView() == b;
-}
+inline constexpr CStringID CStringID::Empty;
 
 inline auto format_as(CStringID ID) { return ID.ToStringView(); }
 
 }
 
-typedef Data::CStringID CStrID;
+using CStrID = Data::CStringID;
+
+namespace DEM::Literals
+{
+
+template<Data::CFixedString Str>
+inline constinit std::atomic<CStrID> LiteralID;
+
+// Inlining would copy the initialization into every use
+template<Data::CFixedString Str>
+DEM_NO_INLINE CStrID InternLiteral()
+{
+	const CStrID ID(Str.View());
+	LiteralID<Str>.store(ID, std::memory_order_release);
+	return ID;
+}
+
+template<Data::CFixedString Str>
+DEM_FORCE_INLINE CStrID operator ""_sid()
+{
+	const CStrID ID = LiteralID<Str>.load(std::memory_order_acquire);
+	return ID ? ID : InternLiteral<Str>();
+}
+
+}
 
 namespace std
 {

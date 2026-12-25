@@ -45,7 +45,7 @@ Data::PParams LoadDescFromPRM(const char* pRootPath, const char* pRelativeFileNa
 	if (!Main) return nullptr;
 
 	std::string BaseName;
-	if (!Main->TryGet(BaseName, CStrID("_Base_"))) return Main;
+	if (!Main->TryGet(BaseName, "_Base_"_sid)) return Main;
 
 	if (BaseName == pRelativeFileName)
 	{

@@ -32,7 +32,7 @@ static bool DFSUnwrapAndPrepareNodes(const Data::CData& CurrNodeData, std::vecto
 		if (auto* pParams = CurrNodeData.As<Data::PParams>())
 		{
 			Data::PDataArray ChildrenDesc;
-			if ((*pParams)->TryGet(ChildrenDesc, CStrID("Children")))
+			if ((*pParams)->TryGet(ChildrenDesc, "Children"_sid))
 				for (const auto& ChildDesc : *ChildrenDesc)
 					if (!DFSUnwrapAndPrepareNodes(ChildDesc, NodeInfo, DepthLevel + 1, Index))
 						return false;
@@ -55,7 +55,7 @@ const DEM::Core::CRTTI& CBehaviourTreeAssetLoader::GetResultType() const
 // TODO: most of DFS gathered info can be calculated offline
 DEM::Core::PObject CBehaviourTreeAssetLoader::CreateFromParams(const Data::CParams& Params)
 {
-	auto* pRootDesc = Params.Find(CStrID("Root"));
+	auto* pRootDesc = Params.Find("Root"_sid);
 	if (!pRootDesc) return nullptr;
 
 	// Parse root, recurse to the hierarchy

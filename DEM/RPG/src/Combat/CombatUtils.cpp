@@ -18,9 +18,9 @@ U32 InflictDamage(Game::CGameSession& Session, Game::HEntity TargetID, CStrID Lo
 
 	// TODO: if (auto* pBhvs = ...)? Not to allocate Vars in vain.
 	Game::CGameVarStorage Vars;
-	const auto DamageHandle = Vars.Set(CStrID("Damage"), static_cast<float>(Damage));
-	Vars.Set(CStrID("DamageType"), DamageType);
-	TriggerStatusEffects(Session, *pWorld, TargetID, CStrID("OnIncomingDamage"), Vars);
+	const auto DamageHandle = Vars.Set("Damage"_sid, static_cast<float>(Damage));
+	Vars.Set("DamageType"_sid, DamageType);
+	TriggerStatusEffects(Session, *pWorld, TargetID, "OnIncomingDamage"_sid, Vars);
 
 	auto FinalDamage = Vars.Get(DamageHandle, 0.f);
 
@@ -108,15 +108,15 @@ bool Command_DealDamage(Game::CGameSession& Session, const Data::CParams* pParam
 	if (!pParams || !pVars) return false;
 
 	// TODO: use ResolveEntityID? to allow direct ID.
-	const auto TargetVarID = pParams->Get<CStrID>(CStrID("Target"), CStrID("Target"));
+	const auto TargetVarID = pParams->Get<CStrID>("Target"_sid, "Target"_sid);
 	const auto TargetEntityID = pVars->Get<Game::HEntity>(pVars->Find(TargetVarID), {});
 	if (!TargetEntityID) return false;
 
-	const auto SourceEntityID = pVars->Get<Game::HEntity>(pVars->Find(CStrID("SourceCreature")), {});
+	const auto SourceEntityID = pVars->Get<Game::HEntity>(pVars->Find("SourceCreature"_sid), {});
 
-	const auto HitZone = pParams->Get<CStrID>(CStrID("HitZone"), CStrID::Empty);
-	const auto Amount = std::lroundf(Game::EvaluateCommandNumericValue(Session, pParams, pVars, CStrID("Amount"), 1.f));
-	const auto DamageType = Game::EvaluateCommandValue(pParams, CStrID("Type"), EDamageType::Raw);
+	const auto HitZone = pParams->Get<CStrID>("HitZone"_sid, CStrID::Empty);
+	const auto Amount = std::lroundf(Game::EvaluateCommandNumericValue(Session, pParams, pVars, "Amount"_sid, 1.f));
+	const auto DamageType = Game::EvaluateCommandValue(pParams, "Type"_sid, EDamageType::Raw);
 
 	InflictDamage(Session, TargetEntityID, HitZone, Amount, DamageType, SourceEntityID);
 
@@ -128,23 +128,23 @@ bool Command_ReduceDamage(Game::CGameSession& Session, const Data::CParams* pPar
 {
 	if (!pParams || !pVars) return false;
 
-	const auto DamageTypeFilter = Game::EvaluateCommandValue(pParams, CStrID("Types"), CEnumMask<EDamageType>::All());
-	const auto DamageType = pVars->Get(pVars->Find(CStrID("DamageType")), EDamageType::Raw);
+	const auto DamageTypeFilter = Game::EvaluateCommandValue(pParams, "Types"_sid, CEnumMask<EDamageType>::All());
+	const auto DamageType = pVars->Get(pVars->Find("DamageType"_sid), EDamageType::Raw);
 	if (!DamageTypeFilter.Test(DamageType)) return false;
 
-	const auto DamageHandle = pVars->Find(CStrID("Damage"));
+	const auto DamageHandle = pVars->Find("Damage"_sid);
 	if (!DamageHandle) return false;
 
 	const auto Damage = pVars->Get(DamageHandle, 0.f);
 	if (Damage <= 0.f) return false;
 
-	const auto Rate = Game::EvaluateCommandNumericValue(Session, pParams, pVars, CStrID("Rate"), 1.f);
-	const auto Limit = Game::EvaluateCommandNumericValue(Session, pParams, pVars, CStrID("Limit"), std::numeric_limits<float>::max());
+	const auto Rate = Game::EvaluateCommandNumericValue(Session, pParams, pVars, "Rate"_sid, 1.f);
+	const auto Limit = Game::EvaluateCommandNumericValue(Session, pParams, pVars, "Limit"_sid, std::numeric_limits<float>::max());
 	auto DamageAbsorbed = std::round(std::min(Rate * Damage, Limit));
 	if (DamageAbsorbed <= 0.f) return false;
 
 	// If absorption requires charges, clamp the value to charges available at the moment
-	if (const auto ChargeVarID = pParams->Get<CStrID>(CStrID("ChargeVar"), CStrID::Empty))
+	if (const auto ChargeVarID = pParams->Get<CStrID>("ChargeVar"_sid, CStrID::Empty))
 	{
 		if (const auto ChargeHandle = pVars->Find(ChargeVarID))
 		{
