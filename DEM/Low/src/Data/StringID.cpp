@@ -26,7 +26,8 @@ static constinit char*                 Blocks[MAX_BLOCK_COUNT]{};
 static constinit std::atomic<uint32_t> BlockCount = 1;
 static constinit CBucket               InitialBuckets[INITIAL_BUCKET_COUNT]{};
 
-// Never freed because static objects may use strings until the very end, so must not be reported as a leak
+// This memory is never freed because static objects may use strings until the very end.
+// We mark it _CRT_BLOCK so it is not reported as a leak in n_dbgmeminit check on exit.
 static char* AllocatePermanently(size_t Size)
 {
 #if defined(_MSC_VER)
@@ -59,7 +60,7 @@ class alignas(64) CStringIDTable
 protected:
 
 	std::atomic<uint32_t> _Bits = INITIAL_BITS;
-	CBucket*              _AddedBuckets[32]{};
+	CBucket*              _AddedBuckets[32]{}; // This limit is never reached even with worst parameters
 	std::mutex            _Mutex;
 	size_t                _Count = 0;
 	uint32_t              _FreePosition = BLOCK_SIZE / UNIT_SIZE; // Block 0 is not used
@@ -94,6 +95,7 @@ protected:
 
 	uint32_t AllocateRecord(size_t Size)
 	{
+		// Long strings get their own block, so at most a quarter of a shared block is left unused
 		if (Size > BLOCK_SIZE / 4) return AddBlock(Size);
 		if ((_FreePosition & 0xffff) * UNIT_SIZE + Size > BLOCK_SIZE) _FreePosition = AddBlock(BLOCK_SIZE);
 		const uint32_t Position = _FreePosition;
@@ -123,6 +125,7 @@ public:
 	{
 		std::lock_guard Lock(_Mutex);
 
+		// Must be before Find, because growing invalidates pLink
 		if (_Count >= (size_t(1) << _Bits.load(std::memory_order_relaxed)) / PART_COUNT) Grow(Hash);
 
 		std::atomic<uint32_t>* pLink;
@@ -144,6 +147,7 @@ static constinit CStringIDTable Tables[PART_COUNT];
 
 static CStringIDTable& GetTable(uint64_t Hash)
 {
+	// Two shifts because with one part it would be a shift by 64, which is UB
 	return Tables[Hash >> 32 >> (32 - PART_BITS)];
 }
 //---------------------------------------------------------------------
@@ -158,14 +162,26 @@ CStringID CStringID::Find(std::string_view Str)
 }
 //---------------------------------------------------------------------
 
-CStringID::CStringID(std::string_view Str)
+CStringID CStringID::Intern(std::string_view Str)
 {
-	if (Str.empty()) return;
+	CStringID Result;
+	if (Str.empty()) return Result;
 	const uint64_t Hash = DEM::Utils::Hash(Str);
 	auto& Table = GetTable(Hash);
 	std::atomic<uint32_t>* pLink;
 	const auto* pRecord = Table.Find(Str, Hash, pLink);
-	pString = (pRecord ? pRecord : Table.FindOrAdd(Str, Hash))->Text;
+	Result.pString = (pRecord ? pRecord : Table.FindOrAdd(Str, Hash))->Text;
+	return Result;
+}
+//---------------------------------------------------------------------
+
+CStringID CStringID::InternNew(std::string_view Str)
+{
+	CStringID Result;
+	if (Str.empty()) return Result;
+	const uint64_t Hash = DEM::Utils::Hash(Str);
+	Result.pString = GetTable(Hash).FindOrAdd(Str, Hash)->Text;
+	return Result;
 }
 //---------------------------------------------------------------------
 

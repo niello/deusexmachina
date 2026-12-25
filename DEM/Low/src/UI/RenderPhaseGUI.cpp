@@ -33,8 +33,8 @@ bool CRenderPhaseGUI::Init(CRenderPath& Owner, CGraphicsResourceManager& GfxMgr,
 	}
 	else DrawMode = UI::DrawMode_All;
 
-	const auto EffectID = CStrID(Desc.Get<std::string>("Effect"_sid, EmptyString));
-	if (Render::PEffect Effect = GfxMgr.GetEffect(CStrID(EffectID)))
+	const auto EffectID = CStrID::Intern(Desc.Get<std::string>("Effect"_sid, EmptyString));
+	if (Render::PEffect Effect = GfxMgr.GetEffect(EffectID))
 	{
 		// TODO: move to effect declaration as a default value
 		Render::CSamplerDesc SampDesc;

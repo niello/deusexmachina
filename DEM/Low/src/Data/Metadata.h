@@ -807,7 +807,7 @@ struct CFieldKey
 };
 
 // Interned name of a member or method handle. NB: other static initializers may see it empty.
-template<typename THandle> inline const CStrID NameID{ THandle::Name };
+template<typename THandle> inline const CStrID NameID = CStrID::InternNew(THandle::Name);
 
 struct CTypeInfo;
 

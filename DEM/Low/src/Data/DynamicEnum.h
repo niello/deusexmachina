@@ -33,7 +33,7 @@ T CDynamicEnumT<T>::GetMask(std::string_view FlagStr)
 	while (Start < FlagStr.size())
 	{
 		const size_t End = FlagStr.find('|', Start);
-		const CStrID Flag = CStrID(FlagStr.substr(Start, End - Start));
+		const CStrID Flag = CStrID::Intern(FlagStr.substr(Start, End - Start));
 
 		auto It = Flags.find(Flag);
 		if (It != Flags.cend())

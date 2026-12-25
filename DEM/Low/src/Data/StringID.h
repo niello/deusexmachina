@@ -33,11 +33,12 @@ protected:
 public:
 
 	static CStringID Find(std::string_view Str);
+	static CStringID Intern(std::string_view Str);
+	static CStringID InternNew(std::string_view Str);
 
 	static const CStringID Empty;
 
 	constexpr CStringID() = default;
-	explicit CStringID(std::string_view Str);
 
 	uintptr_t        GetID() const { return reinterpret_cast<uintptr_t>(pString); }
 	uint64_t         GetHash() const { return GetRecord().Hash; }
@@ -71,7 +72,7 @@ inline constinit std::atomic<CStrID> LiteralID;
 template<Data::CFixedString Str>
 DEM_NO_INLINE CStrID InternLiteral()
 {
-	const CStrID ID(Str.View());
+	const CStrID ID = CStrID::InternNew(Str.View());
 	LiteralID<Str>.store(ID, std::memory_order_release);
 	return ID;
 }

@@ -28,13 +28,13 @@ void RegisterVarStorageTemplateMethods(sol::usertype<T>& UserType)
 
 	UserType.set(std::string("Set") + TypeAPIName, sol::overload(
 		sol::resolve<HVar(CStrID, TPass)>(&T::template Set<TPass>),
-		[](T& Self, std::string_view ID, TPass Value) { return Self.template Set<TPass>(CStrID(ID), Value); }));
+		[](T& Self, std::string_view ID, TPass Value) { return Self.template Set<TPass>(CStrID::Intern(ID), Value); }));
 
 	UserType.set(std::string("Get") + TypeAPIName, sol::overload(
 		sol::resolve<TPass(HVar) const>(&T::template Get<TVar>),
 		sol::resolve<TPass(HVar, TPass) const>(&T::template Get<TVar>),
-		[](const T& Self, std::string_view ID) { return Self.template Get<TVar>(Self.Find(CStrID(ID))); },
-		[](const T& Self, std::string_view ID, TPass Dflt) { return Self.template Get<TVar>(Self.Find(CStrID(ID)), Dflt); }));
+		[](const T& Self, std::string_view ID) { return Self.template Get<TVar>(Self.Find(ID)); },
+		[](const T& Self, std::string_view ID, TPass Dflt) { return Self.template Get<TVar>(Self.Find(ID), Dflt); }));
 }
 //---------------------------------------------------------------------
 
@@ -78,7 +78,7 @@ bool GetLuaValueAs(const sol::stack_object& Value, T& Out)
 	}
 	else if constexpr (std::is_same_v<T, CStrID>)
 	{
-		if (Type == sol::type::string) Out = CStrID(Value.as<std::string_view>());
+		if (Type == sol::type::string) Out = CStrID::Intern(Value.as<std::string_view>());
 		else if (Value.is<CStrID>()) Out = Value.as<CStrID>();
 		else return false;
 		return true;
@@ -135,7 +135,7 @@ sol::usertype<T> RegisterVarStorage(sol::state& State, std::string_view Key)
 	UserType.set_function(sol::meta_function::index, [](const T& Self, std::string_view KeyStr, sol::this_state s)
 	{
 		sol::object Result;
-		if (const auto Handle = Self.Find(CStrID(KeyStr)))
+		if (const auto Handle = Self.Find(KeyStr))
 			Self.Visit(Handle, [&Result, s](auto&& Value) { Result = sol::make_object(s, Value); });
 		return Result;
 	});
@@ -143,7 +143,7 @@ sol::usertype<T> RegisterVarStorage(sol::state& State, std::string_view Key)
 	// TODO: test and improve
 	UserType.set_function(sol::meta_function::new_index, [](T& Self, std::string_view KeyStr, sol::stack_object Value)
 	{
-		const CStrID Key(KeyStr);
+		const CStrID Key = CStrID::Intern(KeyStr);
 		const auto ValueType = Value.get_type();
 		if (ValueType == sol::type::none || ValueType == sol::type::lua_nil)
 		{

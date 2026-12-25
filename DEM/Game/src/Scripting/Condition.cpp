@@ -10,12 +10,12 @@ namespace DEM::Game
 {
 
 // Constants instead of _sid because Compare is instantiated for every pair of value types
-static const CStrID sidOpLess("<");
-static const CStrID sidOpLessEq("<=");
-static const CStrID sidOpGreater(">");
-static const CStrID sidOpGreaterEq(">=");
-static const CStrID sidOpEq("==");
-static const CStrID sidOpNeq("!=");
+static const CStrID sidOpLess = "<"_sid;
+static const CStrID sidOpLessEq = "<="_sid;
+static const CStrID sidOpGreater = ">"_sid;
+static const CStrID sidOpGreaterEq = ">="_sid;
+static const CStrID sidOpEq = "=="_sid;
+static const CStrID sidOpNeq = "!="_sid;
 
 template<typename T, typename U>
 static inline bool Compare(const T& Left, CStrID Op, const U& Right)

@@ -147,7 +147,7 @@ struct ParamsFormat<Resources::CResourceRef<T>>
 		if (auto pStrID = Input.As<CStrID>())
 			Value = Resources::CResourceRef<T>(*pStrID);
 		else if (auto* pString = Input.As<std::string>())
-			Value = Resources::CResourceRef<T>(CStrID(*pString));
+			Value = Resources::CResourceRef<T>(CStrID::Intern(*pString));
 		else if (auto* pParams = Input.As<Data::PParams>())
 			Value = Resources::CResourceRef<T>(Resources::CreateInlineAsset(*pParams));
 		else

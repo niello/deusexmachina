@@ -30,7 +30,7 @@ void InitNewSceneComponent(HEntity EntityID, const CEntity& Entity, CSceneCompon
 	{
 		auto pLevel = World.FindLevel(Entity.LevelID);
 		if (!pLevel) return;
-		const CStrID NodeID = Entity.Name ? Entity.Name : CStrID(std::to_string(EntityID.Raw).c_str());
+		const CStrID NodeID = Entity.Name ? Entity.Name : CStrID::Intern(std::to_string(EntityID.Raw));
 		pLevel->GetSceneRoot().AddChildAtPath(NodeID, SceneComponent.RootPath, SceneComponent.RootNode, true);
 	}
 

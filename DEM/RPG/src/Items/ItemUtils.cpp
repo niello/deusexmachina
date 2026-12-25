@@ -814,7 +814,7 @@ bool IsContainerEmpty(const Game::CGameWorld& World, Game::HEntity ContainerID)
 CStrID GetQuickSlotID(size_t SlotIndex)
 {
 	const std::string ID = "Q" + std::to_string(SlotIndex + 1);
-	return CStrID(ID.c_str());
+	return CStrID::Intern(ID);
 }
 //---------------------------------------------------------------------
 
@@ -1778,7 +1778,7 @@ void CalcEquipmentStats(Game::CGameWorld& World, Game::HEntity EntityID, CContai
 
 CStrID GetHandPseudoSlotID(size_t HandIndex)
 {
-	return CStrID("__Hand" + std::to_string(HandIndex + 1));
+	return CStrID::Intern("__Hand" + std::to_string(HandIndex + 1));
 }
 //---------------------------------------------------------------------
 

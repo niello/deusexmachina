@@ -17,12 +17,12 @@ bool CIBLAmbientLightAttribute::LoadDataBlocks(IO::CBinaryReader& DataReader, UP
 		{
 			case 'IRRM':
 			{
-				_IrradianceMapUID = CStrID(DataReader.Read<std::string>());
+				_IrradianceMapUID = CStrID::Intern(DataReader.Read<std::string>());
 				break;
 			}
 			case 'PMRM':
 			{
-				_RadianceEnvMapUID = CStrID(DataReader.Read<std::string>());
+				_RadianceEnvMapUID = CStrID::Intern(DataReader.Read<std::string>());
 				break;
 			}
 			case 'LRNG':

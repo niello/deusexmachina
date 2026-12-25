@@ -247,7 +247,7 @@ CCameraAttribute* CView::CreateDefaultCamera(CStrID RenderTargetID, Scene::CScen
 	if (auto pTarget = GetRenderTarget(RenderTargetID))
 		Aspect = pTarget->GetDesc().Width / static_cast<float>(pTarget->GetDesc().Height);
 
-	Scene::CSceneNode* pCameraNode = ParentNode.CreateChild(CStrID(CameraNodeName.c_str()), true);
+	Scene::CSceneNode* pCameraNode = ParentNode.CreateChild(CStrID::InternNew(CameraNodeName), true);
 	Frame::PCameraAttribute MainCamera = Frame::CCameraAttribute::CreatePerspective(Aspect);
 	pCameraNode->AddAttribute(*MainCamera);
 	if (SetAsCurrent) SetCamera(MainCamera);

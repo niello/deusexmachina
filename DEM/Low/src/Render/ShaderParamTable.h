@@ -87,7 +87,7 @@ public:
 	CShaderConstantParam Z() const { return GetComponent(2); }
 	CShaderConstantParam W() const { return GetComponent(3); }
 
-	CShaderConstantParam operator [](const std::string_view& Name) const { return GetMember(CStrID(Name.data())); } //!!!FIXME: no need in CStrID for comparison!
+	CShaderConstantParam operator [](std::string_view Name) const { return GetMember(CStrID::Find(Name)); } //!!!FIXME: no need in CStrID for comparison!
 	CShaderConstantParam operator [](CStrID Name) const { return GetMember(Name); }
 	CShaderConstantParam operator [](U32 Index) const;
 	CShaderConstantParam operator ()(U32 Row, U32 Column) const { return GetComponent(Row, Column); }

@@ -78,7 +78,7 @@ template<> inline bool CBinaryReader::Read<CStrID>(CStrID& OutValue)
 {
 	char Buffer[512]; // Some sane size. Can use ReadString(char*&) to allocate dynamically.
 	if (!ReadString(Buffer, sizeof(Buffer))) FAIL;
-	OutValue = CStrID(Buffer);
+	OutValue = CStrID::Intern(Buffer);
 	OK;
 }
 //---------------------------------------------------------------------

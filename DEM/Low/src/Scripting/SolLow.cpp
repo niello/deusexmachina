@@ -70,7 +70,7 @@ void RegisterBasicTypes(sol::state& State)
 	);
 
 	State.new_usertype<CStrID>("CStrID"
-		, sol::constructors<sol::types<>, sol::types<const char*>, sol::types<const CStrID&>>()
+		, sol::factories([]() { return CStrID{}; }, &CStrID::Intern, [](CStrID ID) { return ID; })
 		, sol::meta_function::to_string, &CStrID::CStr
 		, sol::meta_function::length, [](CStrID ID) { return ID.ToStringView().size(); }
 		, sol::meta_function::index, [](CStrID ID, size_t i) { const auto Str = ID.ToStringView(); return i - 1 < Str.size() ? Str[i - 1] : '\0'; }
@@ -88,7 +88,7 @@ void RegisterBasicTypes(sol::state& State)
 		UT.set_function(sol::meta_function::length, [](const Data::CParams& Self) { return Self.GetCount(); });
 		UT.set_function(sol::meta_function::index, [](const Data::CParams& Self, const char* pKey, sol::this_state s)
 		{
-			auto* pParam = Self.Find(CStrID(pKey));
+			auto* pParam = Self.Find(CStrID::Find(pKey));
 			if (!pParam) return sol::object();
 			sol::state_view State(s);
 			return MakeObjectFromData(State, pParam->GetRawValue());
@@ -124,7 +124,7 @@ void RegisterBasicTypes(sol::state& State)
 	State.new_usertype<::Events::CEventDispatcher>("CEventDispatcher"
 		, "Subscribe", [](::Events::CEventDispatcher& Self, const char* pEventID, sol::function Handler)
 		{
-			const CStrID EventID(pEventID);
+			const CStrID EventID = CStrID::Intern(pEventID);
 			return EventID ? Self.Subscribe(std::make_shared<::Events::CLuaEventHandler>(std::move(Handler), &Self, EventID)) : ::Events::PSub{};
 		}
 	);
@@ -209,10 +209,10 @@ void RegisterBasicTypes(sol::state& State)
 	);
 
 	State.new_usertype<Scene::CSceneNode>("CSceneNode"
-		, sol::meta_function::index, [](const Scene::CSceneNode& Self, const char* pKey) { return Self.GetChild(CStrID(pKey)); } //!!!FIXME PERF: add overload with std::string_view!
+		, sol::meta_function::index, [](const Scene::CSceneNode& Self, std::string_view Key) { return Self.GetChild(Key); }
 		, "GetName", &Scene::CSceneNode::GetName
 		, "GetChildCount", &Scene::CSceneNode::GetChildCount
-		, "GetChildRecursively", &Scene::CSceneNode::GetChildRecursively
+		, "GetChildRecursively", sol::resolve<Scene::CSceneNode*(CStrID) const>(&Scene::CSceneNode::GetChildRecursively)
 		, "GetChild", sol::overload(
 			sol::resolve<Scene::CSceneNode*(UPTR) const>(&Scene::CSceneNode::GetChild),
 			sol::resolve<Scene::CSceneNode*(CStrID) const>(&Scene::CSceneNode::GetChild))

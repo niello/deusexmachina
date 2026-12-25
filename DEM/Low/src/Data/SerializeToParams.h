@@ -100,7 +100,8 @@ struct ParamsFormat
 	static inline CStrID KeyToID(const TKey& Key)
 	{
 		static_assert(is_string_compatible_v<TKey>, "CData serialization supports only string keys");
-		return CStrID(Key);
+		if constexpr (std::is_same_v<TKey, CStrID>) return Key;
+		else return CStrID::Intern(Key);
 	}
 	//---------------------------------------------------------------------
 
@@ -547,7 +548,7 @@ struct ParamsFormat<T, typename std::enable_if_t<Data::IsValueType<T>>>
 		{
 			if (const auto* pStr = Input.As<std::string>())
 			{
-				Value = CStrID(*pStr);
+				Value = CStrID::Intern(*pStr);
 				return;
 			}
 		}

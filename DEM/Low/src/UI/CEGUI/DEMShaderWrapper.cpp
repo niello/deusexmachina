@@ -122,7 +122,7 @@ void CDEMShaderWrapper::prepareForRendering(const ShaderParameterBindings* shade
 			continue;
 		}
 
-		auto Const = _pCurrCache->pTech->GetParamTable().GetConstant(CStrID(param.first.c_str()));
+		auto Const = _pCurrCache->pTech->GetParamTable().GetConstant(CStrID::Find(param.first.c_str()));
 		if (!Const) continue;
 
 		switch (param.second->getType())

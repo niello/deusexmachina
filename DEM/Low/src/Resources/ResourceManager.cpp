@@ -25,7 +25,7 @@ PResource CResourceManager::RegisterResource(const char* pUID, const DEM::Core::
 {
 	if (!pUID || !*pUID) return nullptr;
 
-	const CStrID UID = pIO ? CStrID(pIO->ResolveAssigns(pUID).c_str()): CStrID(pUID);
+	const CStrID UID = pIO ? CStrID::Intern(pIO->ResolveAssigns(pUID)) : CStrID::Intern(pUID);
 	auto It = Registry.find(UID);
 	if (It != Registry.cend()) return It->second;
 
@@ -48,7 +48,7 @@ void CResourceManager::RegisterResource(PResource& Resource, const DEM::Core::CR
 		return;
 	}
 
-	const CStrID UID = pIO ? CStrID(pIO->ResolveAssigns(Resource->GetUID().CStr()).c_str()) : Resource->GetUID();
+	const CStrID UID = pIO ? CStrID::Intern(pIO->ResolveAssigns(Resource->GetUID().CStr())) : Resource->GetUID();
 	auto It = Registry.find(UID);
 	if (It != Registry.cend())
 	{
@@ -79,7 +79,7 @@ PResource CResourceManager::RegisterResource(const char* pUID, IResourceCreator*
 {
 	if (!pUID || !*pUID) return nullptr;
 
-	CStrID UID = pIO ? CStrID(pIO->ResolveAssigns(pUID).c_str()): CStrID(pUID);
+	CStrID UID = pIO ? CStrID::Intern(pIO->ResolveAssigns(pUID)) : CStrID::Intern(pUID);
 	auto It = Registry.find(UID);
 	if (It != Registry.cend()) return It->second;
 
@@ -92,7 +92,7 @@ PResource CResourceManager::RegisterResource(const char* pUID, IResourceCreator*
 
 CResource* CResourceManager::FindResource(const char* pUID) const
 {
-	return FindResource(pIO ? CStrID(pIO->ResolveAssigns(pUID)): CStrID(pUID));
+	return FindResource(pIO ? CStrID::Find(pIO->ResolveAssigns(pUID)) : CStrID::Find(pUID));
 }
 //---------------------------------------------------------------------
 
@@ -105,7 +105,7 @@ CResource* CResourceManager::FindResource(CStrID UID) const
 
 void CResourceManager::UnregisterResource(const char* pUID)
 {
-	return UnregisterResource(pIO ? CStrID(pIO->ResolveAssigns(pUID)): CStrID(pUID));
+	return UnregisterResource(pIO ? CStrID::Find(pIO->ResolveAssigns(pUID)) : CStrID::Find(pUID));
 }
 //---------------------------------------------------------------------
 
@@ -123,7 +123,7 @@ bool CResourceManager::RegisterDefaultCreator(const char* pFmtExtension, const D
 
 	std::string ExtStr(StringUtils::Trim(pFmtExtension));
 	std::transform(ExtStr.begin(), ExtStr.end(), ExtStr.begin(), [](unsigned char c) { return std::tolower(c); });
-	CStrID Ext(ExtStr);
+	const CStrID Ext = CStrID::Intern(ExtStr);
 
 	auto It = std::find_if(DefaultCreators.begin(), DefaultCreators.end(), [Ext, pRsrcType](const CDefaultCreatorRecord& Rec)
 	{
@@ -170,7 +170,7 @@ PResourceCreator CResourceManager::GetDefaultCreator(const char* pFmtExtension, 
 {
 	std::string ExtStr(StringUtils::Trim(pFmtExtension));
 	std::transform(ExtStr.begin(), ExtStr.end(), ExtStr.begin(), [](unsigned char c) { return std::tolower(c); });
-	CStrID Ext(ExtStr);
+	const CStrID Ext = CStrID::Intern(ExtStr); // Not Find, because an empty extension matches any creator
 
 	const CDefaultCreatorRecord* pRec = nullptr;
 	for (const auto& Rec : DefaultCreators)

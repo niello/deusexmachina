@@ -73,7 +73,7 @@ bool CBinaryReader::ReadParam(Data::CParam& OutValue)
 {
 	char Name[256];
 	if (!ReadString(Name, sizeof(Name))) FAIL;
-	OutValue.SetName(CStrID(Name));
+	OutValue.SetName(CStrID::Intern(Name));
 	if (!ReadData(OutValue.GetRawValue())) FAIL;
 	OK;
 }

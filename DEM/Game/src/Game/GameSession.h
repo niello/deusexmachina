@@ -77,7 +77,7 @@ public:
 
 	auto FindFeature(const char* pName) const
 	{
-		auto It = _FeaturesByName.find(CStrID(pName));
+		auto It = _FeaturesByName.find(CStrID::Find(pName));
 		return (It == _FeaturesByName.cend()) ? nullptr : It->second;
 	}
 	//---------------------------------------------------------------------

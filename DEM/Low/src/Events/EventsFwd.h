@@ -49,10 +49,10 @@ enum EEventPriority
 	Sub_##EventName = EventSrv->Subscribe<Class>(&DEM::Core::RTTIOf<::Event::EventName>, this, &Class::Handler, Priority)
 
 #define SUBSCRIBE_PEVENT(EventName, Class, Handler) \
-	Sub_##EventName = EventSrv->Subscribe<Class>(CStrID(#EventName), this, &Class::Handler)
+	Sub_##EventName = EventSrv->Subscribe<Class>(DEM::Literals::operator""_sid<#EventName>(), this, &Class::Handler)
 
 #define SUBSCRIBE_PEVENT_PRIORITY(EventName, Class, Handler, Priority) \
-	EventSrv->Subscribe<Class>(CStrID(#EventName), this, &Class::Handler, Priority)
+	EventSrv->Subscribe<Class>(DEM::Literals::operator""_sid<#EventName>(), this, &Class::Handler, Priority)
 
 #define DISP_SUBSCRIBE_NEVENT(Dispatcher, EventName, Class, Handler) \
 	Sub_##EventName = (Dispatcher)->Subscribe<Class>(&DEM::Core::RTTIOf<::Event::EventName>, this, &Class::Handler)
@@ -61,10 +61,10 @@ enum EEventPriority
 	Sub_##EventName = (Dispatcher)->Subscribe<Class>(&DEM::Core::RTTIOf<::Event::EventName>, this, &Class::Handler, Priority)
 
 #define DISP_SUBSCRIBE_PEVENT(Dispatcher, EventName, Class, Handler) \
-	Sub_##EventName = (Dispatcher)->Subscribe<Class>(CStrID(#EventName), this, &Class::Handler)
+	Sub_##EventName = (Dispatcher)->Subscribe<Class>(DEM::Literals::operator""_sid<#EventName>(), this, &Class::Handler)
 
 #define DISP_SUBSCRIBE_PEVENT_PRIORITY(Dispatcher, EventName, Class, Handler, Priority) \
-	Sub_##EventName = (Dispatcher)->Subscribe<Class>(CStrID(#EventName), this, &Class::Handler, Priority)
+	Sub_##EventName = (Dispatcher)->Subscribe<Class>(DEM::Literals::operator""_sid<#EventName>(), this, &Class::Handler, Priority)
 
 #define UNSUBSCRIBE_EVENT(EventName) \
 	Sub_##EventName.Disconnect()

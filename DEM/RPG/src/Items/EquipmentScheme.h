@@ -29,7 +29,7 @@ public:
 				Slots.emplace(Type, Type);
 			else
 				for (size_t i = 1; i <= Count; ++i)
-					Slots.emplace(CStrID((Type.ToString() + std::to_string(i)).c_str()), Type);
+					Slots.emplace(CStrID::Intern(Type.ToString() + std::to_string(i)), Type);
 		}
 	}
 };

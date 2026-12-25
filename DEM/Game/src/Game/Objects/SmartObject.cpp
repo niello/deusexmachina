@@ -75,7 +75,7 @@ bool CSmartObject::InitInSession(CGameSession& Session) const
 
 			if (Iact)
 			{
-				CStrID IactID(Interaction.first.as<const char*>());
+				const CStrID IactID = CStrID::Intern(Interaction.first.as<const char*>());
 				pInteractionMgr->RegisterInteraction(IactID, std::move(Iact), _ID);
 			}
 		}

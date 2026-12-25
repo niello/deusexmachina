@@ -260,7 +260,7 @@ CSceneNode* CSceneNode::CreateNodeChain(const char* pPath)
 		if (StrTok.GetCurrToken() == ParentToken)
 			pCurrNode = pCurrNode->GetParent();
 		else
-			pCurrNode = pCurrNode->CreateChild(CStrID(StrTok.GetCurrToken()));
+			pCurrNode = pCurrNode->CreateChild(CStrID::Intern(StrTok.GetCurrToken()));
 	}
 
 	return pCurrNode;
@@ -355,6 +355,21 @@ CSceneNode* CSceneNode::GetChildRecursively(CStrID ChildName) const
 }
 //---------------------------------------------------------------------
 
+// An unknown name has an empty ID, which must not match unnamed nodes
+CSceneNode* CSceneNode::GetChild(std::string_view ChildName) const
+{
+	const auto ID = CStrID::Find(ChildName);
+	return ID ? GetChild(ID) : nullptr;
+}
+//---------------------------------------------------------------------
+
+CSceneNode* CSceneNode::GetChildRecursively(std::string_view ChildName) const
+{
+	const auto ID = CStrID::Find(ChildName);
+	return ID ? GetChildRecursively(ID) : nullptr;
+}
+//---------------------------------------------------------------------
+
 bool CSceneNode::IsChildOf(const CSceneNode* pParentNode) const
 {
 	const CSceneNode* pCurr = pParent;
@@ -388,7 +403,7 @@ CSceneNode* CSceneNode::FindLastNodeAtPath(const char* pPath, char const* & pUnr
 		if (StrTok.GetCurrToken() == ParentToken)
 			pNextNode = pCurrNode->GetParent();
 		else
-			pNextNode = pCurrNode->GetChild(CStrID(StrTok.GetCurrToken()));
+			pNextNode = pCurrNode->GetChild(StrTok.GetCurrToken());
 
 		if (pNextNode)
 		{

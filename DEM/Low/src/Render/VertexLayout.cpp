@@ -93,7 +93,7 @@ CStrID CVertexLayout::BuildSignature(const CVertexComponent* pComponents, UPTR C
 
 	*pCurr = 0;
 
-	return CStrID(pBuf);
+	return CStrID::Intern(pBuf);
 }
 //---------------------------------------------------------------------
 

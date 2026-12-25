@@ -232,7 +232,7 @@ CStrID CApplication::CreateUserProfile(const char* pUserID, bool Overwrite)
 		return CStrID::Empty;
 	}
 
-	return CStrID(UserID);
+	return CStrID::Intern(UserID);
 }
 //---------------------------------------------------------------------
 
@@ -242,7 +242,7 @@ bool CApplication::DeleteUserProfile(const char* pUserID)
 	if (CurrentUserID == pUserID) FAIL;
 
 	//???or deactivate?
-	if (IsUserActive(CStrID(pUserID))) FAIL;
+	if (IsUserActive(CStrID::Find(pUserID))) FAIL;
 
 	return IO().DeleteDirectory(GetUserProfilePath(WritablePath, pUserID).c_str());
 }
@@ -260,7 +260,7 @@ UPTR CApplication::EnumUserProfiles(std::vector<CStrID>& Out) const
 	if (!Browser.IsCurrDirEmpty()) do
 	{
 		if (Browser.IsCurrEntryDir())
-			Out.push_back(CStrID(Browser.GetCurrEntryName()));
+			Out.push_back(CStrID::Intern(Browser.GetCurrEntryName()));
 	}
 	while (Browser.NextCurrDirEntry());
 
@@ -470,7 +470,7 @@ void CApplication::SaveSettings()
 
 Data::CData* CApplication::FindSetting(const char* pKey, CStrID UserID) const
 {
-	CStrID Key(pKey);
+	const CStrID Key = CStrID::Find(pKey);
 	Data::CData* pData = nullptr;
 
 	if (OverrideSettings && OverrideSettings->TryGet(pData, Key))
@@ -531,7 +531,7 @@ std::string CApplication::GetStringSetting(const char* pKey, const std::string& 
 
 bool CApplication::SetSetting(const char* pKey, const Data::CData& Value, CStrID UserID)
 {
-	CStrID Key(pKey);
+	const CStrID Key = CStrID::Intern(pKey);
 	Data::CParams* pSettings = nullptr;
 
 	auto It = ActiveUsers.end();

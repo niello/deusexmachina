@@ -145,7 +145,7 @@ bool CGameWorld::SaveEntityToParams(Data::CParams& Out, HEntity EntityID, const 
 	// Diff saving is requested, and no difference detected
 	if (pBaseEntity && SEntity.IsVoid()) return false;
 
-	Out.Set(CStrID(("__" + std::to_string(EntityID.Raw)).c_str()),
+	Out.Set(CStrID::Intern("__" + std::to_string(EntityID.Raw)),
 		SEntity.IsVoid() ? Data::PParams(n_new(Data::CParams())) : std::move(SEntity.GetValue<Data::PParams>()));
 
 	return true;
@@ -348,7 +348,7 @@ bool CGameWorld::SaveDiff(Data::CParams& Out)
 	// Save entities deleted from the level as explicit nulls
 	for (const auto& [BaseEntity, BaseEntityID] : _EntitiesBase)
 		if (!GetEntity(BaseEntityID))
-			Out.Set(CStrID(("__" + std::to_string(BaseEntityID.Raw)).c_str()), Data::CData());
+			Out.Set(CStrID::Intern("__" + std::to_string(BaseEntityID.Raw)), Data::CData());
 
 	// Save modified / added entities and their components
 	for (const auto& [Entity, EntityID] : _Entities)

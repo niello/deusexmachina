@@ -146,7 +146,7 @@ static Scene::CSceneNode* GatherAttachment(Game::CGameWorld& World, const CEquip
 
 	const char* pBoneName = It->second.c_str();
 	auto pDestNode = pRootNode->FindNodeByPath(pBoneName);
-	if (!pDestNode) pDestNode = pRootNode->GetChildRecursively(CStrID(pBoneName));
+	if (!pDestNode) pDestNode = pRootNode->GetChildRecursively(pBoneName);
 	n_assert2(pDestNode, "GatherAttachment() > can't find a bone for item attachment");
 	return pDestNode;
 }
@@ -263,7 +263,7 @@ void RebuildCharacterAppearance(Game::CGameWorld& World, Game::HEntity EntityID,
 			//???resolve in ApplyAppearance and store node pointers instead of paths in a look map?
 			const char* pBoneName = LookNode.key().second.c_str();
 			auto pDestNode = pRootNode->FindNodeByPath(pBoneName);
-			if (!pDestNode) pDestNode = pRootNode->GetChildRecursively(CStrID(pBoneName));
+			if (!pDestNode) pDestNode = pRootNode->GetChildRecursively(pBoneName);
 			if (pDestNode)
 				pDestNode->AddChild(pSceneAsset->GetUID(), LookNode.mapped().Node);
 			else

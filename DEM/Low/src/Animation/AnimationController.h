@@ -30,7 +30,7 @@ using CAnimVarStorage = CVarStorage<bool, int, float, CStrID>;
 
 // FIXME: unify EmptyPort, InvalidPort and this!
 constexpr U16 INVALID_BONE_INDEX = std::numeric_limits<U16>().max();
-inline const CStrID Event_AnimEnd("SYSEVENT_AnimEnd");
+inline const CStrID Event_AnimEnd = "SYSEVENT_AnimEnd"_sid;
 
 enum class EParamType
 {

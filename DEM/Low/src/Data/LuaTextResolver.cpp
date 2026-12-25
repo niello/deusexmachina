@@ -7,7 +7,7 @@ namespace /*DEM::*/Data
 
 bool CLuaTextResolver::ResolveToken(std::string_view In, CStringAppender Out)
 {
-	auto Result = _Fragments.Get(CStrID(In.substr(1, In.size() - 2)), "Vars"_sid)(_Vars);
+	auto Result = _Fragments.Get(CStrID::Intern(In.substr(1, In.size() - 2)), "Vars"_sid)(_Vars);
 	if (!Result.valid()) return false;
 
 	const auto Type = Result.get_type();

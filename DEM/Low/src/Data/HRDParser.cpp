@@ -594,7 +594,7 @@ void CHRDParser::AddConst(std::vector<CToken>& Tokens, const std::string& Const,
 			break;
 		}
 		case T_STRING:	Data = std::string(Const); break;
-		case T_STRID:	Data = CStrID(Const); break;
+		case T_STRID:	Data = CStrID::Intern(Const); break;
 		default:		Sys::Error("Unknown data type\n");
 	}
 	
@@ -626,7 +626,7 @@ bool CHRDParser::ParseParam(const std::vector<CToken>& Tokens, CParams& Output)
 	const CToken& CurrToken = Tokens[ParserCursor];
 	if (CurrToken.Table == TBL_ID)
 	{
-		Key = CStrID(TableID[CurrToken.Index]);
+		Key = CStrID::Intern(TableID[CurrToken.Index]);
 	}
 	else if (CurrToken.Table == TBL_CONST && TableConst[CurrToken.Index].IsA<CStrID>())
 	{

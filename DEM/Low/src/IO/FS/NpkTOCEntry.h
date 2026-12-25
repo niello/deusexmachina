@@ -55,7 +55,7 @@ public:
 };
 
 inline CNpkTOCEntry::CNpkTOCEntry(CNpkTOCEntry* pParentEntry, const char* pName):
-	Name(pName),
+	Name(CStrID::InternNew(pName)),
 	pParent(pParentEntry),
 	Type(FSE_DIR),
 	pEntries(nullptr)
@@ -64,7 +64,7 @@ inline CNpkTOCEntry::CNpkTOCEntry(CNpkTOCEntry* pParentEntry, const char* pName)
 //---------------------------------------------------------------------
 
 inline CNpkTOCEntry::CNpkTOCEntry(CNpkTOCEntry* pParentEntry, const char* pName, UPTR FileOffset, UPTR FileLength):
-	Name(pName),
+	Name(CStrID::InternNew(pName)),
 	pParent(pParentEntry),
 	Type(FSE_FILE),
 	Offset(FileOffset),
