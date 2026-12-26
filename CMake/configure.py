@@ -42,6 +42,13 @@ ENGINE_OPTIONS = {
 		       "AVX needs Intel Sandy Bridge or AMD Bulldozer (2011) or newer.\n"
 		       "AVX2 needs Intel Haswell (2013) or AMD Excavator (2015) or newer, like nearly all current gaming PCs.",
 	},
+	"DEM_CPU_PCLMULQDQ": {
+		"label": "Use PCLMULQDQ",
+		"values": ON_OFF,
+		"default": "OFF",
+		"tip": "Changes HRD loading only on CPUs without AVX2. It becomes slightly faster on most of them, but slower\n"
+		       "on those without this instruction, mostly from before 2011. The game still runs on any of them.",
+	},
 	"DEM_RENDER_DEBUG": {
 		"label": "Render API debugging",
 		"values": ON_OFF,

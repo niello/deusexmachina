@@ -324,6 +324,7 @@ set(DEM_L1_LOW_HEADERS
 	DEM/Low/src/Scripting/ScriptFragmentCache.h
 	DEM/Low/src/Scripting/SolLow.h
 	DEM/Low/src/Scripting/SolVarStorage.h
+	DEM/Low/src/System/CPU.h
 	DEM/Low/src/System/Memory.h
 	DEM/Low/src/System/OSFileSystem.h
 	DEM/Low/src/System/OSWindow.h
@@ -571,6 +572,7 @@ set(DEM_L1_LOW_SOURCES
 	DEM/Low/src/Scripting/ScriptAssetLoader.cpp
 	DEM/Low/src/Scripting/ScriptFragmentCache.cpp
 	DEM/Low/src/Scripting/SolLow.cpp
+	DEM/Low/src/System/CPU.cpp
 	DEM/Low/src/System/Memory.cpp
 	DEM/Low/src/System/System.cpp
 	DEM/Low/src/System/Win32/KeyboardWin32.cpp

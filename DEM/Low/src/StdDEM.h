@@ -84,10 +84,6 @@ constexpr size_t sizeof_array(const T(&)[N]) { return N; }
 #define DEM_CPU_REORDER_STORE_STORE (1)
 #endif
 
-#if defined(__BMI2__) || defined(__AVX2__)
-#define DEM_BMI2 (1)
-#endif
-
 #if defined(__AVX2__)
 #define DEM_F16C (1)
 #endif

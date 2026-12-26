@@ -1,13 +1,11 @@
 #pragma once
 #include <System/System.h>
+#include <System/CPU.h>
 #include <math.h>
 #include <type_traits>
 
 #include <bit>
 #include <numbers>
-#if DEM_BMI2 || DEM_F16C
-#include <immintrin.h>
-#endif
 
 // Declarations and utility functions
 
@@ -328,55 +326,52 @@ DEM_FORCE_INLINE constexpr T* NextAligned(T* Pointer, size_t Alignment)
 
 DEM_FORCE_INLINE U32 PartBits1By1(U16 Value) noexcept
 {
+#if DEM_CPU_ARCH_X86_COMPATIBLE
+	if (Sys::HasFastPDEPAndPEXT) return Sys::PDEP32(Value, 0x55555555);
+#endif
 	U32 x = static_cast<U32>(Value);
-#if DEM_BMI2
-	return _pdep_u32(x, 0x55555555);
-#else
 	x = (x ^ (x << 8)) & 0x00ff00ff;
 	x = (x ^ (x << 4)) & 0x0f0f0f0f;
 	x = (x ^ (x << 2)) & 0x33333333;
 	x = (x ^ (x << 1)) & 0x55555555;
 	return x;
-#endif
 }
 //---------------------------------------------------------------------
 
 DEM_FORCE_INLINE U16 CompactBits1By1(U32 x) noexcept
 {
-#if DEM_BMI2
-	return _pext_u32(x, 0x55555555);
-#else
+#if DEM_CPU_ARCH_X86_COMPATIBLE
+	if (Sys::HasFastPDEPAndPEXT) return static_cast<U16>(Sys::PEXT32(x, 0x55555555));
+#endif
 	x &= 0x55555555;
 	x = (x ^ (x >> 1)) & 0x33333333;
 	x = (x ^ (x >> 2)) & 0x0f0f0f0f;
 	x = (x ^ (x >> 4)) & 0x00ff00ff;
 	x = (x ^ (x >> 8)) & 0x0000ffff;
 	return static_cast<U16>(x);
-#endif
 }
 //---------------------------------------------------------------------
 
 DEM_FORCE_INLINE U64 PartBits1By1(U32 Value) noexcept
 {
+#if DEM_CPU_ARCH_X86_64
+	if (Sys::HasFastPDEPAndPEXT) return Sys::PDEP64(Value, 0x5555555555555555);
+#endif
 	U64 x = static_cast<U64>(Value);
-#if DEM_BMI2 && DEM_CPU_64
-	return _pdep_u64(x, 0x5555555555555555);
-#else
 	x = (x ^ (x << 16)) & 0x0000ffff0000ffff;
 	x = (x ^ (x << 8)) & 0x00ff00ff00ff00ff;
 	x = (x ^ (x << 4)) & 0x0f0f0f0f0f0f0f0f;
 	x = (x ^ (x << 2)) & 0x3333333333333333;
 	x = (x ^ (x << 1)) & 0x5555555555555555;
 	return x;
-#endif
 }
 //---------------------------------------------------------------------
 
 DEM_FORCE_INLINE U32 CompactBits1By1(U64 x) noexcept
 {
-#if DEM_BMI2 && DEM_CPU_64
-	return _pext_u64(x, 0x5555555555555555);
-#else
+#if DEM_CPU_ARCH_X86_64
+	if (Sys::HasFastPDEPAndPEXT) return static_cast<U32>(Sys::PEXT64(x, 0x5555555555555555));
+#endif
 	x &= 0x5555555555555555;
 	x = (x ^ (x >> 1)) & 0x3333333333333333;
 	x = (x ^ (x >> 2)) & 0x0f0f0f0f0f0f0f0f;
@@ -384,65 +379,61 @@ DEM_FORCE_INLINE U32 CompactBits1By1(U64 x) noexcept
 	x = (x ^ (x >> 8)) & 0x0000ffff0000ffff;
 	x = (x ^ (x >> 16)) & 0x00000000ffffffff;
 	return static_cast<U32>(x);
-#endif
 }
 //---------------------------------------------------------------------
 
 // NB: max 10 bits allowed for a Value
 DEM_FORCE_INLINE U32 PartBits1By2(U16 Value) noexcept
 {
+#if DEM_CPU_ARCH_X86_COMPATIBLE
+	if (Sys::HasFastPDEPAndPEXT) return Sys::PDEP32(Value, 0x09249249);
+#endif
 	U32 x = static_cast<U32>(Value);
 	//x &= 0x000003ff; - explicitly clamp to 10 bits
-#if DEM_BMI2
-	return _pdep_u32(x, 0x09249249);
-#else
 	x = (x ^ (x << 16)) & 0x30000ff;
 	x = (x ^ (x << 8)) & 0x0300f00f;
 	x = (x ^ (x << 4)) & 0x030c30c3;
 	x = (x ^ (x << 2)) & 0x09249249;
 	return x;
-#endif
 }
 //---------------------------------------------------------------------
 
 DEM_FORCE_INLINE U16 CompactBits1By2(U32 x) noexcept
 {
-#if DEM_BMI2
-	return _pext_u32(x, 0x09249249);
-#else
+#if DEM_CPU_ARCH_X86_COMPATIBLE
+	if (Sys::HasFastPDEPAndPEXT) return static_cast<U16>(Sys::PEXT32(x, 0x09249249));
+#endif
 	x &= 0x09249249;
 	x = (x ^ (x >> 2)) & 0x030c30c3;
 	x = (x ^ (x >> 4)) & 0x0300f00f;
 	x = (x ^ (x >> 8)) & 0x30000ff;
 	x = (x ^ (x >> 16)) & 0x000003ff;
 	return static_cast<U16>(x);
-#endif
 }
 //---------------------------------------------------------------------
 
 // NB: max 21 bit allowed for a Value
 DEM_FORCE_INLINE U64 PartBits1By2(U32 Value) noexcept
 {
+#if DEM_CPU_ARCH_X86_64
+	if (Sys::HasFastPDEPAndPEXT) return Sys::PDEP64(Value, 0x9249249249249249);
+#endif
 	U64 x = static_cast<U64>(Value);
 	//x &= 0x1fffff; - explicitly clamp to 21 bits
-#if DEM_BMI2 && DEM_CPU_64
-	return _pdep_u64(x, 0x9249249249249249);
-#else
 	x = (x ^ (x << 32)) & 0x1f00000000ffff;
 	x = (x ^ (x << 16)) & 0x1f0000ff0000ff;
 	x = (x ^ (x << 8)) & 0x100f00f00f00f00f;
 	x = (x ^ (x << 4)) & 0x10c30c30c30c30c3;
 	x = (x ^ (x << 2)) & 0x1249249249249249;
 	return x;
-#endif
 }
 //---------------------------------------------------------------------
 
 DEM_FORCE_INLINE U32 CompactBits1By2(U64 x) noexcept
 {
-#if DEM_BMI2 && DEM_CPU_64
-	return _pext_u64(x, 0x9249249249249249);
-#else
+#if DEM_CPU_ARCH_X86_64
+	if (Sys::HasFastPDEPAndPEXT) return static_cast<U32>(Sys::PEXT64(x, 0x9249249249249249));
+#endif
 	x &= 0x1249249249249249;
 	x = (x ^ (x >> 2)) & 0x10c30c30c30c30c3;
 	x = (x ^ (x >> 4)) & 0x100f00f00f00f00f;
@@ -450,15 +441,15 @@ DEM_FORCE_INLINE U32 CompactBits1By2(U64 x) noexcept
 	x = (x ^ (x >> 16)) & 0x1f00000000ffff;
 	x = (x ^ (x >> 32)) & 0x1fffff;
 	return static_cast<U32>(x);
-#endif
 }
 //---------------------------------------------------------------------
 
 DEM_FORCE_INLINE U32 MortonCode2(U16 x, U16 y) noexcept
 {
-#if DEM_BMI2
-	return _pdep_u32(x, 0x55555555) | _pdep_u32(y, 0xaaaaaaaa);
-#elif DEM_CPU_64
+#if DEM_CPU_ARCH_X86_COMPATIBLE
+	if (Sys::HasFastPDEPAndPEXT) return Sys::PDEP32(x, 0x55555555) | Sys::PDEP32(y, 0xaaaaaaaa);
+#endif
+#if DEM_CPU_64
 	const U32 Mixed = (static_cast<U32>(y) << 16) | x;
 	const U64 MixedParted = Math::PartBits1By1(Mixed);
 	return static_cast<U32>((MixedParted >> 31) | (MixedParted & 0x0ffffffff));
@@ -470,89 +461,98 @@ DEM_FORCE_INLINE U32 MortonCode2(U16 x, U16 y) noexcept
 
 DEM_FORCE_INLINE void MortonDecode2(U32 Code, U16& x, U16& y) noexcept
 {
-#if DEM_BMI2
-	x = static_cast<U16>(_pext_u32(Code, 0x55555555));
-	y = static_cast<U16>(_pext_u32(Code, 0xaaaaaaaa));
-//#elif DEM_CPU_64 //!!!TODO!
+#if DEM_CPU_ARCH_X86_COMPATIBLE
+	if (Sys::HasFastPDEPAndPEXT)
+	{
+		x = static_cast<U16>(Sys::PEXT32(Code, 0x55555555));
+		y = static_cast<U16>(Sys::PEXT32(Code, 0xaaaaaaaa));
+		return;
+	}
+#endif
+//#if DEM_CPU_64 //!!!TODO!
 //	const U32 Mixed = (static_cast<U32>(y) << 16) | x;
 //	const U64 MixedParted = Math::PartBits1By1(Mixed);
 //	return static_cast<U32>((MixedParted >> 31) | (MixedParted & 0x0ffffffff));
-#else
 	x = Math::CompactBits1By1(Code);
 	y = Math::CompactBits1By1(Code >> 1);
-#endif
 }
 //---------------------------------------------------------------------
 
 DEM_FORCE_INLINE U64 MortonCode2(U32 x, U32 y) noexcept
 {
-#if DEM_BMI2 && DEM_CPU_64
-	return _pdep_u64(x, 0x5555555555555555) | _pdep_u64(y, 0xaaaaaaaaaaaaaaaa);
-#else
-	return Math::PartBits1By1(x) | (Math::PartBits1By1(y) << 1);
+#if DEM_CPU_ARCH_X86_64
+	if (Sys::HasFastPDEPAndPEXT) return Sys::PDEP64(x, 0x5555555555555555) | Sys::PDEP64(y, 0xaaaaaaaaaaaaaaaa);
 #endif
+	return Math::PartBits1By1(x) | (Math::PartBits1By1(y) << 1);
 }
 //---------------------------------------------------------------------
 
 DEM_FORCE_INLINE void MortonDecode2(U64 Code, U32& x, U32& y) noexcept
 {
-#if DEM_BMI2 && DEM_CPU_64
-	x = static_cast<U32>(_pext_u64(Code, 0x5555555555555555));
-	y = static_cast<U32>(_pext_u64(Code, 0xaaaaaaaaaaaaaaaa));
-#else
+#if DEM_CPU_ARCH_X86_64
+	if (Sys::HasFastPDEPAndPEXT)
+	{
+		x = static_cast<U32>(Sys::PEXT64(Code, 0x5555555555555555));
+		y = static_cast<U32>(Sys::PEXT64(Code, 0xaaaaaaaaaaaaaaaa));
+		return;
+	}
+#endif
 	x = Math::CompactBits1By1(Code);
 	y = Math::CompactBits1By1(Code >> 1);
-#endif
 }
 //---------------------------------------------------------------------
 
 // NB: max 10 bits allowed per component
 DEM_FORCE_INLINE U32 MortonCode3_10bit(U16 x, U16 y, U16 z) noexcept
 {
-#if DEM_BMI2
-	return _pdep_u32(x, 0x09249249) | _pdep_u32(y, 0x12492492) | _pdep_u32(z, 0x24924924);
-#else
-	return Math::PartBits1By2(x) | (Math::PartBits1By2(y) << 1) | (Math::PartBits1By2(z) << 2);
+#if DEM_CPU_ARCH_X86_COMPATIBLE
+	if (Sys::HasFastPDEPAndPEXT) return Sys::PDEP32(x, 0x09249249) | Sys::PDEP32(y, 0x12492492) | Sys::PDEP32(z, 0x24924924);
 #endif
+	return Math::PartBits1By2(x) | (Math::PartBits1By2(y) << 1) | (Math::PartBits1By2(z) << 2);
 }
 //---------------------------------------------------------------------
 
 DEM_FORCE_INLINE void MortonDecode3(U32 Code, U16& x, U16& y, U16& z) noexcept
 {
-#if DEM_BMI2
-	x = static_cast<U16>(_pext_u32(Code, 0x09249249));
-	y = static_cast<U16>(_pext_u32(Code, 0x12492492));
-	z = static_cast<U16>(_pext_u32(Code, 0x24924924));
-#else
+#if DEM_CPU_ARCH_X86_COMPATIBLE
+	if (Sys::HasFastPDEPAndPEXT)
+	{
+		x = static_cast<U16>(Sys::PEXT32(Code, 0x09249249));
+		y = static_cast<U16>(Sys::PEXT32(Code, 0x12492492));
+		z = static_cast<U16>(Sys::PEXT32(Code, 0x24924924));
+		return;
+	}
+#endif
 	x = Math::CompactBits1By2(Code);
 	y = Math::CompactBits1By2(Code >> 1);
 	z = Math::CompactBits1By2(Code >> 2);
-#endif
 }
 //---------------------------------------------------------------------
 
 // NB: max 21 bits allowed per component
 DEM_FORCE_INLINE U64 MortonCode3_21bit(U32 x, U32 y, U32 z) noexcept
 {
-#if DEM_BMI2 && DEM_CPU_64
-	return _pdep_u64(x, 0x9249249249249249) | _pdep_u64(y, 0x2492492492492492) | _pdep_u64(z, 0x4924924924924924);
-#else
-	return Math::PartBits1By2(x) | (Math::PartBits1By2(y) << 1) | (Math::PartBits1By2(z) << 2);
+#if DEM_CPU_ARCH_X86_64
+	if (Sys::HasFastPDEPAndPEXT) return Sys::PDEP64(x, 0x9249249249249249) | Sys::PDEP64(y, 0x2492492492492492) | Sys::PDEP64(z, 0x4924924924924924);
 #endif
+	return Math::PartBits1By2(x) | (Math::PartBits1By2(y) << 1) | (Math::PartBits1By2(z) << 2);
 }
 //---------------------------------------------------------------------
 
 DEM_FORCE_INLINE void MortonDecode3(U64 Code, U32& x, U32& y, U32& z) noexcept
 {
-#if DEM_BMI2 && DEM_CPU_64
-	x = static_cast<U32>(_pext_u64(Code, 0x9249249249249249));
-	y = static_cast<U32>(_pext_u64(Code, 0x2492492492492492));
-	z = static_cast<U32>(_pext_u64(Code, 0x4924924924924924));
-#else
+#if DEM_CPU_ARCH_X86_64
+	if (Sys::HasFastPDEPAndPEXT)
+	{
+		x = static_cast<U32>(Sys::PEXT64(Code, 0x9249249249249249));
+		y = static_cast<U32>(Sys::PEXT64(Code, 0x2492492492492492));
+		z = static_cast<U32>(Sys::PEXT64(Code, 0x4924924924924924));
+		return;
+	}
+#endif
 	x = Math::CompactBits1By2(Code);
 	y = Math::CompactBits1By2(Code >> 1);
 	z = Math::CompactBits1By2(Code >> 2);
-#endif
 }
 //---------------------------------------------------------------------
 

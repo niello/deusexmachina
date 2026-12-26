@@ -1,13 +1,10 @@
 #include "HRDIndex.h"
 #include <Data/HRD/HRDTypes.h>
 #include <System/System.h>
+#include <System/CPU.h>
 #include <algorithm>
 #include <bit>
 #include <cstring>
-#include <immintrin.h>
-#if defined(_MSC_VER)
-#include <intrin.h>
-#endif
 
 // Set in CMake
 #ifndef DEM_CPU_PCLMULQDQ
@@ -789,27 +786,11 @@ static constexpr FBuildEntries BuildBaseline = &BuildEntries<CSimd128<true>>;
 static constexpr FBuildEntries BuildBaseline = &BuildEntries<CSimd128<false>>;
 #endif
 
-static bool HasBit(int Reg, int Bit) { return (Reg >> Bit) & 1; }
-//---------------------------------------------------------------------
-
 static FBuildEntries SelectBest()
 {
-	int Info[4]; // EAX, EBX, ECX, EDX
-	__cpuid(Info, 0);
-	const int LastLeaf = Info[0];
-
-	__cpuid(Info, 1);
-	const bool HasSSSE3 = HasBit(Info[2], 9);
-	const bool HasPCLMULQDQ = HasBit(Info[2], 1);
-	const bool HasPOPCNT = HasBit(Info[2], 23);
-	const bool OSSavesAVX = HasBit(Info[2], 27) && (_xgetbv(0) & 6) == 6;
-	if (HasPCLMULQDQ && HasPOPCNT && OSSavesAVX && LastLeaf >= 7)
-	{
-		__cpuidex(Info, 7, 0);
-		if (HasBit(Info[1], 5) && HasBit(Info[1], 3)) return &BuildEntries<CSimdAVX2>; // AVX2 and BMI1
-	}
-
-	return (HasSSSE3 && (HasPCLMULQDQ || !DEM_CPU_PCLMULQDQ)) ? &BuildEntries<CSimd128<true>> : BuildBaseline;
+	const ::Sys::CCPUFeatures& CPU = ::Sys::GetCPUFeatures();
+	if (CPU.AVX2 && CPU.BMI1 && CPU.PCLMULQDQ && CPU.POPCNT) return &BuildEntries<CSimdAVX2>;
+	return (CPU.SSSE3 && (CPU.PCLMULQDQ || !DEM_CPU_PCLMULQDQ)) ? &BuildEntries<CSimd128<true>> : BuildBaseline;
 }
 //---------------------------------------------------------------------
 
