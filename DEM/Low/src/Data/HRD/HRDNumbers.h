@@ -36,6 +36,9 @@ EType Scan(const char* p, const char* pEnd, CDecimal& Out);
 // For words that are not simple numbers
 EType ClassifySlow(const char* p, const char* pEnd);
 
+// ClassifyVector for the end of the text, where 16 characters can't be loaded from p
+EType ClassifyVectorEnd(const char* p, const char* pBegin, const char* pEnd, const char*& pStop);
+
 // The same, for words of up to 16 characters without the sign and for longer ones
 bool ParseShort(const char* p, const char* pEnd, const char* pBegin, float& Out);
 bool ParseShort(const char* p, const char* pEnd, const char* pBegin, double& Out);
@@ -245,23 +248,42 @@ inline bool Parse(const char* p, const char* pEnd, const char* pBegin, CNumber& 
 }
 //---------------------------------------------------------------------
 
+// One block of ClassifyVector. Skip is how many of its first characters are before the vector, p is the first one after them.
+// Returns false if nothing that tells the type is met.
+DEM_FORCE_INLINE bool ClassifyVectorBlock(__m128i Chars, uint32_t Skip, const char* p, EType& Type, const char*& pStop)
+{
+	const __m128i Exponents = _mm_cmpeq_epi8(_mm_or_si128(Chars, _mm_set1_epi8(0x20)), _mm_set1_epi8('e'));
+	const __m128i Reals = _mm_or_si128(Exponents, _mm_or_si128(_mm_cmpeq_epi8(Chars, _mm_set1_epi8('.')), _mm_cmpeq_epi8(Chars, _mm_set1_epi8('n'))));
+	const __m128i Stops = _mm_or_si128(_mm_cmpeq_epi8(Chars, _mm_set1_epi8('/')), _mm_cmpeq_epi8(Chars, _mm_set1_epi8('x')));
+	const uint32_t RealBits = static_cast<uint32_t>(_mm_movemask_epi8(Reals)) >> Skip;
+	const uint32_t Ends = static_cast<uint32_t>(_mm_movemask_epi8(_mm_cmpeq_epi8(Chars, _mm_set1_epi8(')')))) >> Skip;
+	const uint32_t All = RealBits | Ends | (static_cast<uint32_t>(_mm_movemask_epi8(Stops)) >> Skip);
+	if (!All) return false;
+
+	const uint32_t First = All & (0 - All);
+	if (First & Ends) Type = EType::Integer;
+	else if (First & RealBits) Type = EType::Real;
+	else
+	{
+		Type = EType::Invalid;
+		pStop = p + LowestBit(First);
+	}
+	return true;
+}
+//---------------------------------------------------------------------
+
 // The type of numbers of a vector from a checked text, by characters from its first number to the closing bracket.
-// Invalid is when words must be looked at: an exponent or a hexadecimal digit, inf, nan, a comment, the end of the text.
-inline EType ClassifyVector(const char* p, const char* pEnd)
+// A dot, an exponent, inf or nan met first is a real, the closing bracket met first is integers.
+// Invalid is for a comment or x of a hexadecimal number met first, where e is a digit. pStop is that character,
+// numbers up to it are integers, and the type is told by the ones after it.
+inline EType ClassifyVector(const char* p, const char* pBegin, const char* pEnd, const char*& pStop)
 {
 	for (; pEnd - p >= 16; p += 16)
 	{
-		const __m128i Chars = _mm_loadu_si128(reinterpret_cast<const __m128i*>(p));
-		const __m128i Lower = _mm_or_si128(Chars, _mm_set1_epi8(0x20));
-		const __m128i Unclear = _mm_or_si128(_mm_or_si128(_mm_cmpeq_epi8(Lower, _mm_set1_epi8('e')), _mm_cmpeq_epi8(Chars, _mm_set1_epi8('n'))), _mm_cmpeq_epi8(Chars, _mm_set1_epi8('/')));
-		const uint32_t Dots = static_cast<uint32_t>(_mm_movemask_epi8(_mm_cmpeq_epi8(Chars, _mm_set1_epi8('.'))));
-		const uint32_t Ends = static_cast<uint32_t>(_mm_movemask_epi8(_mm_cmpeq_epi8(Chars, _mm_set1_epi8(')'))));
-		const uint32_t All = Dots | Ends | static_cast<uint32_t>(_mm_movemask_epi8(Unclear));
-		if (!All) continue;
-		const uint32_t First = All & (0 - All);
-		return (First & Ends) ? EType::Integer : (First & Dots) ? EType::Real : EType::Invalid;
+		EType Type;
+		if (ClassifyVectorBlock(_mm_loadu_si128(reinterpret_cast<const __m128i*>(p)), 0, p, Type, pStop)) return Type;
 	}
-	return EType::Invalid;
+	return ClassifyVectorEnd(p, pBegin, pEnd, pStop);
 }
 
 inline EType Classify(const char* p, const char* pEnd, const char* pBegin)

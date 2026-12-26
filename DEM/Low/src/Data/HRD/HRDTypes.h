@@ -108,12 +108,17 @@ inline constexpr auto EscapedChars = []
 	return Table;
 }();
 
+// Not zeroed, as well as CScalar: that costs up to 2 cycles for each value. Fields are set when a value is read.
+// The constructors are empty instead of absent: for a local structure without constructors and pointers MSVC adds
+// a check of the stack (/GS) to the function, 4 cycles for each call.
 struct CNumber
 {
-	EType    Type = EType::Invalid; // Integer or Real
-	bool     Negative = false;
-	uint64_t Magnitude = 0;         // Integer
-	double   Real = 0.0;            // Real
+	EType    Type;      // Integer or Real
+	bool     Negative;
+	uint64_t Magnitude; // Integer
+	double   Real;      // Real
+
+	CNumber() {}
 };
 
 // The same as Out = { p, Length } but with one write. MSVC passes std::string_view by value as a copy in memory, and copying it
@@ -129,13 +134,15 @@ DEM_FORCE_INLINE void SetString(std::string_view& Out, const char* p, size_t Len
 }
 //---------------------------------------------------------------------
 
-// Any simple value for callers that don't know what to expect
+// Any simple value for callers that don't know what to expect. Only Type and the field of that type are set.
 struct CScalar
 {
-	EType            Type = EType::Invalid; // For Object, Array and Vector the value is not read
-	bool             Bool = false;
+	EType            Type; // For Object, Array and Vector the value is not read
+	bool             Bool;
 	CNumber          Number;
-	std::string_view String;
+	union { std::string_view String; }; // In a union to be left unset by the constructor too
+
+	CScalar() {}
 };
 
 }

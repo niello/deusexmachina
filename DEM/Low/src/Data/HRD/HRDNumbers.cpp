@@ -241,6 +241,23 @@ EType Scan(const char* p, const char* pEnd, CDecimal& Out)
 }
 //---------------------------------------------------------------------
 
+EType ClassifyVectorEnd(const char* p, const char* pBegin, const char* pEnd, const char*& pStop)
+{
+	// The last 16 characters of the text are scanned without the ones before p. A copy would be slower: its load waits for its writes.
+	__m128i Chars;
+	if (pEnd - pBegin >= 16) [[likely]] Chars = _mm_loadu_si128(reinterpret_cast<const __m128i*>(pEnd - 16));
+	else
+	{
+		char Short[16] = {};
+		std::memcpy(Short + 16 - (pEnd - pBegin), pBegin, pEnd - pBegin);
+		Chars = _mm_loadu_si128(reinterpret_cast<const __m128i*>(Short));
+	}
+
+	EType Type;
+	return ClassifyVectorBlock(Chars, static_cast<uint32_t>(16 - (pEnd - p)), p, Type, pStop) ? Type : EType::Integer;
+}
+//---------------------------------------------------------------------
+
 EType ClassifySlow(const char* p, const char* pEnd)
 {
 	uint64_t Mantissa;

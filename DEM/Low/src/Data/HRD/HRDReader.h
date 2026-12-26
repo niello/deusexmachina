@@ -2,6 +2,7 @@
 #include <Data/HRD/HRDIndex.h>
 #include <Data/HRD/HRDNumbers.h>
 #include <cstring>
+#include <new>
 #include <span>
 
 // Pull reader of HRD language elements. Knows nothing about C++ types that values are loaded to.
@@ -111,8 +112,16 @@ public:
 	}
 };
 
+// The reader is kept in one cache line: with its fields in two lines a value that is cheap to read takes 1-2 cycles more.
+// Not in 32-bit builds: MSVC for x86 passes an object with such alignment by value wrong.
+#if DEM_CPU_64
+inline constexpr size_t ReaderAlignment = std::hardware_constructive_interference_size;
+#else
+inline constexpr size_t ReaderAlignment = alignof(size_t);
+#endif
+
 template<bool Trusted = false>
-class CReader
+class alignas(ReaderAlignment) CReader
 {
 protected:
 
@@ -309,22 +318,23 @@ public:
 		else
 		{
 			const char First = _Cursor.Char();
-			if (StartOf(First) == Start_Word && !IsKeywordStart(First))
+			if (StartOf(First) != Start_Word || IsKeywordStart(First))
 			{
-				ElementType = Numbers::ClassifyVector(_Cursor.GetBegin() + _Cursor.GetOffset(), _Cursor.GetEnd());
-				if (ElementType != EType::Invalid) return true;
+				ElementType = (First == ')') ? EType::Invalid : PeekType();
+				return true;
 			}
-			ElementType = (First == ')') ? EType::Invalid : PeekType();
-			if (ElementType != EType::Integer) return true;
-			_Cursor.SkipWord(',');
-			while (StartOf(_Cursor.Char()) == Start_Word)
+
+			// The scan stops at a comment and at a hexadecimal number, and continues from the number after it
+			const char* pStop;
+			while ((ElementType = Numbers::ClassifyVector(_Cursor.GetBegin() + _Cursor.GetOffset(), _Cursor.GetBegin(), _Cursor.GetEnd(), pStop)) == EType::Invalid)
 			{
-				if (ClassifyWord(_Cursor.PeekWord(), _Cursor.GetBegin()) == EType::Real)
+				const auto StopOffset = static_cast<size_t>(pStop - _Cursor.GetBegin());
+				do _Cursor.SkipWord(','); while (StartOf(_Cursor.Char()) == Start_Word && _Cursor.GetOffset() < StopOffset);
+				if (StartOf(_Cursor.Char()) != Start_Word)
 				{
-					ElementType = EType::Real;
+					ElementType = EType::Integer;
 					break;
 				}
-				_Cursor.SkipWord(',');
 			}
 		}
 		_Cursor.SetPos(pFirst);
@@ -453,7 +463,7 @@ public:
 			case Start_String:
 			{
 				Out.Type = (c == '\'') ? EType::SingleQuotedString : EType::String;
-				_Cursor.ReadString(Out.String, ',');
+				_Cursor.ReadString(*new (&Out.String) std::string_view, ',');
 				return Out.Type;
 			}
 			case Start_Object: return Out.Type = EType::Object;
