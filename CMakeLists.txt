@@ -17,6 +17,7 @@ option(DEM_DISABLE_CXX_RTTI "Disable C++ RTTI" ON)
 option(DEM_ASAN "Enable address sanitizer" OFF)
 set(DEM_CPU_ARCH "SSE2" CACHE STRING "Instruction set the build requires from a CPU. SSE2 runs on any x64 CPU, AVX needs one from 2011 or newer, AVX2 from 2013 or newer.")
 set_property(CACHE DEM_CPU_ARCH PROPERTY STRINGS SSE2 AVX AVX2)
+option(DEM_CPU_PCLMULQDQ "Use PCLMULQDQ on CPUs without AVX2. HRD loads slightly faster on most of them, but slower on those with SSSE3 and without this instruction, mostly from before 2011." OFF)
 set(DEM_PREBUILT_DEPS_PATH "${CMAKE_CURRENT_SOURCE_DIR}/Deps/Build" CACHE STRING "Prebuilt dependency package location")
 if(EXISTS ${DEM_PREBUILT_DEPS_PATH})
 	option(DEM_PREBUILT_DEPS "Use prebuilt dependencies" ON)
@@ -27,6 +28,7 @@ endif()
 message(STATUS "DEM_RENDER_DEBUG = ${DEM_RENDER_DEBUG}")
 message(STATUS "DEM_ASAN = ${DEM_ASAN}")
 message(STATUS "DEM_CPU_ARCH = ${DEM_CPU_ARCH}")
+message(STATUS "DEM_CPU_PCLMULQDQ = ${DEM_CPU_PCLMULQDQ}")
 
 include(CMake/DEMCMakeUtils.cmake)
 
@@ -49,6 +51,9 @@ elseif(DEM_CPU_ARCH STREQUAL "AVX")
 	set(DEM_CPU_ARCH_FLAGS -mavx)
 elseif(DEM_CPU_ARCH STREQUAL "AVX2")
 	set(DEM_CPU_ARCH_FLAGS -mavx2 -mfma -mf16c -mbmi -mbmi2 -mlzcnt) # The set MSVC /arch:AVX2 allows
+endif()
+if(DEM_CPU_PCLMULQDQ AND NOT CMAKE_CXX_COMPILER_ID STREQUAL "MSVC") # MSVC doesn't need a flag for it
+	list(APPEND DEM_CPU_ARCH_FLAGS -mpclmul)
 endif()
 add_compile_options(${DEM_CPU_ARCH_FLAGS})
 
@@ -111,6 +116,7 @@ target_include_directories(DEMLow PUBLIC DEM/Low/src)
 target_compile_features(DEMLow PUBLIC cxx_std_20)
 target_link_libraries(DEMLow PUBLIC ${DEM_DEPS_TARGETS_TO_LINK})
 target_compile_definitions(DEMLow PUBLIC "$<IF:$<BOOL:${DEM_RENDER_DEBUG}>,DEM_RENDER_DEBUG=1,DEM_RENDER_DEBUG=0>")
+target_compile_definitions(DEMLow PUBLIC "DEM_CPU_PCLMULQDQ=$<BOOL:${DEM_CPU_PCLMULQDQ}>")
 target_compile_options(DEMLow INTERFACE ${DEM_CPU_ARCH_FLAGS})
 if(WIN32)
 	target_compile_definitions(DEMLow PUBLIC DEM_PLATFORM_WIN32=1) # Public because app uses headers. Exclude headers when not Win32!

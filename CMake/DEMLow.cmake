@@ -95,6 +95,12 @@ set(DEM_L1_LOW_HEADERS
 	DEM/Low/src/Data/VarStorage.h
 	DEM/Low/src/Data/VarStorageTextResolver.h
 	DEM/Low/src/Data/XMLDocument.h
+	DEM/Low/src/Data/HRD/HRDErrors.h
+	DEM/Low/src/Data/HRD/HRDIndex.h
+	DEM/Low/src/Data/HRD/HRDNumbers.h
+	DEM/Low/src/Data/HRD/HRDPowers.inl
+	DEM/Low/src/Data/HRD/HRDReader.h
+	DEM/Low/src/Data/HRD/HRDTypes.h
 	DEM/Low/src/Debug/DebugDraw.h
 	DEM/Low/src/Debug/DebugUtils.h
 	DEM/Low/src/Debug/LuaConsole.h
@@ -407,6 +413,10 @@ set(DEM_L1_LOW_SOURCES
 	DEM/Low/src/Data/StringID.cpp
 	DEM/Low/src/Data/StringUtils.cpp
 	DEM/Low/src/Data/TextResolver.cpp
+	DEM/Low/src/Data/HRD/HRDErrors.cpp
+	DEM/Low/src/Data/HRD/HRDIndex.cpp
+	DEM/Low/src/Data/HRD/HRDNumbers.cpp
+	DEM/Low/src/Data/HRD/HRDReader.cpp
 	DEM/Low/src/Debug/DebugDraw.cpp
 	DEM/Low/src/Debug/DebugUtils.cpp
 	DEM/Low/src/Debug/LuaConsole.cpp
