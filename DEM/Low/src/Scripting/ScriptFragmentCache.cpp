@@ -1,13 +1,20 @@
 #include "ScriptFragmentCache.h"
 #include <Data/Data.h>
 #include <System/System.h>
+#include <magic_enum/magic_enum.hpp>
 
 namespace DEM::Scripting
 {
+// CStrID records are placed in units of their alignment, so the low bits of IDs are zero
+static_assert(offsetof(Data::CStringIDRecord, Text) % alignof(Data::CStringIDRecord) == 0);
+static_assert(static_cast<size_t>(magic_enum::enum_values<ELuaFragmentKind>().back()) < alignof(Data::CStringIDRecord));
 
 size_t CScriptFragmentCache::CKeyHash::operator()(const CKey& Key) const noexcept
 {
-	return static_cast<size_t>(Utils::HashCombine(Utils::HashCombine(Key.Code.GetID(), Key.Args.GetID()), static_cast<uint64_t>(Key.Kind)));
+	// Replaces HashCombine(HashCombine(Code, Args), Kind): Kind goes into the free low bits of Code,
+	// which keeps keys unique with one multiply less
+	const uintptr_t CodeAndKind = Key.Code.GetID() | static_cast<uintptr_t>(Key.Kind);
+	return static_cast<size_t>(Utils::HashCombine(CodeAndKind, Key.Args.GetID()));
 }
 //---------------------------------------------------------------------
 
