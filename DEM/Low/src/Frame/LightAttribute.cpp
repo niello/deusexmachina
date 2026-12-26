@@ -70,7 +70,7 @@ bool CLightAttribute::GetGlobalAABB(Math::CAABB& OutBox) const
 	}
 	else
 	{
-		if (GetLocalAABB(OutBox)) return false;
+		if (!GetLocalAABB(OutBox)) return false;
 		OutBox = Math::AABBFromOBB(OutBox, _pNode->GetWorldMatrix());
 	}
 

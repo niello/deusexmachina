@@ -50,7 +50,7 @@ bool CRenderableAttribute::GetGlobalAABB(Math::CAABB& OutBox, UPTR LOD) const
 	}
 	else
 	{
-		if (GetLocalAABB(OutBox, LOD)) return false;
+		if (!GetLocalAABB(OutBox, LOD)) return false;
 		OutBox = Math::AABBFromOBB(OutBox, _pNode->GetWorldMatrix());
 	}
 

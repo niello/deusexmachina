@@ -285,7 +285,7 @@ void CGraphicsScene::UpdateObjectBounds(HRecord Handle, const Math::CAABB& Globa
 	if (rtm::vector_all_equal3(GlobalBox.Center, Record.Box.Center) && rtm::vector_all_equal3(GlobalBox.Extent, Record.Box.Extent))
 		return;
 
-	const bool BoundsValid = Math::IsAABBValid(Record.Box);
+	const bool BoundsValid = Math::IsAABBValid(GlobalBox);
 
 	Record.Box = GlobalBox;
 	Record.Sphere = GlobalSphere;
