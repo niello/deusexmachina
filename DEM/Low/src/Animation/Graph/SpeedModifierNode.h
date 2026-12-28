@@ -1,7 +1,7 @@
 #pragma once
 #include <Animation/Graph/AnimGraphNode.h>
 #include <Data/StringID.h>
-#include <Data/VarStorage.h> // for HVar
+#include <Data/VarStorage.h> // for TVar
 
 // Modifies playback speed for the underlying subgraph
 
@@ -15,7 +15,7 @@ protected:
 
 	PAnimGraphNode _Subgraph;
 	CStrID         _ParamID;
-	HVar           _ParamHandle; // Cached for fast access
+	TVar<float>    _ParamHandle; // Cached for fast access
 	float          _FallbackMultiplier = 1.f;   // If param is not found, use this value
 	float          _LastMultiplier = 1.f;
 

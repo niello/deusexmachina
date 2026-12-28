@@ -5,12 +5,19 @@
 
 // An AI agent's parameter that can be set directly or read from a blackboard key
 // CParameter   - a simple mandatory (non-optional) strictly typed parameter. Has better memory footprint for sizeof(BBKey) == sizeof(T) cases.
-// CParameterEx - can be optional, can accept different types like std::variant.
-
-// TODO: can use HVar instead of CStrID for BBKey? What if key is added or deleted from BB? Make a real handle from HVar, with gen counter? And/or subscribe BB changes?
+// CParameterEx - can be optional, can accept different types like std::variant does.
 
 namespace DEM::AI
 {
+
+inline U16 AddBlackboardKey(std::vector<CStrID>& Keys, CStrID Key)
+{
+	if (!Key) return INVALID_INDEX_T<U16>;
+	auto It = std::find(Keys.begin(), Keys.end(), Key);
+	if (It == Keys.end()) It = Keys.insert(It, Key);
+	return static_cast<U16>(std::distance(Keys.begin(), It));
+}
+//---------------------------------------------------------------------
 
 template<typename T>
 class CParameter
@@ -24,6 +31,7 @@ protected:
 	// NB: sizeof(CParameter<T>) == sizeof(std::variant<BBKey, T>), so we chose to keep both side
 	//     by side instead of switching between them. When BB is in use, Value serves as a default.
 	CStrID _BBKey;
+	U16    _KeyIndex = INVALID_INDEX_T<U16>;
 	T      _Value = {};
 
 public:
@@ -40,6 +48,7 @@ public:
 	{
 		// When assigning a direct value, we are no longer a blackboard key reference
 		_BBKey = {};
+		_KeyIndex = INVALID_INDEX_T<U16>;
 		_Value = Value;
 		return *this;
 	}
@@ -48,13 +57,17 @@ public:
 	{
 		// When assigning a direct value, we are no longer a blackboard key reference
 		_BBKey = {};
+		_KeyIndex = INVALID_INDEX_T<U16>;
 		_Value = std::move(Value);
 		return *this;
 	}
 
-	TPass Get(const CBlackboard& Blackboard) const
+	void Bind(std::vector<CStrID>& BBKeys) { _KeyIndex = AddBlackboardKey(BBKeys, _BBKey); }
+
+	TPass Get(const CBlackboard& Blackboard, const HVar* pBBVars) const
 	{
-		return _BBKey ? Blackboard.GetStorage().Get(Blackboard.GetStorage().Find(_BBKey), _Value) : _Value;
+		n_assert_dbg(!_BBKey || _KeyIndex != INVALID_INDEX_T<U16>);
+		return _BBKey ? Blackboard.GetStorage().Get(pBBVars[_KeyIndex], _Value) : _Value;
 	}
 };
 
@@ -85,6 +98,7 @@ private:
 	// NB: _Type combines with the smaller of _Value & _BBKey and takes additional memory only when their sizes are equal
 	alignas(MaxAlign) std::byte _Value[MaxSize];
 	uint8_t                     _Type = NoType;
+	U16                         _KeyIndex = INVALID_INDEX_T<U16>;
 	CStrID                      _BBKey;
 
 	template<typename F>
@@ -157,14 +171,16 @@ public:
 	CParameterEx() = default;
 
 	CParameterEx(const CParameterEx& Other)
-		: _BBKey(Other._BBKey)
+		: _KeyIndex(Other._KeyIndex)
+		, _BBKey(Other._BBKey)
 	{
 		if (Other._Type != NoType)
 			Other.Visit([this](auto* pValue) { InitValue(*pValue); });
 	}
 
 	CParameterEx(CParameterEx&& Other) noexcept
-		: _BBKey(Other._BBKey)
+		: _KeyIndex(Other._KeyIndex)
+		, _BBKey(Other._BBKey)
 	{
 		if (Other._Type != NoType)
 		{
@@ -200,6 +216,7 @@ public:
 		DestroyValue();
 
 		_BBKey = Other._BBKey;
+		_KeyIndex = Other._KeyIndex;
 		if (Other._Type != NoType)
 			Other.Visit([this](auto* pValue) { InitValue(*pValue); });
 
@@ -213,6 +230,7 @@ public:
 		DestroyValue();
 
 		_BBKey = Other._BBKey;
+		_KeyIndex = Other._KeyIndex;
 		if (Other._Type != NoType)
 		{
 			Other.Visit([this](auto* pValue) { InitValue(std::move(*pValue)); });
@@ -227,6 +245,7 @@ public:
 	{
 		// When assigning a direct value, we are no longer a blackboard key reference
 		_BBKey = {};
+		_KeyIndex = INVALID_INDEX_T<U16>;
 		DestroyValue();
 		InitValue(std::forward<T>(Value));
 		return *this;
@@ -237,13 +256,17 @@ public:
 
 	bool IsEmpty() const { return !_BBKey && _Type == NoType; }
 
+	void Bind(std::vector<CStrID>& BBKeys) { _KeyIndex = AddBlackboardKey(BBKeys, _BBKey); }
+
 	template<typename T>
-	bool TryGet(const CBlackboard& Blackboard, T& Out) const
+	bool TryGet(const CBlackboard& Blackboard, const HVar* pBBVars, T& Out) const
 	{
 		static_assert(Supports<T>(), "Requested type is not supported by this parameter nor it can be unambiguosly converted to a supported type");
 
+		n_assert_dbg(!_BBKey || _KeyIndex != INVALID_INDEX_T<U16>);
+
 		// If there is data of matching type on the matching key in BB, return it
-		if (_BBKey && Blackboard.GetStorage().TryGet(Blackboard.GetStorage().Find(_BBKey), Out)) return true;
+		if (_BBKey && Blackboard.GetStorage().TryGet(pBBVars[_KeyIndex], Out)) return true;
 
 		// Default to _Value. Can store and request types that are not supported by BB.
 		if constexpr (Supports<T>())
@@ -259,7 +282,7 @@ public:
 	}
 
 	template<typename T>
-	TPass<T> Get(const CBlackboard& Blackboard, TPass<T> Default = {}) const
+	TPass<T> Get(const CBlackboard& Blackboard, const HVar* pBBVars, TPass<T> Default = {}) const
 	{
 		// Types passed by reference must match exactly
 		static_assert(!std::is_reference_v<TPass<T>> || DEM::Meta::contains_type<T, TVarTypes...>(), "Requested type is not supported by this parameter");
@@ -268,9 +291,9 @@ public:
 		if (_BBKey)
 		{
 			auto& BB = Blackboard.GetStorage();
-			if (auto Handle = BB.Find(_BBKey))
-				if (BB.IsA<T>(Handle))
-					return BB.Get(Handle, Default); // NB: Default will not be used
+			const HVar Handle = pBBVars[_KeyIndex];
+			if (BB.IsA<T>(Handle))
+				return BB.Get(Handle, Default); // NB: Default will not be used
 		}
 
 		// Default to _Value. Can store and request types that are not supported by BB.
@@ -283,7 +306,7 @@ public:
 
 	// Prevent Default lifetime issues
 	template<typename T> requires (!DEM::Meta::should_pass_by_value<T>)
-	const T& Get(const CBlackboard& Blackboard, T&& Default) const = delete;
+	const T& Get(const CBlackboard& Blackboard, const HVar* pBBVars, T&& Default) const = delete;
 };
 
 }

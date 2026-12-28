@@ -19,15 +19,24 @@ static inline size_t CalcStackSize(const CBehaviourTreeAsset& Asset)
 }
 //---------------------------------------------------------------------
 
+static inline size_t CalcBlackboardVarsSize(const CBehaviourTreeAsset& Asset)
+{
+	return Math::CeilToMultiple(Asset.GetBlackboardKeys().size() * sizeof(HVar), BT_PLAYER_MIN_BUFFER_ALIGNMENT);
+}
+//---------------------------------------------------------------------
+
 static inline size_t CalcBufferSize(const CBehaviourTreeAsset& Asset)
 {
 	const auto TraversalStackBytes = CalcStackSize<U16>(Asset);
 	const auto InstanceDataPtrStackBytes = CalcStackSize<CBehaviourTreePlayer::CDataStackRecord>(Asset);
-	return 3 * TraversalStackBytes + InstanceDataPtrStackBytes + Asset.GetMaxInstanceBytes();
+	const auto BBVarsBytes = CalcBlackboardVarsSize(Asset);
+	return 3 * TraversalStackBytes + InstanceDataPtrStackBytes + BBVarsBytes + Asset.GetMaxInstanceBytes();
 }
 //---------------------------------------------------------------------
 
 CBehaviourTreePlayer::CBehaviourTreePlayer() = default;
+
+// FIXME: default moving leaves _pSession and _ActiveDepth in the source, so Stop() in its destructor may crash without an asset!
 CBehaviourTreePlayer::CBehaviourTreePlayer(CBehaviourTreePlayer&&) noexcept = default;
 CBehaviourTreePlayer& CBehaviourTreePlayer::operator =(CBehaviourTreePlayer&& Other) noexcept = default;
 //---------------------------------------------------------------------
@@ -60,6 +69,7 @@ void CBehaviourTreePlayer::SetAsset(PBehaviourTreeAsset Asset)
 
 	const auto TraversalStackBytes = CalcStackSize<U16>(*_Asset);
 	const auto InstanceDataPtrStackBytes = CalcStackSize<CDataStackRecord>(*_Asset);
+	const auto BBVarsBytes = CalcBlackboardVarsSize(*_Asset);
 
 	auto* pRawMem = _MemBuffer.get();
 
@@ -75,6 +85,9 @@ void CBehaviourTreePlayer::SetAsset(PBehaviourTreeAsset Asset)
 	_pNodeInstanceData = reinterpret_cast<CDataStackRecord*>(pRawMem);
 	pRawMem += InstanceDataPtrStackBytes;
 
+	_pBBVars = reinterpret_cast<HVar*>(pRawMem);
+	pRawMem += BBVarsBytes;
+
 	_pInstanceDataBuffer = pRawMem;
 }
 //---------------------------------------------------------------------
@@ -83,8 +96,17 @@ bool CBehaviourTreePlayer::Start(Game::CGameSession& Session, Game::HEntity Acto
 {
 	if (!_Asset || !ActorID) return false;
 
+	auto* pWorld = Session.FindFeature<Game::CGameWorld>();
+	if (!pWorld) return false;
+
+	auto* pBrain = pWorld->FindComponent<CAIStateComponent>(ActorID);
+	if (!pBrain) return false;
+
 	_pSession = &Session;
 	_ActorID = ActorID;
+
+	// Variables that are not set yet are added without a value
+	std::ranges::transform(_Asset->GetBlackboardKeys(), _pBBVars, [pBrain](CStrID Key) { return pBrain->Blackboard.FindOrAdd(Key); });
 
 	for (U16 i = 0; i < _Asset->GetNodeCount(); ++i)
 		_Asset->GetNode(i)->pNodeImpl->OnTreeStarted(i, *this);
@@ -93,14 +115,13 @@ bool CBehaviourTreePlayer::Start(Game::CGameSession& Session, Game::HEntity Acto
 	// and deals with the lack of knowledge about a blackboard in a condition system.
 	if (!_BBKeyToNode.empty())
 	{
-		auto* pWorld = _pSession->FindFeature<Game::CGameWorld>();
-		auto* pBrain = pWorld->FindComponent<const CAIStateComponent>(_ActorID);
-		_NodeSubs.push_back(pBrain->Blackboard.OnChanged.Subscribe([this](HVar BBKey)
+		// FIXME: the player is stored in a component and may be moved when the component storage grows, then "this" becomes invalid!
+		_NodeSubs.push_back(pBrain->Blackboard.OnChanged.Subscribe([this](HVar BBVar)
 		{
-			// Empty BBKey means the whole blackboard change
-			const auto Range = BBKey ? _BBKeyToNode.equal_range(BBKey) : std::make_pair(_BBKeyToNode.begin(), _BBKeyToNode.end());
-			for (auto It = Range.first; It != Range.second; ++It)
-				RequestEvaluation(It->second);
+			// Empty BBVar means that all variables are affected, e.g. the blackboard was cleared
+			for (const auto [BBKeyIndex, NodeIndex] : _BBKeyToNode)
+				if (!BBVar || BBVar == _pBBVars[BBKeyIndex])
+					RequestEvaluation(NodeIndex);
 		}));
 	}
 
@@ -117,7 +138,7 @@ void CBehaviourTreePlayer::Stop()
 	auto* pWorld = _pSession->FindFeature<Game::CGameWorld>();
 	auto* pBrain = pWorld ? pWorld->FindComponent<CAIStateComponent>(_ActorID) : nullptr;
 	auto* pActuator = pWorld ? pWorld->FindComponent<CCommandStackComponent>(_ActorID) : nullptr;
-	ResetActivePath(CBehaviourTreeContext{ *_pSession, _ActorID, pBrain, pActuator });
+	ResetActivePath(CBehaviourTreeContext{ *_pSession, _ActorID, pBrain, pActuator, _pBBVars });
 
 	_BBKeyToNode.clear();
 	_NodeSubs.clear();
@@ -193,7 +214,7 @@ EBTStatus CBehaviourTreePlayer::Update(float dt)
 	if (!pActuator) return EBTStatus::Failed;
 
 	// Proceed to update only when we have all necessary components
-	CBehaviourTreeContext Ctx{ *_pSession, _ActorID, pBrain, pActuator };
+	CBehaviourTreeContext Ctx{ *_pSession, _ActorID, pBrain, pActuator, _pBBVars };
 
 	// Start from the root
 	_pNewStack[0] = 0;
@@ -346,16 +367,6 @@ bool CBehaviourTreePlayer::RequestEvaluation(U16 Index)
 	// Finally register a request
 	RequestSlot = CandidateIdx;
 	return true;
-}
-//---------------------------------------------------------------------
-
-// FIXME: BB can be obtained from _pSession + _ActorID. Passing BB here is an optimization, but should really do it this way?
-void CBehaviourTreePlayer::EvaluateOnBlackboardChange(const CBlackboard& BB, CStrID BBKey, U16 Index)
-{
-	//!!!FIXME: what if the key is not used yet but the value will be assigned later?! Must pre-register all keys in a blackboard? Need to know types in that place!
-	//May use storage's Load() to initialize  the blackboard from HRD!
-	if (auto Handle = BB.GetStorage().Find(BBKey))
-		_BBKeyToNode.emplace(Handle, Index);
 }
 //---------------------------------------------------------------------
 

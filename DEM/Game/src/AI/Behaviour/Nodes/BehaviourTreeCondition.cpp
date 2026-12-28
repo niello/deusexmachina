@@ -1,6 +1,7 @@
 #include "BehaviourTreeCondition.h"
 #include <AI/Behaviour/BehaviourTreePlayer.h>
 #include <AI/AIStateComponent.h>
+#include <AI/Parameter.h>
 #include <Game/GameSession.h>
 #include <Game/ECS/GameWorld.h>
 #include <Scripting/LogicRegistry.h>
@@ -31,7 +32,7 @@ static void EnumerateUsedContextKeys(const Game::CConditionData& Condition, std:
 }
 //---------------------------------------------------------------------
 
-void CBehaviourTreeCondition::Init(const Data::CParams* pParams)
+void CBehaviourTreeCondition::Init(const Data::CParams* pParams, std::vector<CStrID>& BBKeys)
 {
 	if (!pParams) return;
 
@@ -40,8 +41,12 @@ void CBehaviourTreeCondition::Init(const Data::CParams* pParams)
 	if (_OverrideLowerPriority && _Condition.Type)
 	{
 		// Gather context (blackboard) keys used by the conditon to subscribe on their changes
-		_UsedBBKeys.reserve(16);
-		EnumerateUsedContextKeys(_Condition, _UsedBBKeys);
+		std::vector<CStrID> UsedKeys;
+		UsedKeys.reserve(16);
+		EnumerateUsedContextKeys(_Condition, UsedKeys);
+		_UsedBBKeys.reserve(UsedKeys.size());
+		for (const auto Key : UsedKeys)
+			if (Key) _UsedBBKeys.push_back(AddBlackboardKey(BBKeys, Key));
 		std::sort(_UsedBBKeys.begin(), _UsedBBKeys.end());
 		_UsedBBKeys.erase(std::unique(_UsedBBKeys.begin(), _UsedBBKeys.end()), _UsedBBKeys.end());
 		_UsedBBKeys.shrink_to_fit();
@@ -68,6 +73,7 @@ void CBehaviourTreeCondition::OnTreeStarted(U16 SelfIdx, CBehaviourTreePlayer& P
 
 	//!!!FIXME: here and in quests must ensure that composite conditions subscribe correctly! now it seems that they don't!
 	const auto PrevSubCount = Player.Subscriptions().size();
+	// FIXME: the player is stored in a component and may be moved when the component storage grows, then "Player" becomes invalid!
 	pCondition->SubscribeRelevantEvents(Player.Subscriptions(), { _Condition, *Player.GetSession(), &pBrain->Blackboard.GetStorage() },
 		[&Player, SelfIdx](std::unique_ptr<Game::CGameVarStorage>& EventVars)
 	{
@@ -76,7 +82,7 @@ void CBehaviourTreeCondition::OnTreeStarted(U16 SelfIdx, CBehaviourTreePlayer& P
 	});
 
 	for (const auto Key : _UsedBBKeys)
-		Player.EvaluateOnBlackboardChange(pBrain->Blackboard, Key, SelfIdx);
+		Player.EvaluateOnBlackboardChange(Key, SelfIdx);
 
 	if (_UsedBBKeys.empty() && PrevSubCount == Player.Subscriptions().size())
 	{

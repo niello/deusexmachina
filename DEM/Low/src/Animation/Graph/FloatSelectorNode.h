@@ -1,7 +1,7 @@
 #pragma once
 #include <Animation/Graph/SelectorNodeBase.h>
 #include <Data/StringID.h>
-#include <Data/VarStorage.h> // for HVar
+#include <Data/VarStorage.h> // for TVar
 
 // Animation graph node that selects a subnode based on a float value being in range [From; To)
 
@@ -14,7 +14,7 @@ class CFloatSelectorNode : public CSelectorNodeBase
 protected:
 
 	CStrID               _ParamID;
-	HVar                 _ParamHandle; // Cached for fast access
+	TVar<float>          _ParamHandle; // Cached for fast access
 
 	virtual CVariant* SelectVariant(CAnimationUpdateContext& Context) override;
 

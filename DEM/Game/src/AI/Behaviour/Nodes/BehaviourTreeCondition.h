@@ -14,7 +14,7 @@ class CBehaviourTreeCondition : public CBehaviourTreeNodeBase
 protected:
 
 	Game::CConditionData _Condition;
-	std::vector<CStrID>  _UsedBBKeys;
+	std::vector<U16>     _UsedBBKeys;
 	bool                 _OverrideLowerPriority = true;
 
 	DEM_META_INTRUSIVE_BEGIN(CBehaviourTreeCondition)
@@ -24,7 +24,7 @@ protected:
 
 public:
 
-	virtual void Init(const Data::CParams* pParams) override;
+	virtual void Init(const Data::CParams* pParams, std::vector<CStrID>& BBKeys) override;
 
 	virtual void                      OnTreeStarted(U16 SelfIdx, CBehaviourTreePlayer& Player) const override;
 	virtual std::pair<EBTStatus, U16> TraverseFromParent(U16 SelfIdx, U16 SkipIdx, const CBehaviourTreeContext& Ctx) const override;

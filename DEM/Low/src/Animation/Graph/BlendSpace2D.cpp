@@ -237,8 +237,8 @@ void CBlendSpace2D::Update(CAnimationUpdateContext& Context, float dt)
 
 	if (!_XParamHandle || !_YParamHandle) return;
 
-	const float RawXInput = Context.Controller.GetParams().Get<float>(_XParamHandle);
-	const float RawYInput = Context.Controller.GetParams().Get<float>(_YParamHandle);
+	const float RawXInput = Context.Controller.GetParams().Get(_XParamHandle);
+	const float RawYInput = Context.Controller.GetParams().Get(_YParamHandle);
 
 	const float XInput = _XFilter.Update(RawXInput, dt) * _XScale;
 	const float YInput = _YFilter.Update(RawYInput, dt) * _YScale;

@@ -24,7 +24,7 @@ void CBoolSelectorNode::Init(CAnimationInitContext& Context)
 CSelectorNodeBase::CVariant* CBoolSelectorNode::SelectVariant(CAnimationUpdateContext& Context)
 {
 	if (!_ParamHandle) return nullptr;
-	return Context.Controller.GetParams().Get<bool>(_ParamHandle) ? &_TrueVariant : &_FalseVariant;
+	return Context.Controller.GetParams().Get(_ParamHandle) ? &_TrueVariant : &_FalseVariant;
 }
 //---------------------------------------------------------------------
 

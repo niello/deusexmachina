@@ -16,7 +16,7 @@ CLocomotionSpeedMatchNode::CLocomotionSpeedMatchNode(PAnimGraphNode&& Subgraph, 
 
 void CLocomotionSpeedMatchNode::Init(CAnimationInitContext& Context)
 {
-	_SpeedParamHandle = _SpeedParamID ? Context.Controller.GetParams().Find<float>(_SpeedParamID) : HVar{};
+	_SpeedParamHandle = _SpeedParamID ? Context.Controller.GetParams().Find<float>(_SpeedParamID) : TVar<float>{};
 
 	if (_Subgraph) _Subgraph->Init(Context);
 }
@@ -32,7 +32,7 @@ void CLocomotionSpeedMatchNode::Update(CAnimationUpdateContext& Context, float d
 
 	if (_SpeedParamHandle)
 	{
-		Context.LocomotionSpeed = Context.Controller.GetParams().Get<float>(_SpeedParamHandle);
+		Context.LocomotionSpeed = Context.Controller.GetParams().Get(_SpeedParamHandle);
 
 		// Gameplay speed is in world units and clip strides are in skeleton units, a scaled model makes longer steps.
 		// Clip speed is measured along the forward axis of the skeleton space, so only scaling along it changes strides.

@@ -9,9 +9,14 @@
 namespace DEM::AI
 {
 
-void CBehaviourTreeSelectRandomPosition::Init(const Data::CParams* pParams)
+void CBehaviourTreeSelectRandomPosition::Init(const Data::CParams* pParams, std::vector<CStrID>& BBKeys)
 {
-	if (pParams) ParamsFormat::Deserialize(*pParams, *this);
+	if (!pParams) return;
+
+	ParamsFormat::Deserialize(*pParams, *this);
+	_From.Bind(BBKeys);
+	_Radius.Bind(BBKeys);
+	_DestKeyIndex = AddBlackboardKey(BBKeys, _DestBBKey);
 }
 //---------------------------------------------------------------------
 
@@ -20,9 +25,9 @@ EBTStatus CBehaviourTreeSelectRandomPosition::Activate(std::byte* pData, const C
 	if (!_DestBBKey) return EBTStatus::Failed;
 
 	auto& BB = Ctx.pBrain->Blackboard;
-	const float Radius = _Radius.Get(BB);
+	const float Radius = _Radius.Get(BB, Ctx.pBBVars);
 
-	if (!_DestBBKey || Radius <= 0.f) return EBTStatus::Failed;
+	if (Radius <= 0.f) return EBTStatus::Failed;
 
 	auto* pWorld = Ctx.Session.FindFeature<Game::CGameWorld>();
 	if (!pWorld) return EBTStatus::Failed;
@@ -34,7 +39,7 @@ EBTStatus CBehaviourTreeSelectRandomPosition::Activate(std::byte* pData, const C
 
 	//???!!!FIXME: for point in nav. region make separate action? radius not needed, logic is different.
 	CStrID NavRegionID;
-	if (_From.TryGet(BB, NavRegionID))
+	if (_From.TryGet(BB, Ctx.pBBVars, NavRegionID))
 	{
 		const auto* pRegion = pAgent->NavMap->GetNavMesh()->FindRegion(NavRegionID);
 		if (!pRegion) return EBTStatus::Failed;
@@ -51,7 +56,7 @@ EBTStatus CBehaviourTreeSelectRandomPosition::Activate(std::byte* pData, const C
 		if (_From.IsEmpty())
 			EntityID = Ctx.ActorID;
 		else
-			_From.TryGet(BB, EntityID);
+			_From.TryGet(BB, Ctx.pBBVars, EntityID);
 
 		rtm::vector4f CenterPos;
 		if (EntityID)
@@ -63,7 +68,7 @@ EBTStatus CBehaviourTreeSelectRandomPosition::Activate(std::byte* pData, const C
 		else
 		{
 			// The last our option is an explicit position
-			if (!_From.TryGet(BB, CenterPos)) return EBTStatus::Failed;
+			if (!_From.TryGet(BB, Ctx.pBBVars, CenterPos)) return EBTStatus::Failed;
 		}
 
 		// FIXME: can't use provided RNG! Detour accepts only a free function without args.
@@ -74,7 +79,7 @@ EBTStatus CBehaviourTreeSelectRandomPosition::Activate(std::byte* pData, const C
 		if (!dtStatusSucceed(NavStatus)) return EBTStatus::Failed;
 	}
 
-	BB.Set(_DestBBKey, ResultPoint);
+	BB.Set(Ctx.pBBVars[_DestKeyIndex], ResultPoint);
 
 	return EBTStatus::Succeeded;
 }

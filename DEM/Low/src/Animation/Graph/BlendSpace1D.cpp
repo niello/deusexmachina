@@ -33,7 +33,7 @@ void CBlendSpace1D::Update(CAnimationUpdateContext& Context, float dt)
 {
 	if (_Samples.empty() || !_ParamHandle) return;
 
-	const float RawInput = Context.Controller.GetParams().Get<float>(_ParamHandle);
+	const float RawInput = Context.Controller.GetParams().Get(_ParamHandle);
 	const float Input = _Filter.Update(RawInput, dt);
 
 	//???use cache if input parameter didn't change?

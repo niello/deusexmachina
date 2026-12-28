@@ -63,6 +63,13 @@ static inline bool CompareVarData(HVar Left, CStrID Op, const Data::CData& Right
 				else
 					Result = Compare(LeftValue, Op, *pRightValue);
 			}
+			else if constexpr (Meta::IsNumber<std::decay_t<decltype(LeftValue)>>)
+			{
+				if (const int* pInt = Right.As<int>())
+					Result = Compare(LeftValue, Op, *pInt);
+				else if (const float* pFloat = Right.As<float>())
+					Result = Compare(LeftValue, Op, *pFloat);
+			}
 		}
 	});
 
@@ -79,7 +86,7 @@ static inline bool CompareVarVar(HVar Left, CStrID Op, HVar Right, const CGameVa
 		{
 			using TLeft = std::decay_t<decltype(LeftValue)>;
 			using TRight = std::decay_t<decltype(RightValue)>;
-			if constexpr (std::is_same_v<TLeft, TRight>) // TODO: can add is_convertible_v but not for bools, there are errors and warnings for them!
+			if constexpr (std::is_same_v<TLeft, TRight> || (Meta::IsNumber<TLeft> && Meta::IsNumber<TRight>))
 				Result = Compare(LeftValue, Op, RightValue);
 		});
 	});

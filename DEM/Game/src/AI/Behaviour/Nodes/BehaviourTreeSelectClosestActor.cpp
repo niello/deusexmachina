@@ -1,5 +1,6 @@
 #include "BehaviourTreeSelectClosestActor.h"
 #include <AI/AIStateComponent.h>
+#include <AI/Parameter.h>
 #include <Game/GameSession.h>
 #include <Game/ECS/GameWorld.h>
 #include <Game/Interaction/SelectableComponent.h>
@@ -125,9 +126,12 @@ static Game::HEntity FindClosestActor(const CBehaviourTreeContext& Ctx)
 }
 //---------------------------------------------------------------------
 
-void CBehaviourTreeSelectClosestActor::Init(const Data::CParams* pParams)
+void CBehaviourTreeSelectClosestActor::Init(const Data::CParams* pParams, std::vector<CStrID>& BBKeys)
 {
-	if (pParams) ParamsFormat::Deserialize(*pParams, *this);
+	if (!pParams) return;
+
+	ParamsFormat::Deserialize(*pParams, *this);
+	_DestKeyIndex = AddBlackboardKey(BBKeys, _DestBBKey);
 }
 //---------------------------------------------------------------------
 
@@ -147,8 +151,7 @@ void CBehaviourTreeSelectClosestActor::DoSelection(const CBehaviourTreeContext& 
 {
 	const auto FoundID = FindClosestActor(Ctx);
 
-	//???TODO: in OnTreeStarted cache BB key HVar?
-	Ctx.pBrain->Blackboard.Set(_DestBBKey, FoundID);
+	Ctx.pBrain->Blackboard.Set(Ctx.pBBVars[_DestKeyIndex], FoundID);
 
 	Data.TimeToNextUpdate = _Period;
 	//Data.FactsVersion = Ctx.pBrain->FactsVersion;
@@ -170,7 +173,7 @@ EBTStatus CBehaviourTreeSelectClosestActor::Activate(std::byte* pData, const CBe
 void CBehaviourTreeSelectClosestActor::Deactivate(std::byte* pData, const CBehaviourTreeContext& Ctx) const
 {
 	//!!!TODO: need to check if should clear BB record!
-	if (_DestBBKey) Ctx.pBrain->Blackboard.Set(_DestBBKey, Game::HEntity{});
+	if (_DestBBKey && Ctx.pBrain) Ctx.pBrain->Blackboard.Set(Ctx.pBBVars[_DestKeyIndex], Game::HEntity{});
 
 	std::destroy_at(reinterpret_cast<CInstanceData*>(pData));
 }
@@ -179,6 +182,8 @@ void CBehaviourTreeSelectClosestActor::Deactivate(std::byte* pData, const CBehav
 std::pair<EBTStatus, U16> CBehaviourTreeSelectClosestActor::Update(U16 SelfIdx, std::byte* pData, float dt, const CBehaviourTreeContext& Ctx) const
 {
 	auto& Data = *reinterpret_cast<CInstanceData*>(pData);
+
+	if (!_DestBBKey) return { EBTStatus::Running, SelfIdx };
 
 	// TODO: also check Data.FactsVersion!
 	if (Data.TimeToNextUpdate > dt)

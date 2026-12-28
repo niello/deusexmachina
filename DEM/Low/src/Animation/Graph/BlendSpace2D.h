@@ -2,7 +2,7 @@
 #include <Animation/Graph/AnimGraphNode.h>
 #include <Animation/PoseBuffer.h>
 #include <Data/StringID.h>
-#include <Data/VarStorage.h> // for HVar
+#include <Data/VarStorage.h> // for TVar
 #include <Util/TimedFilter.h>
 
 // Animation graph node that blends sources based on two values in 2D space
@@ -56,8 +56,8 @@ protected:
 
 	CStrID                 _XParamID;
 	CStrID                 _YParamID;
-	HVar                   _XParamHandle; // Cached for fast access
-	HVar                   _YParamHandle; // Cached for fast access
+	TVar<float>            _XParamHandle; // Cached for fast access
+	TVar<float>            _YParamHandle; // Cached for fast access
 
 	CTimedFilter<float>    _XFilter;
 	CTimedFilter<float>    _YFilter;

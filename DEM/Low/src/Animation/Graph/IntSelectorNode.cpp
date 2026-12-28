@@ -26,7 +26,7 @@ void CIntSelectorNode::Init(CAnimationInitContext& Context)
 CSelectorNodeBase::CVariant* CIntSelectorNode::SelectVariant(CAnimationUpdateContext& Context)
 {
 	if (!_ParamHandle) return nullptr;
-	const int Value = Context.Controller.GetParams().Get<int>(_ParamHandle);
+	const int Value = Context.Controller.GetParams().Get(_ParamHandle);
 
 	// TODO: sort variants?
 	for (auto& Rec : _Variants)

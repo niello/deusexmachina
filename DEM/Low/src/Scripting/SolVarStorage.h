@@ -128,6 +128,9 @@ sol::usertype<T> RegisterVarStorage(sol::state& State, std::string_view Key)
 	UserType.set_function("size", &T::size);
 	UserType.set_function("Find", static_cast<HVar(T::*)(CStrID ID) const>(&T::Find));
 	UserType.set_function("Has", [](const T& Self, CStrID ID) { return !!Self.Find(ID); });
+	UserType.set_function("Erase", sol::overload(
+		static_cast<bool(T::*)(HVar)>(&T::Erase),
+		static_cast<bool(T::*)(CStrID)>(&T::Erase)));
 
 	RegisterVarStorageTemplateMethods(UserType);
 	RegisterStringOperations(UserType);
@@ -147,12 +150,11 @@ sol::usertype<T> RegisterVarStorage(sol::state& State, std::string_view Key)
 		const auto ValueType = Value.get_type();
 		if (ValueType == sol::type::none || ValueType == sol::type::lua_nil)
 		{
-			// TODO: Self.Erase(Key);
-			NOT_IMPLEMENTED;
+			Self.Erase(Key);
 			return;
 		}
 
-		// An existing var keeps its type, the value is converted to it
+		// An existing var keeps its type if the value can be converted to it without loss
 		if (const auto Handle = Self.Find(Key))
 		{
 			bool Converted = false;
@@ -163,9 +165,7 @@ sol::usertype<T> RegisterVarStorage(sol::state& State, std::string_view Key)
 				if (Converted) Self.Set(Handle, std::move(NewValue));
 			});
 
-			if (!Converted)
-				::Sys::Error("Var '{}' can't be assigned a value of Lua type {}"_format(KeyStr, sol::type_name(Value.lua_state(), ValueType)));
-			return;
+			if (Converted) return;
 		}
 
 		switch (ValueType)

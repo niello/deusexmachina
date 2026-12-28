@@ -10,9 +10,12 @@
 namespace DEM::AI
 {
 
-void CBehaviourTreeMove::Init(const Data::CParams* pParams)
+void CBehaviourTreeMove::Init(const Data::CParams* pParams, std::vector<CStrID>& BBKeys)
 {
-	if (pParams) ParamsFormat::Deserialize(*pParams, *this);
+	if (!pParams) return;
+
+	ParamsFormat::Deserialize(*pParams, *this);
+	_Target.Bind(BBKeys);
 }
 //---------------------------------------------------------------------
 
@@ -28,7 +31,6 @@ size_t CBehaviourTreeMove::GetInstanceDataAlignment() const
 }
 //---------------------------------------------------------------------
 
-//???TODO: use parameter's Visit to avoid searching BB key for each type? Can't cache key, it encodes type!
 std::optional<rtm::vector4f> CBehaviourTreeMove::GetPosition(const CBehaviourTreeContext& Ctx) const
 {
 	const auto& BB = Ctx.pBrain->Blackboard;
@@ -36,7 +38,7 @@ std::optional<rtm::vector4f> CBehaviourTreeMove::GetPosition(const CBehaviourTre
 	// Directly set target position vector
 	{
 		rtm::vector4f TargetPos;
-		if (_Target.TryGet(BB, TargetPos)) return TargetPos;
+		if (_Target.TryGet(BB, Ctx.pBBVars, TargetPos)) return TargetPos;
 	}
 
 	// Position of the target entity
@@ -45,7 +47,7 @@ std::optional<rtm::vector4f> CBehaviourTreeMove::GetPosition(const CBehaviourTre
 		if (!pWorld) return {};
 
 		Game::HEntity TargetID;
-		if (_Target.TryGet(BB, TargetID))
+		if (_Target.TryGet(BB, Ctx.pBBVars, TargetID))
 		{
 			if (auto* pTargetScene = pWorld->FindComponent<const Game::CSceneComponent>(TargetID))
 				return pTargetScene->RootNode->GetWorldPosition();

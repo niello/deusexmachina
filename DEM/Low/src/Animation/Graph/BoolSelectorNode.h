@@ -1,7 +1,7 @@
 #pragma once
 #include <Animation/Graph/SelectorNodeBase.h>
 #include <Data/StringID.h>
-#include <Data/VarStorage.h> // for HVar
+#include <Data/VarStorage.h> // for TVar
 
 // Animation graph node that selects a subnode based on a boolean value
 
@@ -14,7 +14,7 @@ class CBoolSelectorNode : public CSelectorNodeBase
 protected:
 
 	CStrID               _ParamID;
-	HVar                 _ParamHandle; // Cached for fast access
+	TVar<bool>           _ParamHandle; // Cached for fast access
 
 	CVariant             _TrueVariant;
 	CVariant             _FalseVariant;

@@ -59,8 +59,7 @@ void TriggerStatusEffect(Game::CGameSession& Session, CStatusEffectStack& Stack,
 	}
 
 	//???TODO: clear Vars from stack and instance vars?
-	// TODO: CVarStorage::Erase!
-	Vars.Set(StatusEffectIDHandle, CStrID::Empty);
+	Vars.Erase(StatusEffectIDHandle);
 }
 //---------------------------------------------------------------------
 

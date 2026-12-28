@@ -17,20 +17,24 @@ public:
 
 	mutable Events::CSignal<void(HVar)> OnChanged;
 
+	HVar FindOrAdd(CStrID ID) { return _Storage.FindOrAdd(ID); }
+	void Reset(HVar Handle) { if (_Storage.Reset(Handle)) OnChanged(Handle); }
+
 	void Clear()
 	{
-		_Storage.clear();
+		_Storage.ResetValues();
 		OnChanged({}); // a special case for clearing
 	}
 
 	template<typename T>
-	void Set(HVar Handle, T&& Value)
+	bool Set(HVar Handle, T&& Value)
 	{
-		_Storage.Set(Handle, std::forward<T>(Value));
+		if (!_Storage.Set(Handle, std::forward<T>(Value))) return false;
 		OnChanged(Handle);
+		return true;
 	}
 
-	// NB: this is probably too big to be inlined and microoptimization with T instead of T&& yields better assembly
+	// Small types are passed by value, so that Set<T>(ID, Value) accepts any value
 	template<typename T> requires DEM::Meta::should_pass_by_value<T>
 	HVar Set(CStrID ID, T Value)
 	{

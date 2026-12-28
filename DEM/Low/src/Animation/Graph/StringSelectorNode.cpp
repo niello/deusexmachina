@@ -26,7 +26,7 @@ void CStringSelectorNode::Init(CAnimationInitContext& Context)
 CSelectorNodeBase::CVariant* CStringSelectorNode::SelectVariant(CAnimationUpdateContext& Context)
 {
 	if (!_ParamHandle) return nullptr;
-	const CStrID Value = Context.Controller.GetParams().Get<CStrID>(_ParamHandle);
+	const CStrID Value = Context.Controller.GetParams().Get(_ParamHandle);
 
 	// TODO: sort variants?
 	for (auto& Rec : _Variants)

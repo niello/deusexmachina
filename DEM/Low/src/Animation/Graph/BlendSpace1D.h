@@ -2,7 +2,7 @@
 #include <Animation/Graph/AnimGraphNode.h>
 #include <Animation/PoseBuffer.h>
 #include <Data/StringID.h>
-#include <Data/VarStorage.h> // for HVar
+#include <Data/VarStorage.h> // for TVar
 #include <Util/TimedFilter.h>
 
 // Animation graph node that blends sources based on a value in 1D space
@@ -33,7 +33,7 @@ protected:
 	float                _CycleRate = 0.f;
 
 	CStrID               _ParamID;
-	HVar                 _ParamHandle; // Cached for fast access
+	TVar<float>          _ParamHandle; // Cached for fast access
 
 	CTimedFilter<float>  _Filter;
 

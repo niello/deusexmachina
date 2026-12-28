@@ -9,9 +9,12 @@
 namespace DEM::AI
 {
 
-void CBehaviourTreeTurn::Init(const Data::CParams* pParams)
+void CBehaviourTreeTurn::Init(const Data::CParams* pParams, std::vector<CStrID>& BBKeys)
 {
-	if (pParams) ParamsFormat::Deserialize(*pParams, *this);
+	if (!pParams) return;
+
+	ParamsFormat::Deserialize(*pParams, *this);
+	_Target.Bind(BBKeys);
 }
 //---------------------------------------------------------------------
 
@@ -27,7 +30,6 @@ size_t CBehaviourTreeTurn::GetInstanceDataAlignment() const
 }
 //---------------------------------------------------------------------
 
-//???TODO: use parameter's Visit to avoid searching BB key for each type? Can't cache key, it encodes type!
 std::optional<rtm::vector4f> CBehaviourTreeTurn::GetDirection(const CBehaviourTreeContext& Ctx) const
 {
 	const auto& BB = Ctx.pBrain->Blackboard;
@@ -36,7 +38,7 @@ std::optional<rtm::vector4f> CBehaviourTreeTurn::GetDirection(const CBehaviourTr
 	//???or should it be point to look at?
 	{
 		rtm::vector4f TargetDir;
-		if (_Target.TryGet(BB, TargetDir)) return TargetDir;
+		if (_Target.TryGet(BB, Ctx.pBBVars, TargetDir)) return TargetDir;
 	}
 
 	auto* pWorld = Ctx.Session.FindFeature<Game::CGameWorld>();
@@ -48,7 +50,7 @@ std::optional<rtm::vector4f> CBehaviourTreeTurn::GetDirection(const CBehaviourTr
 	// Direction to the target entity
 	{
 		Game::HEntity TargetID;
-		if (_Target.TryGet(BB, TargetID))
+		if (_Target.TryGet(BB, Ctx.pBBVars, TargetID))
 		{
 			if (auto* pTargetScene = pWorld->FindComponent<const Game::CSceneComponent>(TargetID))
 				return rtm::vector_sub(pTargetScene->RootNode->GetWorldPosition(), pActorScene->RootNode->GetWorldPosition());
@@ -61,7 +63,7 @@ std::optional<rtm::vector4f> CBehaviourTreeTurn::GetDirection(const CBehaviourTr
 	// TODO: use radians and a hint in the editor that the field is an angle?
 	{
 		float AngleDeg;
-		if (_Target.TryGet(BB, AngleDeg))
+		if (_Target.TryGet(BB, Ctx.pBBVars, AngleDeg))
 		{
 			const float Angle = n_deg2rad(AngleDeg);
 			const auto TargetPos = Math::vector_rotated_xz(rtm::matrix_mul_point3(rtm::vector_set(0.f, 0.f, -1.f), pActorScene->RootNode->GetWorldMatrix()), Angle);

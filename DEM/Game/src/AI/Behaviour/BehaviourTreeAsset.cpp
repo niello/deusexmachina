@@ -53,7 +53,7 @@ CBehaviourTreeAsset::CBehaviourTreeAsset(std::vector<CNodeInfo>&& NodeInfo)
 	{
 		auto* pRTTI = CurrNodeInfo.pRTTI;
 		auto* pNodeImpl = static_cast<CBehaviourTreeNodeBase*>(Core::CFactory::Instance().Create(*pRTTI, pAddr));
-		pNodeImpl->Init(CurrNodeInfo.Params.Get());
+		pNodeImpl->Init(CurrNodeInfo.Params.Get(), _BBKeys);
 
 		pAddr += pRTTI->GetInstanceSize();
 

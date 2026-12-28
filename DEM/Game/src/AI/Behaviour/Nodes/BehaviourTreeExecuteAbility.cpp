@@ -11,9 +11,13 @@
 namespace DEM::AI
 {
 
-void CBehaviourTreeExecuteAbility::Init(const Data::CParams* pParams)
+void CBehaviourTreeExecuteAbility::Init(const Data::CParams* pParams, std::vector<CStrID>& BBKeys)
 {
-	if (pParams) ParamsFormat::Deserialize(*pParams, *this);
+	if (!pParams) return;
+
+	ParamsFormat::Deserialize(*pParams, *this);
+	_AbilityID.Bind(BBKeys);
+	_Target.Bind(BBKeys);
 }
 //---------------------------------------------------------------------
 
@@ -35,7 +39,7 @@ EBTStatus CBehaviourTreeExecuteAbility::Activate(std::byte* pData, const CBehavi
 	auto& Cmd = *new(pData) CCommandFuture();
 
 	auto& BB = Ctx.pBrain->Blackboard;
-	const auto AbilityID = _AbilityID.Get(BB);
+	const auto AbilityID = _AbilityID.Get(BB, Ctx.pBBVars);
 	if (!AbilityID) return EBTStatus::Succeeded;
 
 	auto* pIactMgr = Ctx.Session.FindFeature<Game::CInteractionManager>();
@@ -44,8 +48,8 @@ EBTStatus CBehaviourTreeExecuteAbility::Activate(std::byte* pData, const CBehavi
 	// Get target
 	//???TODO: deserialize CTargetInfo structure right from parameter? or even vector of them!
 	Game::CTargetInfo Target;
-	if (!_Target.TryGet(BB, Target.Point))
-		if (!_Target.TryGet(BB, Target.Entity))
+	if (!_Target.TryGet(BB, Ctx.pBBVars, Target.Point))
+		if (!_Target.TryGet(BB, Ctx.pBBVars, Target.Entity))
 			return EBTStatus::Failed;
 
 	// If the target is an entity, try to get it's smart object ID for correct ability overriding

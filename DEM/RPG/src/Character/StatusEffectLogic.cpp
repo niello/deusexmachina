@@ -374,9 +374,8 @@ bool Command_ModifyStatusEffectMagnitude(Game::CGameSession& Session, const Data
 	if (!pVars) return false;
 
 	const auto MagnitudeHandle = pVars->Find("Magnitude"_sid);
-	if (!MagnitudeHandle || !pVars->IsA<float>(MagnitudeHandle)) return false;
-
-	float Magnitude = pVars->Get<float>(MagnitudeHandle);
+	float Magnitude;
+	if (!pVars->TryGet(MagnitudeHandle, Magnitude)) return false;
 
 	const auto Amount = Game::EvaluateCommandNumericValue(Session, pParams, pVars, "Amount"_sid, 1.f);
 
@@ -561,8 +560,7 @@ static void RunStackLevelBehaviour(Game::CGameSession& Session, CStatusEffectSta
 			Game::ExecuteCommandList(Bhv.Commands, Session, &Vars);
 
 	//???TODO: clear Vars from stack vars?
-	// TODO: CVarStorage::Erase!
-	Vars.Set(StatusEffectIDHandle, CStrID::Empty);
+	Vars.Erase(StatusEffectIDHandle);
 }
 //---------------------------------------------------------------------
 

@@ -21,7 +21,7 @@ protected:
 
 public:
 
-	virtual void                      Init(const Data::CParams* pParams) override;
+	virtual void                      Init(const Data::CParams* pParams, std::vector<CStrID>& BBKeys) override;
 	virtual size_t                    GetInstanceDataSize() const override;
 	virtual size_t                    GetInstanceDataAlignment() const override;
 

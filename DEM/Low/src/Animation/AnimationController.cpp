@@ -25,34 +25,16 @@ void CAnimationController::Init(PAnimGraphNode&& GraphRoot, Resources::CResource
 	CStrID BlendProfileID)
 {
 	_Params.clear();
+	_Params.reserve(Floats.size() + Ints.size() + Bools.size() + Strings.size());
 
-	if (!Floats.empty())
-	{
-		_Params.reserve<float>(Floats.size());
-		for (const auto [ID, DefaultValue] : Floats)
-			_Params.Set(ID, DefaultValue);
-	}
-
-	if (!Ints.empty())
-	{
-		_Params.reserve<int>(Ints.size());
-		for (const auto [ID, DefaultValue] : Ints)
-			_Params.Set(ID, DefaultValue);
-	}
-
-	if (!Bools.empty())
-	{
-		_Params.reserve<bool>(Bools.size());
-		for (const auto [ID, DefaultValue] : Bools)
-			_Params.Set(ID, DefaultValue);
-	}
-
-	if (!Strings.empty())
-	{
-		_Params.reserve<CStrID>(Strings.size());
-		for (const auto [ID, DefaultValue] : Strings)
-			_Params.Set(ID, DefaultValue);
-	}
+	for (const auto [ID, DefaultValue] : Floats)
+		_Params.Set(ID, DefaultValue);
+	for (const auto [ID, DefaultValue] : Ints)
+		_Params.Set(ID, DefaultValue);
+	for (const auto [ID, DefaultValue] : Bools)
+		_Params.Set(ID, DefaultValue);
+	for (const auto [ID, DefaultValue] : Strings)
+		_Params.Set(ID, DefaultValue);
 
 	_GraphRoot = std::move(GraphRoot);
 	_SkeletonInfo = nullptr;

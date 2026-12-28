@@ -40,6 +40,8 @@ constexpr bool is_simd_type = false
 template<typename T>
 constexpr bool should_pass_by_value = (std::is_trivially_copyable_v<std::decay_t<T>> && sizeof(std::decay_t<T>) <= 2 * sizeof(void*)) || is_simd_type<std::decay_t<T>>;
 
+template<typename T> concept IsNumber = std::is_arithmetic_v<T> && !std::is_same_v<T, bool>;
+
 // Moving an object by copying its bytes and then forgetting the source is valid. Specialize for such non-trivial types.
 template<typename T> constexpr bool IsTriviallyRelocatable = std::is_trivially_copyable_v<T>;
 
@@ -67,10 +69,8 @@ struct CNonNarrowingMatch { using type = void; };
 template<typename T, typename... E> requires requires { CConversionOverloads<T, E...>{}(std::declval<T>()); }
 struct CNonNarrowingMatch<T, E...> { using type = decltype(CConversionOverloads<T, E...>{}(std::declval<T>())); };
 
-template<typename T> concept IsNumber = std::is_arithmetic_v<T> && !std::is_same_v<T, bool>;
-
 template<typename T, typename E>
-constexpr bool IsSameNumberKind = IsNumber<T> && IsNumber<E> && (std::is_floating_point_v<T> == std::is_floating_point_v<E>);
+constexpr bool IsSameNumberKind = (IsNumber<T> || std::is_enum_v<T>) && IsNumber<E> && (std::is_floating_point_v<T> == std::is_floating_point_v<E>);
 
 template<typename T, typename... E> struct CSameKindNumber { using type = void; };
 
@@ -90,7 +90,7 @@ struct CBestMatch
 }
 
 // The type from E to store T: the best non-narrowing conversion, as std::variant chooses it, or else the first number of
-// the same kind, integral or floating, e.g. U32 to int, double to float. Never bool for other types. void if none or ambiguous.
+// the same kind, integral or floating, e.g. U32 or enum to int, double to float. Never bool for other types. void if none or ambiguous.
 template<typename T, typename... E>
 using best_match_t = typename Detail::CBestMatch<T, E...>::type;
 //---------------------------------------------------------------------

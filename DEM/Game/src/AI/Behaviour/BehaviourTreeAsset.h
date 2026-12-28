@@ -11,6 +11,8 @@ namespace DEM::Game
 	class CGameSession;
 }
 
+struct HVar;
+
 namespace DEM::AI
 {
 struct CAIStateComponent;
@@ -33,6 +35,7 @@ struct CBehaviourTreeContext
 	Game::HEntity           ActorID;
 	CAIStateComponent*      pBrain;
 	CCommandStackComponent* pActuator;
+	const HVar*             pBBVars; // Blackboard variables in the order of CBehaviourTreeAsset::GetBlackboardKeys
 	//???CBehaviourTreePlayer* pPlayer? e.g. to request reevaluation from subscriptions in Activate/Update
 };
 
@@ -42,7 +45,7 @@ class CBehaviourTreeNodeBase : public Core::CRTTIBaseClass
 
 public:
 
-	virtual void                      Init(const Data::CParams* pParams) {}
+	virtual void                      Init(const Data::CParams* pParams, std::vector<CStrID>& BBKeys) {}
 	virtual size_t                    GetInstanceDataSize() const { return 0; }
 	virtual size_t                    GetInstanceDataAlignment() const { return 0; }
 
@@ -87,6 +90,7 @@ protected:
 
 	std::unique_ptr<CNode[]>      _Nodes;
 	unique_ptr_aligned<std::byte> _NodeImplBuffer;
+	std::vector<CStrID>           _BBKeys;
 
 	U16                           _MaxDepth = 0;
 	size_t                        _MaxInstanceBytes = 0;
@@ -100,6 +104,7 @@ public:
 	const CNode* GetNode(U16 i) const { return &_Nodes[i]; }
 	U16          GetMaxDepth() const { return _MaxDepth; }
 	size_t       GetMaxInstanceBytes() const { return _MaxInstanceBytes; }
+	const auto&  GetBlackboardKeys() const { return _BBKeys; }
 };
 
 using PBehaviourTreeAsset = Ptr<CBehaviourTreeAsset>;

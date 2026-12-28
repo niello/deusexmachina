@@ -1,7 +1,7 @@
 #pragma once
 #include <Animation/Graph/AnimGraphNode.h>
 #include <Data/StringID.h>
-#include <Data/VarStorage.h> // for HVar
+#include <Data/VarStorage.h> // for TVar
 
 // Makes locomotion cadence in the underlying subgraph match gameplay speed, so that feet don't slide.
 // An empty parameter ID disables matching requested by outer nodes, e.g. for root motion driven locomotion.
@@ -16,7 +16,7 @@ protected:
 
 	PAnimGraphNode _Subgraph;
 	CStrID         _SpeedParamID;
-	HVar           _SpeedParamHandle;
+	TVar<float>    _SpeedParamHandle;
 	float          _MinRateScale;
 	float          _MaxRateScale;
 

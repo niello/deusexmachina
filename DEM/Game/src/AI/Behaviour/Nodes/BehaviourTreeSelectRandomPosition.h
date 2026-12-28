@@ -16,6 +16,7 @@ protected:
 	CParameterEx<rtm::vector4f, CStrID, Game::HEntity> _From; // not set - actor pos, entity - its pos, vector - explicit pos, StrID - ID of the nav. region
 	CParameter<float>                                  _Radius = 10.f;
 	CStrID                                             _DestBBKey;
+	U16                                                _DestKeyIndex = INVALID_INDEX_T<U16>;
 
 	DEM_META_INTRUSIVE_BEGIN(CBehaviourTreeSelectRandomPosition)
 		DEM_FIELD(_From, Name("From"))
@@ -25,7 +26,7 @@ protected:
 
 public:
 
-	virtual void      Init(const Data::CParams* pParams) override;
+	virtual void      Init(const Data::CParams* pParams, std::vector<CStrID>& BBKeys) override;
 
 	virtual EBTStatus Activate(std::byte* pData, const CBehaviourTreeContext& Ctx) const override;
 };

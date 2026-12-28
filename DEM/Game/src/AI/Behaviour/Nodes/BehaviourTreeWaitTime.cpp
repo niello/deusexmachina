@@ -7,9 +7,12 @@
 namespace DEM::AI
 {
 
-void CBehaviourTreeWaitTime::Init(const Data::CParams* pParams)
+void CBehaviourTreeWaitTime::Init(const Data::CParams* pParams, std::vector<CStrID>& BBKeys)
 {
-	if (pParams) ParamsFormat::Deserialize(*pParams, *this);
+	if (!pParams) return;
+
+	ParamsFormat::Deserialize(*pParams, *this);
+	_Time.Bind(BBKeys);
 }
 //---------------------------------------------------------------------
 
@@ -27,7 +30,7 @@ size_t CBehaviourTreeWaitTime::GetInstanceDataAlignment() const
 
 EBTStatus CBehaviourTreeWaitTime::Activate(std::byte* pData, const CBehaviourTreeContext& Ctx) const
 {
-	const float RemainingTime = _Time.Get(Ctx.pBrain->Blackboard);
+	const float RemainingTime = _Time.Get(Ctx.pBrain->Blackboard, Ctx.pBBVars);
 	n_assert_dbg(RemainingTime > 0.f);
 
 	// Before everything else because Deactivate always calls a destructor

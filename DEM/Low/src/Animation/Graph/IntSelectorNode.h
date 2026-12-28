@@ -1,7 +1,7 @@
 #pragma once
 #include <Animation/Graph/SelectorNodeBase.h>
 #include <Data/StringID.h>
-#include <Data/VarStorage.h> // for HVar
+#include <Data/VarStorage.h> // for TVar
 
 // Animation graph node that selects a subnode based on an integer value being in range [From; To]
 
@@ -21,7 +21,7 @@ protected:
 	};
 
 	CStrID               _ParamID;
-	HVar                 _ParamHandle; // Cached for fast access
+	TVar<int>            _ParamHandle; // Cached for fast access
 
 	std::vector<CRecord> _Variants;
 

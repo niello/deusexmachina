@@ -2,7 +2,6 @@
 #include <Game/ECS/Entity.h>
 #include <Data/Ptr.h>
 #include <Data/StringID.h>
-#include <map>
 
 // Plays a CBehaviourTreeAsset and tracks its state. Parallel tasks can be implemented using their own nested players.
 
@@ -23,7 +22,6 @@ namespace DEM::AI
 using PBehaviourTreeAsset = Ptr<class CBehaviourTreeAsset>;
 enum class EBTStatus : U8;
 struct CBehaviourTreeContext;
-class CBlackboard;
 
 class CBehaviourTreePlayer final
 {
@@ -41,9 +39,10 @@ private:
 	Game::CGameSession*              _pSession = nullptr;
 	Game::HEntity                    _ActorID;
 	std::vector<Events::CConnection> _NodeSubs;
-	std::multimap<HVar, U16>         _BBKeyToNode; // A map of BB keys to nodes that are affected by its change
+	std::vector<std::pair<U16, U16>> _BBKeyToNode; // Indices of BB keys and nodes that are affected by their change
 
 	std::unique_ptr<std::byte[]>     _MemBuffer;
+	HVar*                            _pBBVars = nullptr;             // Blackboard variables in the order of asset keys, found on start
 	U16*                             _pNewStack = nullptr;           // Current traversal path
 	U16*                             _pRequestStack = nullptr;       // Currently activated path overridden by requests from higher priority nodes
 	U16*                             _pActiveStack = nullptr;        // Currently activated path
@@ -69,7 +68,7 @@ public:
 	void      Stop();
 	EBTStatus Update(float dt);
 	bool      RequestEvaluation(U16 Index);
-	void      EvaluateOnBlackboardChange(const CBlackboard& BB, CStrID BBKey, U16 Index);
+	void      EvaluateOnBlackboardChange(U16 BBKeyIndex, U16 Index) { _BBKeyToNode.emplace_back(BBKeyIndex, Index); }
 
 	CBehaviourTreeAsset* GetAsset() const { return _Asset.Get(); }
 	Game::CGameSession*  GetSession() const { return _pSession; }

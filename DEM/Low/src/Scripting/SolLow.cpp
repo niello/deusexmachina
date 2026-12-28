@@ -204,7 +204,7 @@ void RegisterBasicTypes(sol::state& State)
 	// TODO: bind var storage to Lua (can make variadic template for it?)
 	State.new_usertype<DEM::Anim::CAnimationController>("CAnimationController"
 		, "SetString", sol::overload(
-			[](DEM::Anim::CAnimationController& Self, HVar Handle, CStrID Value) { if (Handle) Self.GetParams().Set(Handle, Value); return !!Handle; },
+			[](DEM::Anim::CAnimationController& Self, HVar Handle, CStrID Value) { return Self.GetParams().Set(Handle, Value); },
 			[](DEM::Anim::CAnimationController& Self, CStrID ID, CStrID Value) { return !!Self.GetParams().Set(ID, Value); })
 	);
 
