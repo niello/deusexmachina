@@ -1,13 +1,10 @@
 #pragma once
-#include <cstdint>
+#include <Data/HRD/HRDFirstPass.h>
 #include <memory>
 #include <string_view>
 
 namespace DEM::HRD
 {
-
-// The end of a string has this bit set if the string has escapes. It limits texts to 2 GB.
-inline constexpr uint32_t EscapesMark = 0x80000000;
 
 // Offsets of all tokens of a text, the first stage of parsing. CReader walks it.
 // A word or a string takes two entries, its start and its end. An end of a word can also be a start of the next token.
@@ -34,6 +31,11 @@ public:
 	// characters and UTF-8, the order of tokens and the syntax of words are not checked here.
 	// Trusted is for texts that were checked before, see CReader. UTF-8 and escaped characters are not checked in them.
 	[[nodiscard]] bool Build(const char* pText, size_t Length, bool Trusted = false);
+
+#if !DEM_HRD_CHECK_ESCAPES
+	// What Build() has left unchecked. Only for strings with EscapesMark.
+	bool AreEscapesValid(const uint32_t* pEntry) const;
+#endif
 
 	const char*     GetText() const { return _pText; }
 	const uint32_t* begin() const { return _Entries.get(); }

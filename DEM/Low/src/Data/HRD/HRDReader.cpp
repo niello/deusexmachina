@@ -5,7 +5,7 @@ namespace DEM::HRD
 
 bool Check(CReader<> Reader)
 {
-	while (Reader.SkipKey() && Reader.Skip());
+	while (Reader.SkipKey() && Reader.SkipAndCheck());
 	return Reader.IsValid();
 }
 //---------------------------------------------------------------------

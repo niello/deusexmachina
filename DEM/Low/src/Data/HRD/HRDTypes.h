@@ -11,9 +11,10 @@
 
 // Language elements of HRD. See Docs/FileFormats/HRD.md for the grammar.
 
-// Changes the grammar, so it must be the same everywhere
-#ifndef DEM_HRD_NESTED_COMMENTS
-#define DEM_HRD_NESTED_COMMENTS 1
+// Whether CReader<false> checks the syntax of values it skips. Without it they are skipped faster, and only Check() finds errors in them.
+// CReader<true> never checks them.
+#ifndef DEM_HRD_CHECK_SKIPPED
+#define DEM_HRD_CHECK_SKIPPED 1
 #endif
 
 namespace DEM::HRD
@@ -41,7 +42,7 @@ enum ECharClass : uint8_t
 	Char_Struct  = 0x02,
 	Char_Word    = 0x04,
 	Char_Quote   = 0x08, // Starts a string, '<' included
-	Char_WordEnd = 0x10, // Isn't a token by itself when it follows a word: whitespace or a comment
+	Char_WordEnd = 0x10, // Whitespace or a start of a comment. Isn't a token by itself after a word.
 	Char_Escape  = 0x20  // Can follow a backslash in a string
 };
 
@@ -63,8 +64,8 @@ inline constexpr auto CharClasses = []
 
 DEM_FORCE_INLINE uint8_t ClassOf(char c) { return CharClasses[static_cast<uint8_t>(c)]; }
 
-// Index of the lowest bit that is set, for values that are not zero. std::countr_zero checks the CPU on each call
-// in builds for old CPUs. Here it is not needed: where there is no TZCNT, its code runs as BSF, which gives the same for such values.
+// Index of the lowest set bit of a value that is not zero. std::countr_zero checks the CPU on each call in builds for old CPUs.
+// TZCNT needs no check, because a CPU without it runs its code as BSF, which gives the same for such values.
 DEM_FORCE_INLINE uint32_t LowestBit(uint32_t Bits)
 {
 	n_assert_dbg(Bits);
@@ -79,6 +80,17 @@ DEM_FORCE_INLINE uint32_t LowestBit(uint32_t Bits)
 DEM_FORCE_INLINE uint32_t LowestBit(uint64_t Bits)
 {
 	n_assert_dbg(Bits);
+#if defined(_MSC_VER) && !defined(__clang__) && defined(_M_X64)
+	return static_cast<uint32_t>(_tzcnt_u64(Bits));
+#else
+	return static_cast<uint32_t>(std::countr_zero(Bits));
+#endif
+}
+//---------------------------------------------------------------------
+
+// The same, but zero is allowed and gives any value
+DEM_FORCE_INLINE uint32_t LowestBitOrAny(uint64_t Bits)
+{
 #if defined(_MSC_VER) && !defined(__clang__) && defined(_M_X64)
 	return static_cast<uint32_t>(_tzcnt_u64(Bits));
 #else
@@ -108,9 +120,7 @@ inline constexpr auto EscapedChars = []
 	return Table;
 }();
 
-// Not zeroed, as well as CScalar: that costs up to 2 cycles for each value. Fields are set when a value is read.
-// The constructors are empty instead of absent: for a local structure without constructors and pointers MSVC adds
-// a check of the stack (/GS) to the function, 4 cycles for each call.
+// Not zeroed. Only Type and the field of that type are set when a value is read.
 struct CNumber
 {
 	EType    Type;      // Integer or Real
@@ -118,7 +128,7 @@ struct CNumber
 	uint64_t Magnitude; // Integer
 	double   Real;      // Real
 
-	CNumber() {}
+	CNumber() {} // Must exist. Without a constructor MSVC adds a stack check (/GS) to every function with such a local.
 };
 
 // The same as Out = { p, Length } but with one write. MSVC passes std::string_view by value as a copy in memory, and copying it
@@ -134,15 +144,15 @@ DEM_FORCE_INLINE void SetString(std::string_view& Out, const char* p, size_t Len
 }
 //---------------------------------------------------------------------
 
-// Any simple value for callers that don't know what to expect. Only Type and the field of that type are set.
+// Any simple value for callers that don't know what to expect. Not zeroed like CNumber.
 struct CScalar
 {
 	EType            Type; // For Object, Array and Vector the value is not read
 	bool             Bool;
 	CNumber          Number;
-	union { std::string_view String; }; // In a union to be left unset by the constructor too
+	union { std::string_view String; }; // The union keeps it from being zeroed by its own constructor
 
-	CScalar() {}
+	CScalar() {} // Must exist, see CNumber
 };
 
 }

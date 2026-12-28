@@ -96,6 +96,8 @@ set(DEM_L1_LOW_HEADERS
 	DEM/Low/src/Data/VarStorageTextResolver.h
 	DEM/Low/src/Data/XMLDocument.h
 	DEM/Low/src/Data/HRD/HRDErrors.h
+	DEM/Low/src/Data/HRD/HRDFirstPass.h
+	DEM/Low/src/Data/HRD/HRDFirstPass.inl
 	DEM/Low/src/Data/HRD/HRDIndex.h
 	DEM/Low/src/Data/HRD/HRDNumbers.h
 	DEM/Low/src/Data/HRD/HRDPowers.inl
@@ -192,6 +194,7 @@ set(DEM_L1_LOW_HEADERS
 	DEM/Low/src/Math/Matrix33.h
 	DEM/Low/src/Math/Matrix44.h
 	DEM/Low/src/Math/MatrixDefs.h
+	DEM/Low/src/Math/Multiply128.h
 	DEM/Low/src/Math/PackedNormal.h
 	DEM/Low/src/Math/Plane.h
 	DEM/Low/src/Math/Polar.h
@@ -415,6 +418,7 @@ set(DEM_L1_LOW_SOURCES
 	DEM/Low/src/Data/StringUtils.cpp
 	DEM/Low/src/Data/TextResolver.cpp
 	DEM/Low/src/Data/HRD/HRDErrors.cpp
+	DEM/Low/src/Data/HRD/HRDFirstPassAVX2.cpp
 	DEM/Low/src/Data/HRD/HRDIndex.cpp
 	DEM/Low/src/Data/HRD/HRDNumbers.cpp
 	DEM/Low/src/Data/HRD/HRDReader.cpp

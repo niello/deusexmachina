@@ -1,5 +1,5 @@
 #include "HRDNumbers.h"
-#include <Data/Hash.h>
+#include <Math/Multiply128.h>
 #include <algorithm>
 #include <charconv>
 
@@ -243,7 +243,7 @@ EType Scan(const char* p, const char* pEnd, CDecimal& Out)
 
 EType ClassifyVectorEnd(const char* p, const char* pBegin, const char* pEnd, const char*& pStop)
 {
-	// The last 16 characters of the text are scanned without the ones before p. A copy would be slower: its load waits for its writes.
+	// The last 16 characters of the text are scanned without the ones before p. A copy of the tail would be slower, because its load waits for its writes.
 	__m128i Chars;
 	if (pEnd - pBegin >= 16) [[likely]] Chars = _mm_loadu_si128(reinterpret_cast<const __m128i*>(pEnd - 16));
 	else
@@ -271,8 +271,8 @@ EType ClassifySlow(const char* p, const char* pEnd)
 
 // Daniel Lemire, "Number Parsing at a Gigabyte per Second".
 // Returns bits of the positive value closest to Mantissa * 10 ^ Exp, infinity if it is too big.
-// InRange is when the value is known to be normal or zero. AnyPower is when powers of both signs are expected: products of short
-// mantissas and positive powers are exact, others almost never, so a branch on that is unpredictable.
+// InRange is when the value is known to be normal or zero. AnyPower is when powers of both signs are expected. Products of short
+// mantissas and positive powers are exact and others almost never are, so a branch on that is unpredictable then.
 template<typename T, bool InRange = false, bool AnyPower = false>
 DEM_FORCE_INLINE static typename TRealFormat<T>::TBits ComputeReal(uint64_t Mantissa, int64_t Exp)
 {
@@ -292,11 +292,11 @@ DEM_FORCE_INLINE static typename TRealFormat<T>::TBits ComputeReal(uint64_t Mant
 	Mantissa <<= LeadingZeros;
 
 	const auto& Factor = PowersOf5[Power - MinPower];
-	auto [Low, High] = Utils::Multiply128(Mantissa, Factor[0]);
+	auto [Low, High] = ::Math::Multiply128(Mantissa, Factor[0]);
 	constexpr uint64_t PrecisionMask = ~0ull >> (TFormat::MantissaBits + 3);
 	if ((High & PrecisionMask) == PrecisionMask)
 	{
-		const uint64_t SecondHigh = Utils::Multiply128(Mantissa, Factor[1]).Hi;
+		const uint64_t SecondHigh = ::Math::Multiply128(Mantissa, Factor[1]).Hi;
 		Low += SecondHigh;
 		High += (Low < SecondHigh);
 	}

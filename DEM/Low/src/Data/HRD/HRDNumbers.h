@@ -11,7 +11,7 @@
 namespace DEM::HRD::Numbers
 {
 
-// Up to 16 characters: digits and maybe a dot, the sign is not counted
+// Digits and maybe a dot, up to 16 characters without the sign
 struct CSimple
 {
 	uint64_t Mantissa;
@@ -23,7 +23,7 @@ struct CSimple
 // Any number that is not simple
 struct CDecimal
 {
-	uint64_t Mantissa = 0;      // Integer: the magnitude. Real: up to 19 first significant digits.
+	uint64_t Mantissa = 0;      // The magnitude of an Integer, up to 19 first significant digits of a Real
 	int64_t  Exp = 0;           // Power of 10, Real only
 	bool     Negative = false;
 	bool     Truncated = false; // Not all digits fit in the mantissa
@@ -55,6 +55,7 @@ alignas(32) inline constexpr auto SlidingMask = []
 }();
 
 inline constexpr double PowersOf10[] = { 1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15 };
+inline constexpr double InversePowersOf10[] = { 1e0, 1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6, 1e-7, 1e-8, 1e-9, 1e-10, 1e-11, 1e-12, 1e-13, 1e-14, 1e-15 };
 
 // All bytes are set starting from the last Count ones
 DEM_FORCE_INLINE __m128i MaskOfLast(uint32_t Count)
@@ -81,6 +82,8 @@ DEM_FORCE_INLINE uint64_t JoinDigits(__m128i Digits)
 //---------------------------------------------------------------------
 
 // An integer of up to 8 digits, as most of them are. Twice shorter than the way of all simple numbers.
+// Trusted is for a word of a checked text, see LoadSimple.
+template<bool Trusted>
 DEM_FORCE_INLINE bool ParseShortInteger(const char* p, const char* pEnd, const char* pBegin, uint64_t& Magnitude, bool& Negative)
 {
 	const bool Minus = (*p == '-');
@@ -91,8 +94,16 @@ DEM_FORCE_INLINE bool ParseShortInteger(const char* p, const char* pEnd, const c
 	uint64_t Digits;
 	std::memcpy(&Digits, pEnd - 8, 8);
 	Digits = (Digits ^ 0x3030303030303030) & (~0ull << (64 - 8 * Length));
-	const bool LeadingZero = (pEnd[-static_cast<int>(Length)] == '0') & (Length > 1);
-	if ((((Digits + 0x7676767676767676) | Digits) & 0x8080808080808080) || LeadingZero) return false;
+	const bool NotDigits = (((Digits + 0x7676767676767676) | Digits) & 0x8080808080808080) != 0;
+	if constexpr (Trusted)
+	{
+		if (NotDigits) return false;
+	}
+	else
+	{
+		const bool LeadingZero = (pEnd[-static_cast<int>(Length)] == '0') & (Length > 1);
+		if (NotDigits || LeadingZero) return false;
+	}
 
 	Digits = Digits * 10 + (Digits >> 8);
 	Magnitude = ((Digits & 0x000000FF000000FF) * 0x000F424000000064 + ((Digits >> 16) & 0x000000FF000000FF) * 0x0000271000000001) >> 32;
@@ -103,6 +114,8 @@ DEM_FORCE_INLINE bool ParseShortInteger(const char* p, const char* pEnd, const c
 
 // Loads the word aligned to the end of the register, so the last digit is always in the last byte.
 // Bits of masks are set for characters of the word. Returns false if it isn't a simple number, Length is set anyway.
+// Trusted is for a word of a checked text, where a word of only digits and dots is always a number, so nothing else is checked.
+template<bool Trusted>
 DEM_FORCE_INLINE bool LoadSimple(const char* p, const char* pEnd, const char* pBegin, uint32_t& Length, __m128i& Digits, uint32_t& DotMask)
 {
 	const uint32_t SignLength = (*p == '-') | (*p == '+');
@@ -114,10 +127,14 @@ DEM_FORCE_INLINE bool LoadSimple(const char* p, const char* pEnd, const char* pB
 	const uint32_t Used = 0xFFFFu & (0xFFFF0000u >> Length);
 	const uint32_t DigitMask = Used & _mm_movemask_epi8(_mm_cmpeq_epi8(_mm_max_epu8(Digits, _mm_set1_epi8(9)), _mm_set1_epi8(9)));
 	DotMask = Used & _mm_movemask_epi8(_mm_cmpeq_epi8(Text, _mm_set1_epi8('.')));
-	// What is not a simple number: a character that is not a digit or a dot, a second dot, no digits at all, a digit after
-	// the first zero. The second character has no bit in the mask if the first one is the only one.
-	const uint32_t LeadingZero = static_cast<uint32_t>(p[SignLength] == '0') & (DigitMask >> ((17 - Length) & 31));
-	return !((Used ^ DigitMask ^ DotMask) | (DotMask & (DotMask - 1)) | ((DigitMask - 1) >> 16) | LeadingZero);
+	if constexpr (Trusted) return !(Used ^ DigitMask ^ DotMask);
+	else
+	{
+		// Not a simple number if it has a character that is not a digit or a dot, a second dot, no digits at all or a digit
+		// after the first zero. The second character has no bit in the mask if the first one is the only one.
+		const uint32_t LeadingZero = static_cast<uint32_t>(p[SignLength] == '0') & (DigitMask >> ((17 - Length) & 31));
+		return !((Used ^ DigitMask ^ DotMask) | (DotMask & (DotMask - 1)) | ((DigitMask - 1) >> 16) | LeadingZero);
+	}
 }
 //---------------------------------------------------------------------
 
@@ -144,11 +161,26 @@ DEM_FORCE_INLINE void JoinSimple(const char* p, uint32_t Length, __m128i Digits,
 }
 //---------------------------------------------------------------------
 
+// The same for a number that is known to have a dot. JoinSimple selects by the dot without branches, which is wasted work here.
+DEM_FORCE_INLINE void JoinWithDot(const char* p, uint32_t Length, __m128i Digits, uint32_t DotMask, CSimple& Out)
+{
+	const uint32_t FracDigits = 15 - LowestBit(DotMask);
+	const __m128i Keep = MaskOfLast(FracDigits);
+	const __m128i Joined = _mm_or_si128(_mm_and_si128(Keep, Digits), _mm_andnot_si128(Keep, _mm_slli_si128(Digits, 1)));
+	const __m128i Clean = _mm_and_si128(Joined, MaskOfLast(Length - 1));
+
+	Out.Mantissa = JoinDigits(Clean);
+	Out.FracDigits = FracDigits;
+	Out.Negative = (*p == '-');
+	Out.HasDot = true;
+}
+//---------------------------------------------------------------------
+
 DEM_FORCE_INLINE bool ParseSimple(const char* p, const char* pEnd, const char* pBegin, CSimple& Out)
 {
 	uint32_t Length, DotMask;
 	__m128i Digits;
-	if (!LoadSimple(p, pEnd, pBegin, Length, Digits, DotMask)) return false;
+	if (!LoadSimple<false>(p, pEnd, pBegin, Length, Digits, DotMask)) return false;
 	JoinSimple(p, Length, Digits, DotMask, Out);
 	return true;
 }
@@ -164,14 +196,16 @@ DEM_FORCE_INLINE bool ToReal(const CSimple& Simple, double& Out)
 }
 //---------------------------------------------------------------------
 
-// The second rounding from double can change the result only if the first one hit exactly the middle between two floats
+// A multiplication is faster than a division, but its double can differ from the exact one in a few last bits.
+// That changes the float only if the double is next to the middle between two floats. Such numbers are left to the slow way.
 DEM_FORCE_INLINE bool ToReal(const CSimple& Simple, float& Out)
 {
-	double Double;
-	if (!ToReal(Simple, Double)) return false;
+	if (Simple.Mantissa > (1ull << 53)) return false;
+	const uint64_t Bits = std::bit_cast<uint64_t>(static_cast<double>(static_cast<int64_t>(Simple.Mantissa)) * InversePowersOf10[Simple.FracDigits]);
 	constexpr uint64_t DroppedBits = (1ull << 29) - 1;
-	if (Simple.FracDigits && (std::bit_cast<uint64_t>(Double) & DroppedBits) == (1ull << 28)) return false;
-	Out = static_cast<float>(Double);
+	constexpr uint64_t Margin = 8;
+	if (Simple.FracDigits && ((Bits - (1ull << 28) + Margin) & DroppedBits) <= 2 * Margin) return false;
+	Out = static_cast<float>(std::bit_cast<double>(Bits ^ (static_cast<uint64_t>(Simple.Negative) << 63)));
 	return true;
 }
 //---------------------------------------------------------------------
@@ -188,12 +222,12 @@ DEM_FORCE_INLINE bool ToInteger(uint64_t Magnitude, bool Negative, T& Out)
 //---------------------------------------------------------------------
 
 // Integer or Real text to a floating point value. Fails if the value is too big for T, it is infinite then.
-template<std::floating_point T>
+template<bool Trusted, std::floating_point T>
 inline bool Parse(const char* p, const char* pEnd, const char* pBegin, T& Out)
 {
 	uint32_t Length, DotMask;
 	__m128i Digits;
-	if (LoadSimple(p, pEnd, pBegin, Length, Digits, DotMask)) [[likely]]
+	if (LoadSimple<Trusted>(p, pEnd, pBegin, Length, Digits, DotMask)) [[likely]]
 	{
 		CSimple Simple;
 		JoinSimple(p, Length, Digits, DotMask, Simple);
@@ -204,16 +238,16 @@ inline bool Parse(const char* p, const char* pEnd, const char* pBegin, T& Out)
 //---------------------------------------------------------------------
 
 // Fails for Real text and if the value doesn't fit T
-template<std::integral T>
+template<bool Trusted, std::integral T>
 inline bool Parse(const char* p, const char* pEnd, const char* pBegin, T& Out)
 {
 	uint64_t Magnitude;
 	bool Negative;
-	if (ParseShortInteger(p, pEnd, pBegin, Magnitude, Negative)) [[likely]] return ToInteger(Magnitude, Negative, Out);
+	if (ParseShortInteger<Trusted>(p, pEnd, pBegin, Magnitude, Negative)) [[likely]] return ToInteger(Magnitude, Negative, Out);
 
 	uint32_t Length, DotMask;
 	__m128i Digits;
-	if (LoadSimple(p, pEnd, pBegin, Length, Digits, DotMask)) [[likely]]
+	if (LoadSimple<Trusted>(p, pEnd, pBegin, Length, Digits, DotMask)) [[likely]]
 		return !DotMask && ToInteger(JoinInteger(Digits, Length), *p == '-', Out);
 
 	CDecimal Decimal;
@@ -222,11 +256,12 @@ inline bool Parse(const char* p, const char* pEnd, const char* pBegin, T& Out)
 //---------------------------------------------------------------------
 
 // Real values too big for double are infinite here
+template<bool Trusted>
 inline bool Parse(const char* p, const char* pEnd, const char* pBegin, CNumber& Out)
 {
 	uint32_t Length, DotMask;
 	__m128i Digits;
-	if (!LoadSimple(p, pEnd, pBegin, Length, Digits, DotMask)) [[unlikely]]
+	if (!LoadSimple<Trusted>(p, pEnd, pBegin, Length, Digits, DotMask)) [[unlikely]]
 		return (Length > 16) ? ParseLong(p, pEnd, Out) : ParseShort(p, pEnd, pBegin, Out);
 
 	// The type is unpredictable anyway, and an integer has nothing to do with the dot
@@ -239,7 +274,7 @@ inline bool Parse(const char* p, const char* pEnd, const char* pBegin, CNumber& 
 	}
 
 	CSimple Simple;
-	JoinSimple(p, Length, Digits, DotMask, Simple);
+	JoinWithDot(p, Length, Digits, DotMask, Simple);
 	Out.Negative = Simple.Negative;
 	Out.Magnitude = Simple.Mantissa;
 	Out.Type = EType::Real;
@@ -290,7 +325,7 @@ inline EType Classify(const char* p, const char* pEnd, const char* pBegin)
 {
 	uint32_t Length, DotMask;
 	__m128i Digits;
-	if (LoadSimple(p, pEnd, pBegin, Length, Digits, DotMask)) [[likely]] return DotMask ? EType::Real : EType::Integer;
+	if (LoadSimple<false>(p, pEnd, pBegin, Length, Digits, DotMask)) [[likely]] return DotMask ? EType::Real : EType::Integer;
 
 	return ClassifySlow(p, pEnd);
 }

@@ -12,7 +12,7 @@
 //	HRD::CReader<true> Reader(Index);
 //
 // A caller asks for what it expects. Read* returns false and leaves the value in place if it has another type,
-// so the caller can Skip() it. A syntax error stops the reader: all calls return false and IsValid() is false.
+// so the caller can Skip() it. After a syntax error all calls return false and IsValid() is false.
 //
 // Strings are always decoded. They point to the text or to memory of the index, so they are valid until any of them is destroyed or reused.
 // One index must not be read by several threads at once.
@@ -33,12 +33,12 @@ class CCursor
 protected:
 
 	const char*     _pText;
-	const uint32_t* _pEntry; // The current one
 	const CIndex*   _pIndex;
+	const uint32_t* _pEntry; // The current one. Must be the last field, see ReaderAlignment.
 
 public:
 
-	explicit CCursor(const CIndex& Index) : _pText(Index.GetText()), _pEntry(Index.begin()), _pIndex(&Index) {}
+	explicit CCursor(const CIndex& Index) : _pText(Index.GetText()), _pIndex(&Index), _pEntry(Index.begin()) {}
 
 	const char* GetBegin() const { return _pText; }
 	const char* GetEnd() const { return _pText + _pIndex->_TextLength; }
@@ -90,6 +90,16 @@ public:
 
 	void SkipString(char Separator) { MoveTo(_pEntry + 2, Separator); }
 
+	// For checks of the syntax. Returns false at an escape that Build() has left unchecked and that is wrong.
+	DEM_FORCE_INLINE bool SkipCheckedString(char Separator)
+	{
+#if !DEM_HRD_CHECK_ESCAPES
+		if (IsStringEscaped() && !_pIndex->AreEscapesValid(_pEntry)) [[unlikely]] return false;
+#endif
+		SkipString(Separator);
+		return true;
+	}
+
 	DEM_FORCE_INLINE int LevelChange(uint64_t Entry) const { return LevelChanges[static_cast<uint8_t>(_pText[static_cast<uint32_t>(Entry) & ~EscapesMark])]; }
 
 	// Skips an object, an array or a vector by counting brackets. The speed is limited by the number of loads,
@@ -112,10 +122,11 @@ public:
 	}
 };
 
-// The reader is kept in one cache line: with its fields in two lines a value that is cheap to read takes 1-2 cycles more.
-// Not in 32-bit builds: MSVC for x86 passes an object with such alignment by value wrong.
+// The entry pointer of the cursor and the depth are written for each value and must share a cache line, otherwise cheap values
+// are read slower. So the pointer ends the cursor, the fields of the reader follow it and the reader is aligned to 16 bytes.
+// Optimized MSVC code for x86 doesn't copy an over-aligned object passed by value, so 32-bit builds are left unaligned.
 #if DEM_CPU_64
-inline constexpr size_t ReaderAlignment = std::hardware_constructive_interference_size;
+inline constexpr size_t ReaderAlignment = 16;
 #else
 inline constexpr size_t ReaderAlignment = alignof(size_t);
 #endif
@@ -125,10 +136,12 @@ class alignas(ReaderAlignment) CReader
 {
 protected:
 
-	CCursor _Cursor;
-	size_t  _ErrorOffset = 0;
-	int     _Depth = 0;
-	bool    _Failed = false;
+	// Replaces a failure flag, which would not fit in the same 16 bytes. Real offsets are below EscapesMark.
+	static constexpr uint32_t NoError = UINT32_MAX;
+
+	CCursor  _Cursor;
+	int      _Depth = 0;
+	uint32_t _ErrorOffset = NoError;
 
 	enum EStart : uint8_t { Start_None, Start_Word, Start_String, Start_Object, Start_Array, Start_Vector };
 
@@ -148,17 +161,16 @@ protected:
 
 	DEM_NO_INLINE bool Fail()
 	{
-		if (!_Failed)
-		{
-			_Failed = true;
-			_ErrorOffset = _Cursor.GetOffset();
-		}
+		if (IsValid()) _ErrorOffset = static_cast<uint32_t>(_Cursor.GetOffset());
 		return false;
 	}
 
 	bool Open(char Bracket)
 	{
-		if (_Failed || _Cursor.Char() != Bracket) return false;
+		// Fail() changes nothing in a reader that is not valid. With a plain return here MSVC keeps a lot of values on the stack
+		// in a caller that loops over keys with the trusted reader.
+		if (!IsValid()) return Fail();
+		if (_Cursor.Char() != Bracket) return false;
 		if constexpr (!Trusted)
 			if (_Depth >= MaxDepth) return Fail();
 		_Cursor.Advance();
@@ -229,7 +241,7 @@ protected:
 	template<typename F>
 	bool ReadWordAs(F Convert)
 	{
-		if (_Failed || StartOf(_Cursor.Char()) != Start_Word) return false;
+		if (!IsValid() || StartOf(_Cursor.Char()) != Start_Word) return false;
 		if (!Convert(_Cursor.PeekWord())) [[unlikely]] return false;
 		_Cursor.SkipWord(',');
 		return true;
@@ -237,40 +249,120 @@ protected:
 
 	static constexpr uint32_t BitOf(EType Type) { return 1u << static_cast<int>(Type); }
 
-	// From the first element to the end of the vector. ElementType is Invalid for an empty vector.
-	bool SkipVector(EType& ElementType)
+	// The functions below walk with a copy of the cursor. The compiler keeps it in registers, while each move
+	// of the reader's own cursor goes through memory and delays the next one.
+
+	// From the first element to the closing bracket. ElementType is Invalid for an empty vector.
+	// Returns false at what is wrong.
+	DEM_FORCE_INLINE static bool SkipVectorElements(CCursor& Cursor, EType& ElementType)
 	{
 		constexpr uint32_t BothNumbers = BitOf(EType::Integer) | BitOf(EType::Real);
 		uint32_t Types = 0;
 		while (true)
 		{
-			switch (StartOf(_Cursor.Char()))
+			switch (StartOf(Cursor.Char()))
 			{
 				case Start_Word:
 				{
-					const auto Type = ClassifyWord(_Cursor.PeekWord(), _Cursor.GetBegin());
-					if (Type == EType::Invalid || Type == EType::Null) return Fail();
+					const auto Type = ClassifyWord(Cursor.PeekWord(), Cursor.GetBegin());
+					if (Type == EType::Invalid || Type == EType::Null) return false;
 					Types |= BitOf(Type);
-					_Cursor.SkipWord(',');
+					Cursor.SkipWord(',');
 					break;
 				}
 				case Start_String:
 				{
-					Types |= BitOf((_Cursor.Char() == '\'') ? EType::SingleQuotedString : EType::String);
-					_Cursor.SkipString(',');
+					Types |= BitOf((Cursor.Char() == '\'') ? EType::SingleQuotedString : EType::String);
+					if (!Cursor.SkipCheckedString(',')) return false;
 					break;
 				}
 				default:
 				{
-					if (_Cursor.Char() != ')') return Fail();
-					Close();
+					if (Cursor.Char() != ')') return false;
 					ElementType = (Types == BothNumbers) ? EType::Real : Types ? static_cast<EType>(LowestBit(Types)) : EType::Invalid;
 					return true;
 				}
 			}
 
-			if ((Types & (Types - 1)) && Types != BothNumbers) return Fail();
+			if ((Types & (Types - 1)) && Types != BothNumbers) return false;
 		}
+	}
+
+	// Checks a value of any type and moves after it. Returns false at what is wrong.
+	DEM_FORCE_INLINE static bool SkipChecked(CCursor& Cursor, const int StartDepth)
+	{
+		uint64_t IsObject[MaxDepth / 64 + 1];
+		int Depth = StartDepth;
+		bool InObject = false;
+		do
+		{
+			const char c = Cursor.Char();
+			if (Depth > StartDepth && c == (InObject ? '}' : ']'))
+			{
+				Cursor.MoveTo(Cursor.GetPos() + 1, ',');
+				if (--Depth > StartDepth) InObject = (IsObject[(Depth - 1) / 64] >> ((Depth - 1) % 64)) & 1;
+				continue;
+			}
+
+			if (InObject)
+			{
+				const auto Class = ClassOf(c);
+				if (Class & Char_Word) Cursor.SkipWord('=');
+				else if (Class & Char_Quote)
+				{
+					if (!Cursor.SkipCheckedString('=')) return false;
+				}
+				else return false;
+			}
+
+			switch (StartOf(Cursor.Char()))
+			{
+				case Start_Word:
+				{
+					if (ClassifyWord(Cursor.PeekWord(), Cursor.GetBegin()) == EType::Invalid) return false;
+					Cursor.SkipWord(',');
+					break;
+				}
+				case Start_String:
+				{
+					if (!Cursor.SkipCheckedString(',')) return false;
+					break;
+				}
+				case Start_Vector:
+				{
+					if (Depth >= MaxDepth) return false;
+					Cursor.Advance();
+					EType ElementType;
+					if (!SkipVectorElements(Cursor, ElementType)) return false;
+					Cursor.MoveTo(Cursor.GetPos() + 1, ',');
+					break;
+				}
+				case Start_Object:
+				case Start_Array:
+				{
+					if (Depth >= MaxDepth) return false;
+					InObject = (Cursor.Char() == '{');
+					Cursor.Advance();
+					auto& Bits = IsObject[Depth / 64];
+					const uint64_t Bit = 1ull << (Depth % 64);
+					Bits = InObject ? (Bits | Bit) : (Bits & ~Bit);
+					++Depth;
+					break;
+				}
+				default: return false;
+			}
+		}
+		while (Depth > StartDepth);
+		return true;
+	}
+
+	// Not inlined, because its setup would slow down Skip() of words and strings
+	DEM_NO_INLINE bool SkipNested()
+	{
+		CCursor Cursor = _Cursor;
+		const bool Skipped = SkipChecked(Cursor, _Depth);
+		_Cursor.SetPos(Cursor.GetPos());
+		return Skipped || Fail();
 	}
 
 public:
@@ -278,14 +370,14 @@ public:
 	explicit CReader(const CIndex& Index) : _Cursor(Index) {}
 
 	size_t GetOffset() const { return _Cursor.GetOffset(); }
-	size_t GetErrorOffset() const { return _ErrorOffset; }
+	size_t GetErrorOffset() const { return _ErrorOffset; } // Only for a reader that is not valid
 
 	// To be checked once after everything is read
-	bool IsValid() const { return !_Failed; }
+	bool IsValid() const { return _ErrorOffset == NoError; }
 
 	EType PeekType()
 	{
-		if (_Failed) return EType::Invalid;
+		if (!IsValid()) return EType::Invalid;
 		switch (StartOf(_Cursor.Char()))
 		{
 			case Start_Word:
@@ -309,14 +401,17 @@ public:
 	bool BeginVector(EType& ElementType)
 	{
 		if (!Open('(')) return false;
-		const auto* const pFirst = _Cursor.GetPos();
 		if constexpr (!Trusted)
 		{
-			if (!SkipVector(ElementType)) return false;
-			++_Depth; // Return inside
+			// The reader stays at the first element
+			CCursor Cursor = _Cursor;
+			if (SkipVectorElements(Cursor, ElementType)) return true;
+			_Cursor.SetPos(Cursor.GetPos());
+			return Fail();
 		}
 		else
 		{
+			const auto* const pFirst = _Cursor.GetPos();
 			const char First = _Cursor.Char();
 			if (StartOf(First) != Start_Word || IsKeywordStart(First))
 			{
@@ -336,16 +431,16 @@ public:
 					break;
 				}
 			}
+			_Cursor.SetPos(pFirst);
+			return true;
 		}
-		_Cursor.SetPos(pFirst);
-		return true;
 	}
 
 	// The root object doesn't need BeginObject. Returns false when the object ends.
 	// Inlined to keep keys in registers
 	DEM_FORCE_INLINE bool NextKey(std::string_view& Key)
 	{
-		if (_Failed) return false;
+		if (!IsValid()) return false;
 		const char c = _Cursor.Char();
 		if (ClassOf(c) & Char_Word) [[likely]]
 		{
@@ -365,19 +460,22 @@ public:
 		return true;
 	}
 
-	// The same but doesn't decode the key
+	// The same but checks the key instead of decoding it
 	bool SkipKey()
 	{
-		if (_Failed) return false;
+		if (!IsValid()) return false;
 		const auto Class = ClassOf(_Cursor.Char());
 		if (Class & Char_Word) _Cursor.SkipWord('=');
-		else if (Class & Char_Quote) _Cursor.SkipString('=');
+		else if (Class & Char_Quote)
+		{
+			if (!_Cursor.SkipCheckedString('=')) return Fail();
+		}
 		else return EndObject();
 		return true;
 	}
 
-	bool NextElement() { return !_Failed && (_Cursor.Char() != ']' || Close()); }
-	bool NextVectorElement() { return !_Failed && (_Cursor.Char() != ')' || Close()); }
+	bool NextElement() { return IsValid() && (_Cursor.Char() != ']' || Close()); }
+	bool NextVectorElement() { return IsValid() && (_Cursor.Char() != ')' || Close()); }
 
 	bool ReadNull() { return ReadWordAs(&ParseNull); }
 
@@ -392,7 +490,7 @@ public:
 	{
 		return ReadWordAs([this, &Out](std::string_view Word)
 		{
-			return Numbers::Parse(Word.data(), Word.data() + Word.size(), _Cursor.GetBegin(), Out);
+			return Numbers::Parse<Trusted>(Word.data(), Word.data() + Word.size(), _Cursor.GetBegin(), Out);
 		});
 	}
 
@@ -401,13 +499,13 @@ public:
 	{
 		return ReadWordAs([this, &Out](std::string_view Word)
 		{
-			return Numbers::Parse(Word.data(), Word.data() + Word.size(), _Cursor.GetBegin(), Out);
+			return Numbers::Parse<Trusted>(Word.data(), Word.data() + Word.size(), _Cursor.GetBegin(), Out);
 		});
 	}
 
 	bool Read(std::string_view& Out)
 	{
-		if (_Failed || !(ClassOf(_Cursor.Char()) & Char_Quote)) return false;
+		if (!IsValid() || !(ClassOf(_Cursor.Char()) & Char_Quote)) return false;
 		_Cursor.ReadString(Out, ',');
 		return true;
 	}
@@ -437,11 +535,12 @@ public:
 		return false;
 	}
 
-	// Reads a simple value or tells the type of a composite one without entering it
-	EType ReadAny(CScalar& Out)
+	// Reads a simple value or tells the type of a composite one without entering it.
+	// Inlined, because the call is a noticeable part of the time of a short value.
+	DEM_FORCE_INLINE EType ReadAny(CScalar& Out)
 	{
 		Out.Type = EType::Invalid;
-		if (_Failed) return EType::Invalid;
+		if (!IsValid()) return EType::Invalid;
 		const char c = _Cursor.Char();
 		switch (StartOf(c))
 		{
@@ -451,7 +550,7 @@ public:
 				const bool IsKeyword = IsKeywordStart(Word[0]);
 				if (IsKeyword && ParseBool(Word, Out.Bool)) Out.Type = EType::Bool;
 				else if (IsKeyword && ParseNull(Word)) Out.Type = EType::Null;
-				else if (Numbers::Parse(Word.data(), Word.data() + Word.size(), _Cursor.GetBegin(), Out.Number)) Out.Type = Out.Number.Type;
+				else if (Numbers::Parse<Trusted>(Word.data(), Word.data() + Word.size(), _Cursor.GetBegin(), Out.Number)) Out.Type = Out.Number.Type;
 				else
 				{
 					Fail();
@@ -463,6 +562,7 @@ public:
 			case Start_String:
 			{
 				Out.Type = (c == '\'') ? EType::SingleQuotedString : EType::String;
+				// The string is in a union, its lifetime starts here
 				_Cursor.ReadString(*new (&Out.String) std::string_view, ',');
 				return Out.Type;
 			}
@@ -473,13 +573,37 @@ public:
 		}
 	}
 
-	// Skips a value of any type. An error inside it is found only if the reader is not trusted.
+protected:
+
+	// Skips a value of any type and checks its syntax, whatever DEM_HRD_CHECK_SKIPPED is
+	bool SkipAndCheck()
+	{
+		if (!IsValid()) return false;
+
+		switch (StartOf(_Cursor.Char()))
+		{
+			case Start_Word:
+			{
+				if (ClassifyWord(_Cursor.PeekWord(), _Cursor.GetBegin()) == EType::Invalid) return Fail();
+				_Cursor.SkipWord(',');
+				return true;
+			}
+			case Start_String: return _Cursor.SkipCheckedString(',') || Fail();
+			default:           return SkipNested();
+		}
+	}
+
+	friend bool Check(CReader<false> Reader); // Calls SkipAndCheck()
+
+public:
+
+	// Skips a value of any type. An error inside it is found only if the reader is not trusted and DEM_HRD_CHECK_SKIPPED is set.
 	bool Skip()
 	{
-		if (_Failed) return false;
-
-		if constexpr (Trusted)
+		if constexpr (Trusted || !DEM_HRD_CHECK_SKIPPED)
 		{
+			if (!IsValid()) return false;
+
 			switch (StartOf(_Cursor.Char()))
 			{
 				case Start_None:   return Fail();
@@ -489,61 +613,14 @@ public:
 			}
 			return true;
 		}
-		else
-		{
-			uint64_t IsObject[MaxDepth / 64 + 1];
-			const int StartDepth = _Depth;
-			bool InObject = false;
-			do
-			{
-				const char c = _Cursor.Char();
-				if (_Depth > StartDepth && c == (InObject ? '}' : ']'))
-				{
-					Close();
-					if (_Depth > StartDepth) InObject = (IsObject[(_Depth - 1) / 64] >> ((_Depth - 1) % 64)) & 1;
-					continue;
-				}
-
-				if (InObject && !SkipKey()) return Fail();
-
-				switch (StartOf(_Cursor.Char()))
-				{
-					case Start_Word:
-					{
-						if (ClassifyWord(_Cursor.PeekWord(), _Cursor.GetBegin()) == EType::Invalid) return Fail();
-						_Cursor.SkipWord(',');
-						break;
-					}
-					case Start_String:
-					{
-						_Cursor.SkipString(',');
-						break;
-					}
-					case Start_Vector:
-					{
-						EType ElementType;
-						if (!Open('(') || !SkipVector(ElementType)) return false;
-						break;
-					}
-					case Start_Object:
-					case Start_Array:
-					{
-						InObject = (_Cursor.Char() == '{');
-						if (!Open(_Cursor.Char())) return false;
-						auto& Bits = IsObject[(_Depth - 1) / 64];
-						const uint64_t Bit = 1ull << ((_Depth - 1) % 64);
-						Bits = InObject ? (Bits | Bit) : (Bits & ~Bit);
-						break;
-					}
-					default: return Fail();
-				}
-			}
-			while (_Depth > StartDepth);
-			return true;
-		}
+		else return SkipAndCheck();
 	}
 };
 //---------------------------------------------------------------------
+
+#if DEM_CPU_64
+static_assert(sizeof(CReader<>) == 2 * ReaderAlignment, "Fields must stay packed, see ReaderAlignment");
+#endif
 
 // Checks the syntax from the current position of the reader, which must be in the root, to the end of the text
 [[nodiscard]] bool Check(CReader<> Reader);
