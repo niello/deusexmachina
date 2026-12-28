@@ -15,14 +15,13 @@ constexpr uint32_t PART_BITS = std::countr_zero(PART_COUNT); // log2
 constexpr uint32_t INITIAL_BITS = std::countr_zero(INITIAL_BUCKET_COUNT); // log2
 static_assert(std::has_single_bit(PART_COUNT) && std::has_single_bit(INITIAL_BUCKET_COUNT) && PART_COUNT < INITIAL_BUCKET_COUNT);
 
-// Position of a record is a block index (high 16 bits) and an offset in units (low 16 bits), 0 is no record
 constexpr size_t MAX_BLOCK_COUNT = 0x10000;
 constexpr size_t BLOCK_SIZE = 65536;
 constexpr size_t UNIT_SIZE = alignof(CStringIDRecord);
 
 using CBucket = std::atomic<uint32_t>;
 
-static constinit char*                 Blocks[MAX_BLOCK_COUNT]{};
+static constinit void*                 Blocks[MAX_BLOCK_COUNT]{ const_cast<CStringIDRecord*>(&EmptyStringIDRecord) };
 static constinit std::atomic<uint32_t> BlockCount = 1;
 static constinit CBucket               InitialBuckets[INITIAL_BUCKET_COUNT]{};
 
@@ -38,9 +37,9 @@ static char* AllocatePermanently(size_t Size)
 }
 //---------------------------------------------------------------------
 
-static CStringIDRecord* GetRecord(uint32_t Position)
+static CStringIDRecord* GetRecordByPosition(uint32_t Position)
 {
-	return reinterpret_cast<CStringIDRecord*>(Blocks[Position >> 16] + (Position & 0xffff) * UNIT_SIZE);
+	return reinterpret_cast<CStringIDRecord*>(static_cast<char*>(Blocks[Position >> 16]) + (Position & 0xffff) * UNIT_SIZE);
 }
 //---------------------------------------------------------------------
 
@@ -49,7 +48,8 @@ static uint32_t AddBlock(size_t Size)
 	const uint32_t Index = BlockCount.fetch_add(1, std::memory_order_relaxed);
 	if (Index >= MAX_BLOCK_COUNT) ::Sys::Error("CStringID > no space for interned strings\n");
 	Blocks[Index] = AllocatePermanently(Size);
-	return Index << 16;
+	::new (Blocks[Index]) uint32_t(Index);
+	return Index << 16 | 1;
 }
 //---------------------------------------------------------------------
 
@@ -63,7 +63,7 @@ protected:
 	CBucket*              _AddedBuckets[32]{}; // This limit is never reached even with worst parameters
 	std::mutex            _Mutex;
 	size_t                _Count = 0;
-	uint32_t              _FreePosition = BLOCK_SIZE / UNIT_SIZE; // Block 0 is not used
+	uint32_t              _FreePosition = BLOCK_SIZE / UNIT_SIZE; // Block 0 has only the empty record
 
 	CBucket& GetBucket(uint64_t Hash, uint32_t Bits) const
 	{
@@ -85,8 +85,8 @@ protected:
 			const uint64_t RangeStart = (FirstIndex + i) << (64 - Bits);
 			const uint64_t RangeMiddle = RangeStart | (uint64_t(1) << (63 - Bits));
 			uint32_t Position = GetBucket(RangeStart, Bits).load(std::memory_order_relaxed);
-			while (Position && GetRecord(Position)->Hash < RangeMiddle)
-				Position = GetRecord(Position)->NextPosition.load(std::memory_order_relaxed);
+			while (Position && GetRecordByPosition(Position)->Hash < RangeMiddle)
+				Position = GetRecordByPosition(Position)->NextPosition.load(std::memory_order_relaxed);
 			::new (pNewBuckets + i) CBucket(Position);
 		}
 		_AddedBuckets[Bits - INITIAL_BITS] = pNewBuckets;
@@ -96,7 +96,7 @@ protected:
 	uint32_t AllocateRecord(size_t Size)
 	{
 		// Long strings get their own block, so at most a quarter of a shared block is left unused
-		if (Size > BLOCK_SIZE / 4) return AddBlock(Size);
+		if (Size > BLOCK_SIZE / 4) return AddBlock(UNIT_SIZE + Size);
 		if ((_FreePosition & 0xffff) * UNIT_SIZE + Size > BLOCK_SIZE) _FreePosition = AddBlock(BLOCK_SIZE);
 		const uint32_t Position = _FreePosition;
 		_FreePosition += static_cast<uint32_t>(Size / UNIT_SIZE);
@@ -110,7 +110,7 @@ public:
 		pLink = &GetBucket(Hash, _Bits.load(std::memory_order_acquire));
 		while (const uint32_t Position = pLink->load(std::memory_order_acquire))
 		{
-			auto* pRecord = GetRecord(Position);
+			auto* pRecord = GetRecordByPosition(Position);
 			if (pRecord->Hash >= Hash)
 			{
 				if (pRecord->Hash > Hash) break;
@@ -123,6 +123,8 @@ public:
 
 	DEM_NO_INLINE const CStringIDRecord* FindOrAdd(std::string_view Str, uint64_t Hash)
 	{
+		if (Str.size() > std::numeric_limits<uint16_t>::max()) ::Sys::Error("CStringID > too long string\n");
+
 		std::lock_guard Lock(_Mutex);
 
 		// Must be before Find, because growing invalidates pLink
@@ -133,7 +135,7 @@ public:
 
 		const size_t Size = (offsetof(CStringIDRecord, Text) + Str.size() + 1 + UNIT_SIZE - 1) & ~(UNIT_SIZE - 1);
 		const uint32_t Position = AllocateRecord(Size);
-		auto* pRecord = ::new (GetRecord(Position)) CStringIDRecord{ Hash, pLink->load(std::memory_order_relaxed), static_cast<uint32_t>(Str.size()) };
+		auto* pRecord = ::new (GetRecordByPosition(Position)) CStringIDRecord{ Hash, pLink->load(std::memory_order_relaxed), static_cast<uint16_t>(Str.size()), static_cast<uint16_t>(Position) };
 		char* pText = reinterpret_cast<char*>(pRecord) + offsetof(CStringIDRecord, Text);
 		std::memcpy(pText, Str.data(), Str.size());
 		pText[Str.size()] = 0;
@@ -149,6 +151,12 @@ static CStringIDTable& GetTable(uint64_t Hash)
 {
 	// Two shifts because with one part it would be a shift by 64, which is UB
 	return Tables[Hash >> 32 >> (32 - PART_BITS)];
+}
+//---------------------------------------------------------------------
+
+CStringID::CStringID(CStrIDPosition Position)
+	: pString(GetRecordByPosition(Position.Value)->Text)
+{
 }
 //---------------------------------------------------------------------
 

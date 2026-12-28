@@ -12,15 +12,25 @@
 namespace Data
 {
 
+// Position of a record is a block index (high 16 bits) and an offset in alignment units (low 16 bits), 0 is the empty record
 struct CStringIDRecord
 {
 	uint64_t              Hash;
-	std::atomic<uint32_t> NextPosition;
-	uint32_t              Length;
-	char                  Text[8]; // Continues after the structure
+	std::atomic<uint32_t> NextPosition; // 0 means the end of a chain
+	uint16_t              Length;
+	uint16_t              Offset;       // From the block start in units
+	char                  Text[8];      // Continues after the structure
 };
 
 inline constexpr CStringIDRecord EmptyStringIDRecord{ DEM::Utils::Hash(std::string_view{}) };
+
+// Takes half the space of CStringID but must be converted back for use
+struct CStrIDPosition
+{
+	uint32_t Value = 0; // 0 for an empty string
+
+	constexpr bool operator ==(const CStrIDPosition&) const noexcept = default;
+};
 
 class CStringID
 {
@@ -39,6 +49,7 @@ public:
 	static const CStringID Empty;
 
 	constexpr CStringID() = default;
+	explicit CStringID(CStrIDPosition Position);
 
 	uintptr_t        GetID() const { return reinterpret_cast<uintptr_t>(pString); }
 	uint64_t         GetHash() const { return GetRecord().Hash; }
@@ -48,6 +59,16 @@ public:
 
 	constexpr bool   IsValid() const { return pString != EmptyStringIDRecord.Text; }
 	constexpr explicit operator bool() const { return IsValid(); }
+
+	explicit operator CStrIDPosition() const
+	{
+		if (!IsValid()) return {};
+
+		// The first unit of a block stores the block index
+		const auto& Record = GetRecord();
+		const char* pBlock = reinterpret_cast<const char*>(&Record) - Record.Offset * alignof(CStringIDRecord);
+		return { *reinterpret_cast<const uint32_t*>(pBlock) << 16 | Record.Offset };
+	}
 
 	auto             operator <=>(const CStringID& Other) const noexcept = default;
 	constexpr bool   operator ==(const CStringID& Other) const noexcept = default;
@@ -61,6 +82,7 @@ inline auto format_as(CStringID ID) { return ID.ToStringView(); }
 }
 
 using CStrID = Data::CStringID;
+using CStrIDPosition = Data::CStrIDPosition;
 
 namespace DEM::Literals
 {
