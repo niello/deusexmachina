@@ -13,8 +13,17 @@ class CFloatSelectorNode : public CSelectorNodeBase
 {
 protected:
 
+	struct CRecord
+	{
+		CVariant Variant;
+		float    From;
+		float    To;
+	};
+
 	CStrID               _ParamID;
 	TVar<float>          _ParamHandle; // Cached for fast access
+
+	std::vector<CRecord> _Variants;
 
 	virtual CVariant* SelectVariant(CAnimationUpdateContext& Context) override;
 
@@ -23,6 +32,8 @@ public:
 	CFloatSelectorNode(CStrID ParamID);
 
 	virtual void Init(CAnimationInitContext& Context) override;
+
+	void AddVariant(PAnimGraphNode&& Node, float From, float To, float BlendTime = 0.f, U32 InterruptionPriority = 0);
 };
 
 }
