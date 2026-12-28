@@ -452,7 +452,13 @@ public:
 	}
 
 	template<typename T, typename U>
-	bool Set(TVar<T> Handle, U&& Value) { return Set(static_cast<HVar>(Handle), static_cast<T>(std::forward<U>(Value))); }
+	bool Set(TVar<T> Handle, U&& Value)
+	{
+		if constexpr (std::is_same_v<std::remove_cvref_t<U>, T>)
+			return Set(static_cast<HVar>(Handle), std::forward<U>(Value));
+		else
+			return Set(static_cast<HVar>(Handle), static_cast<T>(std::forward<U>(Value)));
+	}
 
 	// Small types are passed by value, so that Set<T>(ID, Value) accepts any value
 	template<typename T> requires DEM::Meta::should_pass_by_value<T>
