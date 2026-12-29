@@ -171,6 +171,28 @@ HEntity ResolveEntityID(const Data::PParams& Params, CStrID ParamID, const CGame
 }
 //---------------------------------------------------------------------
 
+bool CCompositeCondition::SubscribeRelevantEvents(std::vector<Events::CConnection>& OutSubs, const CConditionContext& Ctx, const FEventCallback& Callback) const
+{
+	const auto& Params = Ctx.Condition.Params;
+	if (!Params) return true;
+
+	const auto* pLogic = Ctx.Session.FindFeature<CLogicRegistry>();
+	if (!pLogic) return false;
+
+	bool AllChangesCovered = true;
+	for (const auto& Param : *Params)
+	{
+		const auto& Child = Param.GetRawValue().GetValue<CConditionData>();
+		if (!Child.Type) continue;
+
+		const auto* pCondition = pLogic->FindCondition(Child.Type);
+		if (!pCondition || !pCondition->SubscribeRelevantEvents(OutSubs, { Child, Ctx.Session, Ctx.pVars }, Callback))
+			AllChangesCovered = false;
+	}
+	return AllChangesCovered;
+}
+//---------------------------------------------------------------------
+
 bool CAndCondition::Evaluate(const CConditionContext& Ctx) const
 {
 	const auto& Params = Ctx.Condition.Params;

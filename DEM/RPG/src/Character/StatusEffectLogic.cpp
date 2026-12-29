@@ -672,7 +672,7 @@ bool AddStatusEffect(Game::CGameSession& Session, Game::CGameWorld& World, Game:
 	{
 		if (auto* pCondition = pConditions->FindCondition(Instance->ValidityCondition.Type))
 		{
-			pCondition->SubscribeRelevantEvents(Instance->ConditionSubs, { Instance->ValidityCondition, Session, &Vars },
+			const bool AllChangesCovered = pCondition->SubscribeRelevantEvents(Instance->ConditionSubs, { Instance->ValidityCondition, Session, &Vars },
 				[pStatusEffectComponent, pInstance = Instance.get(), &Session, EffectID = Effect.ID, TargetID](std::unique_ptr<Game::CGameVarStorage>& EventVars)
 			{
 				// Skip already expired instances
@@ -694,6 +694,9 @@ bool AddStatusEffect(Game::CGameSession& Session, Game::CGameWorld& World, Game:
 					}
 				}
 			});
+
+			// Fall back to checking each frame
+			if (!AllChangesCovered) Instance->ConditionSubs.clear();
 		}
 	}
 

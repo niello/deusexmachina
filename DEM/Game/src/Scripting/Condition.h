@@ -50,7 +50,7 @@ public:
 
 	virtual bool Evaluate(const CConditionContext& Ctx) const = 0;
 	virtual void GetText(std::string& Out, const CConditionContext& Ctx) const {}
-	virtual void SubscribeRelevantEvents(std::vector<Events::CConnection>& OutSubs, const CConditionContext& Ctx, const FEventCallback& Callback) const {}
+	virtual bool SubscribeRelevantEvents(std::vector<Events::CConnection>& OutSubs, const CConditionContext& Ctx, const FEventCallback& Callback) const { return false; }
 };
 
 class CFalseCondition : public ICondition
@@ -61,9 +61,17 @@ public:
 
 	virtual bool Evaluate(const CConditionContext& Ctx) const override { return false; }
 	virtual void GetText(std::string& Out, const CConditionContext& Ctx) const { Out.append("[NEVER]"); }
+	virtual bool SubscribeRelevantEvents(std::vector<Events::CConnection>& OutSubs, const CConditionContext& Ctx, const FEventCallback& Callback) const override { return true; }
 };
 
-class CAndCondition : public ICondition
+class CCompositeCondition : public ICondition
+{
+public:
+
+	virtual bool SubscribeRelevantEvents(std::vector<Events::CConnection>& OutSubs, const CConditionContext& Ctx, const FEventCallback& Callback) const override;
+};
+
+class CAndCondition : public CCompositeCondition
 {
 public:
 
@@ -72,7 +80,7 @@ public:
 	virtual bool Evaluate(const CConditionContext& Ctx) const override;
 };
 
-class COrCondition : public ICondition
+class COrCondition : public CCompositeCondition
 {
 public:
 
@@ -81,7 +89,7 @@ public:
 	virtual bool Evaluate(const CConditionContext& Ctx) const override;
 };
 
-class CNotCondition : public ICondition
+class CNotCondition : public CCompositeCondition
 {
 public:
 

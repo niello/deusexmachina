@@ -24,9 +24,11 @@ void CScriptCondition::GetText(std::string& Out, const CConditionContext& Ctx) c
 }
 //---------------------------------------------------------------------
 
-void CScriptCondition::SubscribeRelevantEvents(std::vector<Events::CConnection>& OutSubs, const CConditionContext& Ctx, const FEventCallback& Callback) const
+bool CScriptCondition::SubscribeRelevantEvents(std::vector<Events::CConnection>& OutSubs, const CConditionContext& Ctx, const FEventCallback& Callback) const
 {
-	if (!Callback) return;
+	if (!Callback) return false;
+
+	const auto PrevSubCount = OutSubs.size();
 
 	Scripting::LuaCall<void>(_FnSubscribeRelevantEvents, OutSubs, Ctx.Condition.Params, Ctx.pVars, [Callback](sol::stack_object Arg)
 	{
@@ -44,6 +46,9 @@ void CScriptCondition::SubscribeRelevantEvents(std::vector<Events::CConnection>&
 			::Sys::Error("SubscribeRelevantEvents Lua callback must be called with no arg, nil or a result of CGameVarStorage.new_unique()");
 		}
 	});
+
+	// A script may find nothing to subscribe to, e.g. when an entity has no required component
+	return OutSubs.size() > PrevSubCount;
 }
 //---------------------------------------------------------------------
 

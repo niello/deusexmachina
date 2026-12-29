@@ -71,7 +71,6 @@ void CBehaviourTreeCondition::OnTreeStarted(U16 SelfIdx, CBehaviourTreePlayer& P
 	auto* pBrain = pWorld->FindComponent<const CAIStateComponent>(Player.GetActorID());
 	if (!pBrain) return;
 
-	//!!!FIXME: here and in quests must ensure that composite conditions subscribe correctly! now it seems that they don't!
 	const auto PrevSubCount = Player.Subscriptions().size();
 	// FIXME: the player is stored in a component and may be moved when the component storage grows, then "Player" becomes invalid!
 	pCondition->SubscribeRelevantEvents(Player.Subscriptions(), { _Condition, *Player.GetSession(), &pBrain->Blackboard.GetStorage() },
