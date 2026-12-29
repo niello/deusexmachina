@@ -1,8 +1,6 @@
 #include "HRDErrors.h"
 #include <Data/HRD/HRDFirstPass.h>
 #include <Data/HRD/HRDNumbers.h>
-#include <fmt/format.h>
-#include <algorithm>
 
 namespace DEM::HRD
 {

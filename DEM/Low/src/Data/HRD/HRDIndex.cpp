@@ -1,10 +1,6 @@
 #include "HRDIndex.h"
 #include <Data/HRD/HRDTypes.h>
-#include <System/System.h>
 #include <System/CPU.h>
-#include <algorithm>
-#include <bit>
-#include <cstring>
 #include "HRDFirstPass.inl"
 
 // Set in CMake
@@ -68,7 +64,6 @@ struct CSimd128
 		return Classes != 0;
 	}
 
-	// 32-bit offsets
 	DEM_FORCE_INLINE static uint32_t CountBits(uint64_t Bits) { return static_cast<uint32_t>(std::popcount(Bits)); }
 	DEM_FORCE_INLINE static uint64_t ClearLowestBit(uint64_t Bits) { return Bits & (Bits - 1); }
 
@@ -138,7 +133,7 @@ bool CIndex::Build(const char* pText, size_t Length, bool Trusted)
 	if (_Capacity < Length + 16)
 	{
 		_Capacity = Length + 16;
-		_Entries = std::make_unique_for_overwrite<uint32_t[]>(_Capacity); // Not zeroed, the first pass writes every entry that is read
+		_Entries = std::make_unique_for_overwrite<uint32_t[]>(_Capacity);
 	}
 
 	_pText = pText;

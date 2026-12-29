@@ -1,6 +1,5 @@
 #include "HRDNumbers.h"
 #include <Math/Multiply128.h>
-#include <algorithm>
 #include <charconv>
 
 namespace DEM::HRD::Numbers

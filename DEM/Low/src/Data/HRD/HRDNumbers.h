@@ -1,10 +1,5 @@
 #pragma once
 #include <Data/HRD/HRDTypes.h>
-#include <bit>
-#include <concepts>
-#include <cstring>
-#include <limits>
-#include <emmintrin.h>
 
 // Conversion of a whole unquoted word to a number. pBegin is the start of the readable memory before the word.
 
@@ -30,7 +25,6 @@ struct CDecimal
 	bool     Special = false;   // inf or nan
 };
 
-// Returns Invalid if the word isn't a number
 EType Scan(const char* p, const char* pEnd, CDecimal& Out);
 
 // For words that are not simple numbers

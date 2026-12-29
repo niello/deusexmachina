@@ -142,7 +142,6 @@ uint64_t Find(const char* p, char c)
 }
 //---------------------------------------------------------------------
 
-// Returns pEnd if there are no such characters
 template<typename TSimd>
 DEM_FORCE_INLINE const char* FindFirst(const char* p, const char* pEnd, char a, char b)
 {

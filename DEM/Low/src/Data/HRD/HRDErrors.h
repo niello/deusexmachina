@@ -1,6 +1,5 @@
 #pragma once
 #include <string>
-#include <string_view>
 
 // Error messages in the format of a compiler, Visual Studio opens the place by a double click on them:
 //
@@ -11,7 +10,6 @@
 namespace DEM::HRD
 {
 
-// Offset is a position in the text, e.g. from CReader
 std::string FormatError(std::string_view FileName, std::string_view Text, size_t Offset, std::string_view Message);
 
 // Finds the first syntax error and tells what is wrong. Returns an empty string for a valid text.

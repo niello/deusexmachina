@@ -1,13 +1,7 @@
 #pragma once
-#include <StdCfg.h>
 #include <System/System.h>
 #include <array>
-#include <bit>
-#include <climits>
-#include <cstdint>
-#include <emmintrin.h>
 #include <immintrin.h>
-#include <string_view>
 
 // Language elements of HRD. See Docs/FileFormats/HRD.md for the grammar.
 

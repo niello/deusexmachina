@@ -1,8 +1,6 @@
 #pragma once
 #include <Data/HRD/HRDIndex.h>
 #include <Data/HRD/HRDNumbers.h>
-#include <cstring>
-#include <new>
 #include <span>
 
 // Pull reader of HRD language elements. Knows nothing about C++ types that values are loaded to.
@@ -238,7 +236,6 @@ protected:
 		return Numbers::Classify(Word.data(), Word.data() + Word.size(), pBegin);
 	}
 
-	// Moves only if the word is converted successfully
 	template<typename F>
 	bool ReadWordAs(F Convert)
 	{
@@ -372,8 +369,6 @@ public:
 
 	size_t GetOffset() const { return _Cursor.GetOffset(); }
 	size_t GetErrorOffset() const { return _ErrorOffset; } // Only for a reader that is not valid
-
-	// To be checked once after everything is read
 	bool IsValid() const { return _ErrorOffset == NoError; }
 
 	EType PeekType()
@@ -495,7 +490,6 @@ public:
 		});
 	}
 
-	// Integer or Real, whichever the text is
 	bool Read(CNumber& Out)
 	{
 		return ReadWordAs([this, &Out](std::string_view Word)
