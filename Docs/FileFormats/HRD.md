@@ -2,7 +2,7 @@
 
 HRD (human-readable data) is the text format for game data, configs and other files edited by hand. It has roughly the same data model as JSON, with less punctuation, comments, two kinds of strings and typed vectors.
 
-> This grammar is implemented by `DEM::HRD::CReader` in `Data/HRD`. The old `CHRDParser`, which still loads all the data, doesn't support all of it.
+> This grammar is implemented by `DEM::HRD::CReader` and `CWriter` in `Data/HRD`. The converters in `Tools` are built from the same files.
 
 ```
 // An item template

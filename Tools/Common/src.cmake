@@ -2,7 +2,6 @@ set(DEM_TOOLS_COMMON_HEADERS
 	ContentForgeTool.h
 	Data.h
 	DataScheme.h
-	HRDParser.h
 	Logging.h
 	ParamsUtils.h
 	StringID.h
@@ -22,7 +21,7 @@ set(DEM_TOOLS_COMMON_SOURCES
 	ContentForgeTool.cpp
 	Data.cpp
 	DataScheme.cpp
-	HRDParser.cpp
+	EngineAssert.cpp
 	ParamsUtils.cpp
 	StringID.cpp
 	StringIDStorage.cpp

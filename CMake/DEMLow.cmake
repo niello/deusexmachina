@@ -63,7 +63,6 @@ set(DEM_L1_LOW_HEADERS
 	DEM/Low/src/Data/FunctionTraits.h
 	DEM/Low/src/Data/HandleArray.h
 	DEM/Low/src/Data/Hash.h
-	DEM/Low/src/Data/HRDParser.h
 	DEM/Low/src/Data/LineBuffer.h
 	DEM/Low/src/Data/List.h
 	DEM/Low/src/Data/LuaTextResolver.h
@@ -103,6 +102,7 @@ set(DEM_L1_LOW_HEADERS
 	DEM/Low/src/Data/HRD/HRDPowers.inl
 	DEM/Low/src/Data/HRD/HRDReader.h
 	DEM/Low/src/Data/HRD/HRDTypes.h
+	DEM/Low/src/Data/HRD/HRDWriter.h
 	DEM/Low/src/Debug/DebugDraw.h
 	DEM/Low/src/Debug/DebugUtils.h
 	DEM/Low/src/Debug/LuaConsole.h
@@ -167,7 +167,6 @@ set(DEM_L1_LOW_HEADERS
 	DEM/Low/src/IO/BinaryWriter.h
 	DEM/Low/src/IO/FileSystem.h
 	DEM/Low/src/IO/FSBrowser.h
-	DEM/Low/src/IO/HRDWriter.h
 	DEM/Low/src/IO/IOFwd.h
 	DEM/Low/src/IO/IOServer.h
 	DEM/Low/src/IO/PathUtils.h
@@ -409,7 +408,6 @@ set(DEM_L1_LOW_SOURCES
 	DEM/Low/src/Data/Buffer.cpp
 	DEM/Low/src/Data/Data.cpp
 	DEM/Low/src/Data/DataScheme.cpp
-	DEM/Low/src/Data/HRDParser.cpp
 	DEM/Low/src/Data/LuaTextResolver.cpp
 	DEM/Low/src/Data/Params.cpp
 	DEM/Low/src/Data/ParamsTextResolver.cpp
@@ -422,6 +420,7 @@ set(DEM_L1_LOW_SOURCES
 	DEM/Low/src/Data/HRD/HRDIndex.cpp
 	DEM/Low/src/Data/HRD/HRDNumbers.cpp
 	DEM/Low/src/Data/HRD/HRDReader.cpp
+	DEM/Low/src/Data/HRD/HRDWriter.cpp
 	DEM/Low/src/Debug/DebugDraw.cpp
 	DEM/Low/src/Debug/DebugUtils.cpp
 	DEM/Low/src/Debug/LuaConsole.cpp
@@ -469,7 +468,6 @@ set(DEM_L1_LOW_SOURCES
 	DEM/Low/src/IO/BinaryReader.cpp
 	DEM/Low/src/IO/BinaryWriter.cpp
 	DEM/Low/src/IO/FSBrowser.cpp
-	DEM/Low/src/IO/HRDWriter.cpp
 	DEM/Low/src/IO/IOServer.cpp
 	DEM/Low/src/IO/PathUtils.cpp
 	DEM/Low/src/IO/TextReader.cpp

@@ -11,9 +11,15 @@ namespace Data
 	typedef Ptr<class CDataScheme> PDataScheme;
 }
 
+namespace IO
+{
+	class IStream;
+}
+
 namespace ParamsUtils
 {
 
+bool LoadParamsFromHRD(IO::IStream& Stream, std::string_view FileName, Data::CParams& Out);
 Data::PParams LoadParamsFromHRD(const char* pFileName);
 Data::PParams LoadParamsFromPRM(const char* pFileName);
 Data::PParams LoadDescFromPRM(const char* pRootPath, const char* pRelativeFileName);

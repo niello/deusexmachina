@@ -2,8 +2,7 @@
 #include <Physics/CollisionShape.h>
 #include <Resources/ResourceManager.h>
 #include <IO/Stream.h>
-#include <Data/Buffer.h>
-#include <Data/HRDParser.h>
+#include <Data/ParamsUtils.h>
 #include <Data/Params.h>
 #include <Data/DataArray.h>
 #include <Math/SIMDMath.h>
@@ -21,19 +20,11 @@ const DEM::Core::CRTTI& CCollisionLoaderHRD::GetResultType() const
 DEM::Core::PObject CCollisionLoaderHRD::CreateResource(CStrID UID)
 {
 	const char* pOutSubId;
-	Data::PBuffer Buffer;
-	{
-		IO::PStream Stream = _ResMgr.CreateResourceStream(UID.CStr(), pOutSubId, IO::SAP_SEQUENTIAL);
-		if (!Stream || !Stream->IsOpened()) return nullptr;
-		Buffer = Stream->ReadAll();
-	}
-	if (!Buffer) return nullptr;
+	IO::PStream Stream = _ResMgr.CreateResourceStream(UID.CStr(), pOutSubId, IO::SAP_SEQUENTIAL);
+	if (!Stream || !Stream->IsOpened()) return nullptr;
 
 	Data::CParams Params;
-	{
-		Data::CHRDParser Parser;
-		if (!Parser.ParseBuffer(static_cast<const char*>(Buffer->GetConstPtr()), Buffer->GetSize(), Params)) return nullptr;
-	}
+	if (!ParamsUtils::LoadParamsFromHRD(*Stream, UID.ToStringView(), Params)) return nullptr;
 
 	const auto Type = Params.Get("Type"_sid, CStrID::Empty);
 	const rtm::vector4f Offset = Math::ToSIMD(Params.Get("Offset"_sid, vector3::Zero));

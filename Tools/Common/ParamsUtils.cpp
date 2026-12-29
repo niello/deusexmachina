@@ -1,6 +1,8 @@
 #include "ParamsUtils.h"
 #include <Utils.h>
-#include <HRDParser.h>
+#include <Data/HRD/HRDErrors.h>
+#include <Data/HRD/HRDReader.h>
+#include <Data/HRD/HRDWriter.h>
 #include <filesystem>
 
 namespace fs = std::filesystem;
@@ -8,13 +10,111 @@ namespace fs = std::filesystem;
 namespace ParamsUtils
 {
 
+using DEM::HRD::EType;
+
+struct CHRDToParams
+{
+	DEM::HRD::CReader<> Reader;
+	const char*         pError = nullptr; // Only for a value that is correct in HRD, but has no place in CData
+	size_t              ErrorOffset = 0;
+
+	bool Fail(const char* pText, size_t Offset)
+	{
+		pError = pText;
+		ErrorOffset = Offset;
+		return false;
+	}
+
+	bool ReadVector(Data::CData& Out)
+	{
+		const size_t Offset = Reader.GetOffset();
+		EType Type;
+		if (!Reader.BeginVector(Type)) return false;
+
+		float v[5]; // One more than supported to detect longer vectors
+		size_t Count = 0;
+		if (Type == EType::Integer || Type == EType::Real)
+			while (Count < std::size(v) && Reader.NextVectorElement())
+				if (!Reader.Read(v[Count++])) return Fail("The number is too big for float", Reader.GetOffset());
+
+		switch (Count)
+		{
+			case 3:  Out = float3(v[0], v[1], v[2]); return true;
+			case 4:  Out = float4(v[0], v[1], v[2], v[3]); return true;
+			default: return Fail("Only vectors of 3 and 4 numbers are supported", Offset);
+		}
+	}
+
+	bool ReadValue(Data::CData& Out)
+	{
+		switch (Reader.PeekType())
+		{
+			case EType::Null: return Reader.ReadNull();
+			case EType::Bool: return Reader.Read(Out.New<bool>());
+			case EType::Real: return Reader.Read(Out.New<float>()) || Fail("The number is too big for float", Reader.GetOffset());
+			case EType::Integer:
+			{
+				// CData has no unsigned type, big values keep their bits
+				int& Value = Out.New<int>();
+				return Reader.Read(Value) || Reader.Read(reinterpret_cast<uint32_t&>(Value)) || Fail("The number doesn't fit 32 bits", Reader.GetOffset());
+			}
+			case EType::String:
+			{
+				std::string_view Value;
+				Reader.Read(Value);
+				Out.New<std::string>() = Value;
+				return true;
+			}
+			case EType::SingleQuotedString:
+			{
+				std::string_view Value;
+				Reader.Read(Value);
+				Out = CStrID(std::string(Value));
+				return true;
+			}
+			case EType::Vector: return ReadVector(Out);
+			case EType::Array:
+			{
+				auto& Array = Out.New<Data::CDataArray>();
+				Reader.BeginArray();
+				while (Reader.NextElement())
+					if (!ReadValue(Array.emplace_back())) return false;
+				return Reader.IsValid();
+			}
+			case EType::Object: return Reader.BeginObject() && ReadObject(Out.New<Data::CParams>());
+			default: return false;
+		}
+	}
+
+	bool ReadObject(Data::CParams& Out)
+	{
+		std::string_view Key;
+		while (Reader.NextKey(Key))
+			if (!ReadValue(Out.emplace_back(CStrID(std::string(Key)), Data::CData()).second)) return false;
+		return Reader.IsValid();
+	}
+};
+
 bool LoadParamsFromHRD(const char* pFileName, Data::CParams& OutParams)
 {
-	std::vector<char> In;
-	if (!ReadAllFile(pFileName, In, false)) return false;
+	std::vector<char> Text;
+	if (!ReadAllFile(pFileName, Text)) return false;
+	const size_t Length = Text.size();
+	Text.push_back('\0');
 
-	Data::CHRDParser Parser;
-	return Parser.ParseBuffer(In.data(), In.size(), OutParams);
+	OutParams.clear();
+
+	std::string Error;
+	DEM::HRD::CIndex Index;
+	if (Index.Build(Text.data(), Length))
+	{
+		CHRDToParams ToParams{ DEM::HRD::CReader<>(Index) };
+		if (ToParams.ReadObject(OutParams)) return true;
+		if (ToParams.pError) Error = DEM::HRD::FormatError(pFileName, { Text.data(), Length }, ToParams.ErrorOffset, ToParams.pError);
+	}
+
+	std::cerr << (Error.empty() ? DEM::HRD::DescribeError(pFileName, { Text.data(), Length }) : Error) + '\n';
+	return false;
 }
 //---------------------------------------------------------------------
 
@@ -71,184 +171,76 @@ bool LoadSchemes(const char* pFileName, Data::CSchemeSet& OutSchemes)
 }
 //---------------------------------------------------------------------
 
-static std::string GetIndentation(size_t Depth, const std::string& Element = "\t")
+static void WriteParams(DEM::HRD::CWriter& Writer, const Data::CParams& Params);
+
+static void WriteVector(DEM::HRD::CWriter& Writer, std::span<const float> Values)
 {
-	std::string Indentation;
-	Indentation.reserve(Element.length() * Depth);
-	for (size_t i = 0; i < Depth; ++i)
-		Indentation += Element;
-	return Indentation;
+	Writer.BeginVector();
+	for (const float Value : Values) Writer.Real(Value);
+	Writer.EndVector();
 }
 //---------------------------------------------------------------------
 
-static bool WriteParamAsHRD(std::ostream& Stream, const Data::CParam& Value, size_t Depth);
-
-static std::string ToStringNoTrailingZeroes(float Value)
+static void WriteData(DEM::HRD::CWriter& Writer, const Data::CData& Value)
 {
-	std::string Str = std::to_string(Value);
-	const auto DotPos = Str.find_first_of('.');
-	if (DotPos != std::string::npos)
-	{
-		auto BeforeZeroPos = Str.find_last_not_of('0');
-		if (BeforeZeroPos == DotPos)
-			++BeforeZeroPos;
-		Str.erase(BeforeZeroPos + 1, std::string::npos);
-	}
-	return Str;
-}
-//---------------------------------------------------------------------
-
-static bool WriteDataAsHRD(std::ostream& Stream, const Data::CData& Value, size_t Depth)
-{
-	if (Value.IsVoid()) WriteText(Stream, "null");
-	else if (Value.IsA<bool>())
-	{
-		if (Value.GetValue<bool>())
-			WriteText(Stream, "true");
-		else
-			WriteText(Stream, "false");
-	}
-	else if (Value.IsA<int>())
-	{
-		WriteText(Stream, std::to_string(Value.GetValue<int>()));
-	}
-	else if (Value.IsA<float>())
-	{
-		WriteText(Stream, ToStringNoTrailingZeroes(Value.GetValue<float>()));
-	}
-	else if (Value.IsA<std::string>())
-	{
-		WriteText(Stream, "\"");
-		WriteText(Stream, Value.GetValue<std::string>());
-		WriteText(Stream, "\"");
-	}
-	else if (Value.IsA<CStrID>())
-	{
-		//!!!correctly serialize \n, \t etc!
-		WriteText(Stream, "'");
-		WriteText(Stream, Value.GetValue<CStrID>());
-		WriteText(Stream, "'");
-	}
-	else if (Value.IsA<float3>())
-	{
-		const float3& V = Value.GetValue<float3>();
-		WriteText(Stream, "(");
-		WriteText(Stream, ToStringNoTrailingZeroes(V.x));
-		WriteText(Stream, ", ");
-		WriteText(Stream, ToStringNoTrailingZeroes(V.y));
-		WriteText(Stream, ", ");
-		WriteText(Stream, ToStringNoTrailingZeroes(V.z));
-		WriteText(Stream, ")");
-	}
-	else if (Value.IsA<float4>())
-	{
-		const float4& V = Value.GetValue<float4>();
-		WriteText(Stream, "(");
-		WriteText(Stream, ToStringNoTrailingZeroes(V.x));
-		WriteText(Stream, ", ");
-		WriteText(Stream, ToStringNoTrailingZeroes(V.y));
-		WriteText(Stream, ", ");
-		WriteText(Stream, ToStringNoTrailingZeroes(V.z));
-		WriteText(Stream, ", ");
-		WriteText(Stream, ToStringNoTrailingZeroes(V.w));
-		WriteText(Stream, ")");
-	}
+	if (Value.IsVoid()) Writer.Null();
+	else if (Value.IsA<bool>()) Writer.Bool(Value.GetValue<bool>());
+	else if (Value.IsA<int>()) Writer.Integer(Value.GetValue<int>());
+	else if (Value.IsA<float>()) Writer.Real(Value.GetValue<float>());
+	else if (Value.IsA<std::string>()) Writer.String(Value.GetValue<std::string>());
+	else if (Value.IsA<CStrID>()) Writer.SingleQuotedString(Value.GetValue<CStrID>().ToString());
+	else if (Value.IsA<float3>()) WriteVector(Writer, Value.GetValue<float3>().v);
+	else if (Value.IsA<float4>()) WriteVector(Writer, Value.GetValue<float4>().v);
 	else if (Value.IsA<Data::CDataArray>())
 	{
-		const std::string Indentation = GetIndentation(Depth);
-		WriteText(Stream, Indentation);
-		WriteText(Stream, "[\n");
-
-		++Depth;
-		const std::string InnerIndentation = GetIndentation(Depth);
-
-		const Data::CDataArray& A = Value.GetValue<Data::CDataArray>();
-		for (size_t i = 0; i < A.size(); ++i)
-		{
-			const Data::CData& Elm = A[i];
-			if (!Elm.IsA<Data::CParams>() && !Elm.IsA<Data::CDataArray>())
-				WriteText(Stream, InnerIndentation);
-			if (!WriteDataAsHRD(Stream, Elm, Depth)) return false;
-
-			if (i < A.size() - 1)
-				WriteText(Stream, ",\n");
-			else
-				WriteText(Stream, "\n");
-		}
-
-		--Depth;
-		WriteText(Stream, Indentation);
-		WriteText(Stream, "]");
+		Writer.BeginArray();
+		for (const auto& Element : Value.GetValue<Data::CDataArray>()) WriteData(Writer, Element);
+		Writer.EndArray();
 	}
 	else if (Value.IsA<Data::CParams>())
 	{
-		const std::string Indentation = GetIndentation(Depth);
-		WriteText(Stream, Indentation);
-		WriteText(Stream, "{\n");
-
-		++Depth;
-		const std::string InnerIndentation = GetIndentation(Depth);
-
-		const Data::CParams& P = Value.GetValue<Data::CParams>();
-		for (const auto& Param : P)
-		{
-			WriteText(Stream, InnerIndentation);
-			if (!WriteParamAsHRD(Stream, Param, Depth)) return false;
-		}
-
-		--Depth;
-		WriteText(Stream, Indentation);
-		WriteText(Stream, "}");
+		Writer.BeginObject();
+		WriteParams(Writer, Value.GetValue<Data::CParams>());
+		Writer.EndObject();
 	}
 	else
 	{
-		assert(false && "WriteDataAsHRD() > unknown type!");
-		return false;
+		assert(false && "WriteData() > HRD has no form for this type!");
+		Writer.Null();
 	}
-
-	return true;
 }
 //---------------------------------------------------------------------
 
-static bool WriteParamAsHRD(std::ostream& Stream, const Data::CParam& Value, size_t Depth)
+static void WriteParams(DEM::HRD::CWriter& Writer, const Data::CParams& Params)
 {
-	WriteText(Stream, Value.first);
-
-	if (Value.second.IsA<Data::CParams>() || Value.second.IsA<Data::CDataArray>())
-		WriteText(Stream, "\n");
-	else
-		WriteText(Stream, " = ");
-
-	if (!WriteDataAsHRD(Stream, Value.second, Depth)) return false;
-
-	WriteText(Stream, "\n");
-	return true;
-}
-//---------------------------------------------------------------------
-
-static bool WriteParamsAsHRD(std::ostream& Stream, const Data::CParams& Value, size_t Depth)
-{
-	const auto Count = Value.size();
-	for (size_t i = 0; i < Count; ++i)
+	for (const auto& [Key, Value] : Params)
 	{
-		if (!WriteParamAsHRD(Stream, Value[i], Depth)) return false;
-		if (i < (Count - 1) && Value[i].second.IsA<Data::CParams>())
-			WriteText(Stream, "\n");
+		Writer.Key(Key.ToString());
+		WriteData(Writer, Value);
 	}
-	return true;
 }
 //---------------------------------------------------------------------
 
 bool SaveParamsToHRD(const char* pFileName, const Data::CParams& Params)
 {
-	auto Path = fs::path(pFileName);
+	DEM::HRD::CWriter Writer;
+	WriteParams(Writer, Params);
+	const std::string Text = Writer.Finish();
 
+	// Don't replace a good file with a broken one if some string has a wrong encoding
+	DEM::HRD::CIndex Index;
+	if (!Index.Build(Text.c_str(), Text.size()))
+	{
+		std::cerr << DEM::HRD::DescribeError(pFileName, Text) + '\n';
+		return false;
+	}
+
+	const auto Path = fs::path(pFileName);
 	fs::create_directories(Path.parent_path());
 
-	std::ofstream File(Path, std::ios_base::trunc);
-	if (!File) return false;
-
-	return WriteParamsAsHRD(File, Params, 0);
+	std::ofstream File(Path, std::ios_base::binary | std::ios_base::trunc);
+	File.write(Text.data(), Text.size());
+	return File.good();
 }
 //---------------------------------------------------------------------
 

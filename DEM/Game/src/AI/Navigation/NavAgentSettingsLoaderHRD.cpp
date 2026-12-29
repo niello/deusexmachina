@@ -3,8 +3,7 @@
 #include <AI/Navigation/TraversalAction.h>
 #include <Resources/ResourceManager.h>
 #include <IO/Stream.h>
-#include <Data/Buffer.h>
-#include <Data/HRDParser.h>
+#include <Data/ParamsUtils.h>
 #include <Data/SerializeToParams.h>
 #include <Math/Math.h>
 #include <Core/Factory.h>
@@ -46,18 +45,11 @@ const DEM::Core::CRTTI& CNavAgentSettingsLoaderHRD::GetResultType() const
 DEM::Core::PObject CNavAgentSettingsLoaderHRD::CreateResource(CStrID UID)
 {
 	const char* pOutSubId;
-	Data::PBuffer Buffer;
-	{
-		IO::PStream Stream = _ResMgr.CreateResourceStream(UID.CStr(), pOutSubId, IO::SAP_SEQUENTIAL);
-		if (!Stream || !Stream->IsOpened()) return nullptr;
-		Buffer = Stream->ReadAll();
-	}
-	if (!Buffer) return nullptr;
+	IO::PStream Stream = _ResMgr.CreateResourceStream(UID.CStr(), pOutSubId, IO::SAP_SEQUENTIAL);
+	if (!Stream || !Stream->IsOpened()) return nullptr;
 
-	// Read params from resource HRD
 	Data::CParams Params;
-	Data::CHRDParser Parser;
-	if (!Parser.ParseBuffer(static_cast<const char*>(Buffer->GetConstPtr()), Buffer->GetSize(), Params)) return nullptr;
+	if (!ParamsUtils::LoadParamsFromHRD(*Stream, UID.ToStringView(), Params)) return nullptr;
 
 	CNavAgentSettingsDesc Desc;
 	DEM::ParamsFormat::Deserialize(Params, Desc);

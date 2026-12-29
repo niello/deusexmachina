@@ -2,8 +2,7 @@
 #include <Game/ECS/EntityTemplate.h>
 #include <Resources/ResourceManager.h>
 #include <IO/Stream.h>
-#include <Data/Buffer.h>
-#include <Data/HRDParser.h>
+#include <Data/ParamsUtils.h>
 
 namespace Resources
 {
@@ -18,18 +17,12 @@ DEM::Core::PObject CEntityTemplateLoader::CreateResource(CStrID UID)
 {
 	// TODO: can support optional multiple templates in one file through sub-ID
 	const char* pOutSubId;
-	Data::PBuffer Buffer;
-	{
-		IO::PStream Stream = _ResMgr.CreateResourceStream(UID.CStr(), pOutSubId, IO::SAP_SEQUENTIAL);
-		if (!Stream || !Stream->IsOpened()) return nullptr;
-		Buffer = Stream->ReadAll();
-	}
-	if (!Buffer) return nullptr;
+	IO::PStream Stream = _ResMgr.CreateResourceStream(UID.CStr(), pOutSubId, IO::SAP_SEQUENTIAL);
+	if (!Stream || !Stream->IsOpened()) return nullptr;
 
 	// Read params from resource HRD
 	Data::CParams Params;
-	Data::CHRDParser Parser;
-	if (!Parser.ParseBuffer(static_cast<const char*>(Buffer->GetConstPtr()), Buffer->GetSize(), Params)) return nullptr;
+	if (!ParamsUtils::LoadParamsFromHRD(*Stream, UID.ToStringView(), Params)) return nullptr;
 
 	// Recurse to base files, merge them into main params
 	std::string BaseName;
@@ -37,16 +30,13 @@ DEM::Core::PObject CEntityTemplateLoader::CreateResource(CStrID UID)
 	{
 		Params.Remove("_Base_"_sid);
 
-		{
-			// TODO: can support optional multiple templates in one file through sub-ID
-			const char* pOutBaseSubId;
-			IO::PStream Stream = _ResMgr.CreateResourceStream(BaseName.c_str(), pOutBaseSubId, IO::SAP_SEQUENTIAL);
-			if (!Stream || !Stream->IsOpened()) return nullptr;
-			Buffer = Stream->ReadAll();
-		}
+		// TODO: can support optional multiple templates in one file through sub-ID
+		const char* pOutBaseSubId;
+		IO::PStream BaseStream = _ResMgr.CreateResourceStream(BaseName.c_str(), pOutBaseSubId, IO::SAP_SEQUENTIAL);
+		if (!BaseStream || !BaseStream->IsOpened()) return nullptr;
 
 		Data::CParams BaseParams;
-		if (!Parser.ParseBuffer(static_cast<const char*>(Buffer->GetConstPtr()), Buffer->GetSize(), BaseParams)) return nullptr;
+		if (!ParamsUtils::LoadParamsFromHRD(*BaseStream, BaseName, BaseParams)) return nullptr;
 
 		BaseParams.Merge(Params, Data::Merge_AddNew | Data::Merge_Replace | Data::Merge_Deep | Data::Merge_DeleteNulls);
 		Params = std::move(BaseParams);

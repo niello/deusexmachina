@@ -45,7 +45,7 @@ ENGINE_OPTIONS = {
 	"DEM_CPU_PCLMULQDQ": {
 		"label": "Use PCLMULQDQ",
 		"values": ON_OFF,
-		"default": "OFF",
+		"default": "ON",
 		"tip": "Changes HRD loading only on CPUs without AVX2. It becomes slightly faster on most of them, but slower\n"
 		       "on those without this instruction, mostly from before 2011. The game still runs on any of them.",
 	},
