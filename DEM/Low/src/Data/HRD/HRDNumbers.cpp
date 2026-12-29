@@ -359,6 +359,7 @@ static bool ToReal(const char* p, const char* pEnd, const CDecimal& Decimal, T& 
 }
 //---------------------------------------------------------------------
 
+// The slow way of any number, here and in ParseAnyNumber. Not inlined, so that functions with fast ways don't prepare its locals.
 template<std::floating_point T>
 DEM_NO_INLINE static bool ParseAnyReal(const char* p, const char* pEnd, T& Out)
 {

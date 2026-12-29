@@ -159,6 +159,7 @@ protected:
 
 	static EStart StartOf(char c) { return static_cast<EStart>(Starts[static_cast<uint8_t>(c)]); }
 
+	// Rare. Not inlined, so that functions that can fail stay short.
 	DEM_NO_INLINE bool Fail()
 	{
 		if (IsValid()) _ErrorOffset = static_cast<uint32_t>(_Cursor.GetOffset());
@@ -193,7 +194,7 @@ protected:
 		return Key;
 	}
 
-	// When there is no key
+	// When there is no key. Not inlined, to keep NextKey short in loops over keys.
 	DEM_NO_INLINE bool EndObject()
 	{
 		const char c = _Cursor.Char();

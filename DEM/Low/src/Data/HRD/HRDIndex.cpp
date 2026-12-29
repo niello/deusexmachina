@@ -138,7 +138,7 @@ bool CIndex::Build(const char* pText, size_t Length, bool Trusted)
 	if (_Capacity < Length + 16)
 	{
 		_Capacity = Length + 16;
-		_Entries = std::make_unique_for_overwrite<uint32_t[]>(_Capacity);
+		_Entries = std::make_unique_for_overwrite<uint32_t[]>(_Capacity); // Not zeroed, the first pass writes every entry that is read
 	}
 
 	_pText = pText;

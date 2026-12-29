@@ -242,6 +242,7 @@ public:
 
 		const auto v = S::Load(p);
 		const bool High = S::Mask(v) != 0;
+		// ASCII after ASCII has nothing to check
 		if (High | _PrevHigh)
 		{
 			const auto Prev1 = S::template Before<1>(v, _Prev);
@@ -353,6 +354,7 @@ DEM_FORCE_INLINE void WritePlain(uint32_t* pOut, uint32_t Base, uint64_t Bits)
 template<typename TSimd, bool ManyFirst, int Few>
 DEM_FORCE_INLINE uint32_t* WriteEntries(uint32_t* pOut, uint32_t Base, uint64_t Bits)
 {
+	// Bits of all 8 bytes are counted at once, the vector way needs the sums anyway
 	uint64_t Counts = Bits - ((Bits >> 1) & 0x5555555555555555);
 	Counts = (Counts & 0x3333333333333333) + ((Counts >> 2) & 0x3333333333333333);
 	Counts = (Counts + (Counts >> 4)) & 0x0F0F0F0F0F0F0F0F;
@@ -426,7 +428,7 @@ DEM_FORCE_INLINE uint64_t FindEscaped(uint64_t Backslash, uint64_t& EscapesNext)
 }
 //---------------------------------------------------------------------
 
-// Is each of the escaped characters allowed after a backslash
+// Is each of the escaped characters allowed after a backslash. Rare, so it is kept out of the loop of the first pass.
 template<typename TSimd>
 DEM_NO_INLINE bool AreEscapesValid(const char* pBlock, uint64_t Escaped)
 {
@@ -537,7 +539,7 @@ uint32_t* BuildEntries(const char* pText, size_t Length, uint32_t* pOut, bool& H
 	size_t Pos = (Length >= 3 && !std::memcmp(pText, "\xEF\xBB\xBF", 3)) ? 3 : 0;
 	uint64_t PrevWord = 0;
 	uint64_t EscapesNext = 0;
-	auto AllChars = TSimd::Zero();
+	auto AllChars = TSimd::Zero(); // All characters combined by OR. UTF-8 is checked after the pass, and only if some is not ASCII.
 	uint64_t Open = 0; // All bits if a string continues from the previous block
 	uint64_t OpenDouble = 0; // The same if its quotes are double
 	uint64_t ToMark = 0; // Escaped characters of strings that are not marked yet
@@ -780,7 +782,7 @@ uint32_t* BuildEntries(const char* pText, size_t Length, uint32_t* pOut, bool& H
 	pOut = WriteEntriesRarely<TSimd>(pOut, PendingBase, PendingBits);
 	MarkEntries<TSimd>(pMarked, MarkedBits, PendingMarks);
 
-	// The first one can be an end of a word
+	// The first one can be an end of a word. The others are for readers that load several entries at once, see CCursor::SkipBrackets.
 	for (int i = 0; i < 4; ++i) *pOut++ = static_cast<uint32_t>(Length);
 
 	return (Trusted || !HasHighBits<TSimd>(AllChars) || IsValidUTF8<TSimd>(pText, Length)) ? pOut : nullptr;

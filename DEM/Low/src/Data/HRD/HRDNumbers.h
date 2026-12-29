@@ -215,11 +215,13 @@ DEM_FORCE_INLINE bool ToInteger(uint64_t Magnitude, bool Negative, T& Out)
 {
 	constexpr auto Max = static_cast<uint64_t>(std::numeric_limits<T>::max());
 	constexpr uint64_t MaxNegative = std::is_signed_v<T> ? Max + 1 : 0;
-	const uint64_t Sign = 0 - static_cast<uint64_t>(Negative);
+	const uint64_t Sign = 0 - static_cast<uint64_t>(Negative); // Signs are unpredictable, avoid branches
 	Out = static_cast<T>((Magnitude ^ Sign) - Sign);
 	return Magnitude <= (Negative ? MaxNegative : Max);
 }
 //---------------------------------------------------------------------
+
+// The Parse functions below are not forced inline. Inside each read of the reader they make loading slower.
 
 // Integer or Real text to a floating point value. Fails if the value is too big for T, it is infinite then.
 template<bool Trusted, std::floating_point T>
@@ -264,7 +266,8 @@ inline bool Parse(const char* p, const char* pEnd, const char* pBegin, CNumber& 
 	if (!LoadSimple<Trusted>(p, pEnd, pBegin, Length, Digits, DotMask)) [[unlikely]]
 		return (Length > 16) ? ParseLong(p, pEnd, Out) : ParseShort(p, pEnd, pBegin, Out);
 
-	// The type is unpredictable anyway, and an integer has nothing to do with the dot
+	// The type is unpredictable anyway, and an integer has nothing to do with the dot.
+	// ParseShortInteger is not tried before all this, because reals would pay for it more than integers gain.
 	if (!DotMask)
 	{
 		Out.Negative = (*p == '-');
