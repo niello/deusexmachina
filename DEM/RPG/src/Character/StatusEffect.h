@@ -135,7 +135,7 @@ struct CStatusEffectInstance
 	float                            Magnitude = 0.f;             // When it drops to zero, an instance expires
 
 	U8                               SuspendBehaviourCounter = 0; // While > 0, behaviours are not triggered and magnitude isn't contributed to the stack
-	U8                               SuspendLifetimeCounter = 0;  // While > 0, internal timer doesn't tick and time-based expiration isn't checked
+	U8                               SuspendLifetimeCounter = 0;  // While > 0, an instance doesn't expire by time, but its behaviours still run, including OnTime
 
 	//???position where an effect was applied, if applicable. E.g. for periodic blood leaking VFX. or custom var storage?
 	//!!!in a custom var storage could store most of context info - sources etc!
