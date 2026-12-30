@@ -1,5 +1,6 @@
 #include "BehaviourTreePlayer.h"
 #include <AI/Behaviour/BehaviourTreeAsset.h>
+#include <AI/Behaviour/BehaviourTreeComponent.h>
 #include <AI/AIStateComponent.h>
 #include <AI/CommandStackComponent.h>
 #include <Game/ECS/GameWorld.h>
@@ -115,13 +116,17 @@ bool CBehaviourTreePlayer::Start(Game::CGameSession& Session, Game::HEntity Acto
 	// and deals with the lack of knowledge about a blackboard in a condition system.
 	if (!_BBKeyToNode.empty())
 	{
-		// FIXME: the player is stored in a component and may be moved when the component storage grows, then "this" becomes invalid!
-		_NodeSubs.push_back(pBrain->Blackboard.OnChanged.Subscribe([this](HVar BBVar)
+		// The player moves in memory when the component storage grows, so it must be found by entity ID
+		_NodeSubs.push_back(pBrain->Blackboard.OnChanged.Subscribe([pWorld, ActorID](HVar BBVar)
 		{
+			auto* pComponent = pWorld->FindComponent<CBehaviourTreeComponent>(ActorID);
+			if (!pComponent) return;
+
 			// Empty BBVar means that all variables are affected, e.g. the blackboard was cleared
-			for (const auto [BBKeyIndex, NodeIndex] : _BBKeyToNode)
-				if (!BBVar || BBVar == _pBBVars[BBKeyIndex])
-					RequestEvaluation(NodeIndex);
+			auto& Player = pComponent->Player;
+			for (const auto [BBKeyIndex, NodeIndex] : Player._BBKeyToNode)
+				if (!BBVar || BBVar == Player._pBBVars[BBKeyIndex])
+					Player.RequestEvaluation(NodeIndex);
 		}));
 	}
 

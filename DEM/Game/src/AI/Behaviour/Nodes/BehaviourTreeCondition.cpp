@@ -1,5 +1,5 @@
 #include "BehaviourTreeCondition.h"
-#include <AI/Behaviour/BehaviourTreePlayer.h>
+#include <AI/Behaviour/BehaviourTreeComponent.h>
 #include <AI/AIStateComponent.h>
 #include <AI/Parameter.h>
 #include <Game/GameSession.h>
@@ -72,12 +72,14 @@ void CBehaviourTreeCondition::OnTreeStarted(U16 SelfIdx, CBehaviourTreePlayer& P
 	if (!pBrain) return;
 
 	const auto PrevSubCount = Player.Subscriptions().size();
-	// FIXME: the player is stored in a component and may be moved when the component storage grows, then "Player" becomes invalid!
+
+	// The player moves in memory when the component storage grows, so it must be found by entity ID
 	pCondition->SubscribeRelevantEvents(Player.Subscriptions(), { _Condition, *Player.GetSession(), &pBrain->Blackboard.GetStorage() },
-		[&Player, SelfIdx](std::unique_ptr<Game::CGameVarStorage>& EventVars)
+		[pWorld, ActorID = Player.GetActorID(), SelfIdx](std::unique_ptr<Game::CGameVarStorage>& EventVars)
 	{
 		// New active node may be found before this node is reached, don't waste time on a potentially unneeded condition check here
-		Player.RequestEvaluation(SelfIdx);
+		if (auto* pComponent = pWorld->FindComponent<CBehaviourTreeComponent>(ActorID))
+			pComponent->Player.RequestEvaluation(SelfIdx);
 	});
 
 	for (const auto Key : _UsedBBKeys)
