@@ -28,10 +28,11 @@ protected:
 	{
 		std::function<TRet(TArgs...)> Slot;
 		PNode Next;
-		bool Connected = false; // Needed only due to VERY poor performance of "Slot != nullptr" checks, even in Release
+		bool Connected = false; // Slot is kept while running, so it can't tell if the node is disconnected
+		bool Running = false; // Slot is being executed, it and the node must be kept
 
 		virtual bool IsConnected() const noexcept override { return Connected; }
-		virtual void Disconnect() override { Slot = nullptr; Connected = false; }
+		virtual void Disconnect() override { if (!Running) Slot = nullptr; Connected = false; }
 	};
 
 	thread_local static inline PNode Pool;
@@ -160,7 +161,15 @@ public:
 
 	void UnsubscribeAll()
 	{
-		while (Slots) FreeNode(Slots);
+		for (PNode* pOwner = &Slots; *pOwner; /**/)
+		{
+			if ((*pOwner)->Running)
+			{
+				(*pOwner)->Connected = false; // Will be freed when finished
+				pOwner = &(*pOwner)->Next;
+			}
+			else FreeNode(*pOwner);
+		}
 	}
 
 	void CollectGarbage()
@@ -169,7 +178,7 @@ public:
 		CNode* pPrev = nullptr;
 		while (pCurr)
 		{
-			if (pCurr->Connected)
+			if (pCurr->Connected || pCurr->Running)
 			{
 				pPrev = pCurr;
 				pCurr = pCurr->Next.get();
@@ -193,28 +202,30 @@ public:
 		const_cast<CSignal<TRet(TArgs...)>*>(this)->operator()(Args...);
 	}
 
+	// NB: a handler can change the list and fire this signal again but must not destroy the signal
 	void operator()(TArgs... Args)
 	{
-		CNode* pCurr = Slots.get();
-		CNode* pPrev = nullptr;
-		while (pCurr)
+		PNode* pOwner = &Slots;
+		while (CNode* pCurr = pOwner->get())
 		{
 			if (pCurr->Connected)
 			{
-				auto Slot = std::move(pCurr->Slot);
-				Slot(Args...);
-				if (pCurr->Connected)
-				{
-					pCurr->Slot = std::move(Slot);
-					pPrev = pCurr;
-					pCurr = pCurr->Next.get();
-					continue;
-				}
+				const bool WasRunning = std::exchange(pCurr->Running, true);
+				pCurr->Slot(Args...);
+				pCurr->Running = WasRunning;
 			}
 
-			auto& SharedCurr = pPrev ? pPrev->Next : Slots;
-			FreeNode(SharedCurr);
-			pCurr = SharedCurr.get();
+			if (pCurr->Connected || pCurr->Running)
+			{
+				pOwner = &pCurr->Next;
+				continue;
+			}
+
+			// Handlers could change the list before the node, find its new owner
+			if (pOwner->get() != pCurr)
+				for (pOwner = &Slots; pOwner->get() != pCurr; pOwner = &(*pOwner)->Next);
+
+			FreeNode(*pOwner);
 		}
 	}
 
