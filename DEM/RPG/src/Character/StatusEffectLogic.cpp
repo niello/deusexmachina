@@ -691,7 +691,7 @@ bool AddStatusEffect(Game::CGameSession& Session, Game::CGameWorld& World, Game:
 		if (auto* pCondition = pConditions->FindCondition(Instance->ValidityCondition.Type))
 		{
 			const bool AllChangesCovered = pCondition->SubscribeRelevantEvents(Instance->ConditionSubs, { Instance->ValidityCondition, Session, &Vars },
-				[pStatusEffectComponent, pInstance = Instance.get(), &Session, EffectID = Effect.ID, TargetID](std::unique_ptr<Game::CGameVarStorage>& EventVars)
+				[pInstance = Instance.get(), &Session, &World, EffectID = Effect.ID, TargetID](std::unique_ptr<Game::CGameVarStorage>& EventVars)
 			{
 				// Skip already expired instances
 				if (pInstance->Magnitude <= 0.f) return;
@@ -706,8 +706,10 @@ bool AddStatusEffect(Game::CGameSession& Session, Game::CGameWorld& World, Game:
 
 					if (!pInstance->SuspendBehaviourCounter)
 					{
-						auto It = pStatusEffectComponent->Stacks.find(EffectID);
-						if (It != pStatusEffectComponent->Stacks.cend())
+						// NB: a component can be moved in memory, but it always exists while its instance is subscribed
+						auto& Stacks = World.FindComponent<CStatusEffectsComponent>(TargetID)->Stacks;
+						auto It = Stacks.find(EffectID);
+						if (It != Stacks.cend())
 							OnMagnitudeChanged(Session, It->second, TargetID, *pInstance, PrevMagnitude);
 					}
 				}
