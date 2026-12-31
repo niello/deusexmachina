@@ -352,11 +352,7 @@ bool Command_RemoveStatusEffects(Game::CGameSession& Session, const Data::CParam
 						const float PrevMagnitude = std::exchange(Instance->Magnitude, 0.f);
 
 						if (!Instance->SuspendBehaviourCounter)
-						{
-							auto It = pStatusEffectComponent->Stacks.find(EffectID);
-							if (It != pStatusEffectComponent->Stacks.cend())
-								OnMagnitudeChanged(Session, It->second, TargetEntityID, *Instance, PrevMagnitude);
-						}
+							OnMagnitudeChanged(Session, Stack, TargetEntityID, *Instance, PrevMagnitude);
 					}
 				}
 			}
