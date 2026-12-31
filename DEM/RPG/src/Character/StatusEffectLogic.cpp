@@ -11,7 +11,7 @@
 namespace DEM::RPG
 {
 
-static void OnAggregatedMagnitudeChanged(Game::CGameSession& Session, CStatusEffectStack& Stack, Game::HEntity OwnerID, float NewMagnitude);
+static void OnAggregatedMagnitudeChanged(Game::CGameSession& Session, CStatusEffectStack& Stack, Game::HEntity OwnerID);
 static void OnSeparateMagnitudeChanged(Game::CGameSession& Session, CStatusEffectStack& Stack, CStatusEffectInstance& Instance, Game::HEntity OwnerID, float PrevMagnitude);
 
 // Returns true if Src replaces Dest
@@ -47,30 +47,6 @@ static bool MergeValues(float& Dest, float Src, EStatusEffectNumMergePolicy Poli
 static inline bool IsInstanceActive(const CStatusEffectInstance& Instance)
 {
 	return !Instance.SuspendBehaviourCounter && Instance.Magnitude > 0.f;
-}
-//---------------------------------------------------------------------
-
-// Returns previous value of Stack.AggregatedMagnitude
-static float UpdateAggregation(CStatusEffectStack& Stack)
-{
-	Stack.pAggregatedInstance = nullptr;
-
-	float Magnitude = 0.f;
-	for (const auto& Instance : Stack.Instances)
-	{
-		if (!IsInstanceActive(*Instance)) continue;
-
-		if (Stack.pEffectData->MagnitudeAggregationPolicy == EStatusEffectNumMergePolicy::First)
-		{
-			Magnitude = Instance->Magnitude;
-			break;
-		}
-
-		if (MergeValues(Magnitude, Instance->Magnitude, Stack.pEffectData->MagnitudeAggregationPolicy))
-			Stack.pAggregatedInstance = Instance.get();
-	}
-
-	return std::exchange(Stack.AggregatedMagnitude, std::min(Magnitude, Stack.pEffectData->MaxAggregatedMagnitude));
 }
 //---------------------------------------------------------------------
 
@@ -139,7 +115,7 @@ static void RunBhvAggregated(Game::CGameSession& Session, CStatusEffectStack& St
 			n_assert(RemainingDiff == 0.f);
 		}
 
-		OnAggregatedMagnitudeChanged(Session, Stack, OwnerID, NewMagnitude);
+		OnAggregatedMagnitudeChanged(Session, Stack, OwnerID);
 	}
 }
 //---------------------------------------------------------------------
@@ -207,8 +183,26 @@ static void RefreshModifiersWithMagnitude(Game::CGameSession& Session, CStatusEf
 }
 //---------------------------------------------------------------------
 
-static void OnAggregatedMagnitudeChanged(Game::CGameSession& Session, CStatusEffectStack& Stack, Game::HEntity OwnerID, float PrevMagnitude)
+static void OnAggregatedMagnitudeChanged(Game::CGameSession& Session, CStatusEffectStack& Stack, Game::HEntity OwnerID)
 {
+	Stack.pAggregatedInstance = nullptr;
+
+	float Magnitude = 0.f;
+	for (const auto& Instance : Stack.Instances)
+	{
+		if (!IsInstanceActive(*Instance)) continue;
+
+		if (Stack.pEffectData->MagnitudeAggregationPolicy == EStatusEffectNumMergePolicy::First)
+		{
+			Magnitude = Instance->Magnitude;
+			break;
+		}
+
+		if (MergeValues(Magnitude, Instance->Magnitude, Stack.pEffectData->MagnitudeAggregationPolicy))
+			Stack.pAggregatedInstance = Instance.get();
+	}
+
+	const float PrevMagnitude = std::exchange(Stack.AggregatedMagnitude, std::min(Magnitude, Stack.pEffectData->MaxAggregatedMagnitude));
 	if (PrevMagnitude == Stack.AggregatedMagnitude) return;
 
 	RefreshModifiersWithMagnitude(Session, Stack, OwnerID, Stack.AggregatedMagnitude);
@@ -266,7 +260,7 @@ static inline void OnMagnitudeChanged(Game::CGameSession& Session, CStatusEffect
 {
 	// Aggregated effects don't handle individual instance magnitude changes, only an aggregated value matters
 	if (Stack.pEffectData->Aggregated)
-		OnAggregatedMagnitudeChanged(Session, Stack, OwnerID, UpdateAggregation(Stack));
+		OnAggregatedMagnitudeChanged(Session, Stack, OwnerID);
 	else
 		OnSeparateMagnitudeChanged(Session, Stack, Instance, OwnerID, PrevValue);
 }
@@ -523,7 +517,7 @@ static void ToggleSuspensionFromEffect(Game::CGameSession& Session, CStatusEffec
 			}
 
 			if (AggregatedMagnitudeChanged)
-				OnAggregatedMagnitudeChanged(Session, Stack, OwnerID, UpdateAggregation(Stack));
+				OnAggregatedMagnitudeChanged(Session, Stack, OwnerID);
 		}
 	}
 
@@ -763,7 +757,7 @@ static void RemoveExpiredInstances(Game::CGameSession& Session, CStatusEffectSta
 	}
 
 	if (AggregatedMagnitudeChanged)
-		OnAggregatedMagnitudeChanged(Session, Stack, OwnerID, UpdateAggregation(Stack));
+		OnAggregatedMagnitudeChanged(Session, Stack, OwnerID);
 }
 //---------------------------------------------------------------------
 
@@ -801,7 +795,7 @@ static void TickInstanceRemainingTimes(Game::CGameSession& Session, CStatusEffec
 	}
 
 	if (AggregatedMagnitudeChanged)
-		OnAggregatedMagnitudeChanged(Session, Stack, OwnerID, UpdateAggregation(Stack));
+		OnAggregatedMagnitudeChanged(Session, Stack, OwnerID);
 }
 //---------------------------------------------------------------------
 
