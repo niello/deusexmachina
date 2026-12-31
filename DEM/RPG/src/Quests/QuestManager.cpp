@@ -74,11 +74,6 @@ bool CQuestManager::HandleQuestStart(CStrID ID, PFlowVarStorage Vars, bool Loadi
 
 		OnQuestStarted(ID);
 
-		// Should not reset a quest from its handler
-		const auto IsStillActive = IsQuestActive(ID);
-		n_assert(IsStillActive);
-		if (!IsStillActive) return false;
-
 		// Activate/finish dependent quests before testing outcomes
 		for (const auto [DependentID, DepOutcomeID] : pQuestData->EndQuests)
 			EnqueueQuestCompletion(DependentID, DepOutcomeID, QuestVars);
@@ -240,6 +235,11 @@ void CQuestManager::SetQuestOutcome(CStrID ID, CStrID OutcomeID, PFlowVarStorage
 
 void CQuestManager::ResetQuest(CStrID ID)
 {
+	// Should not reset a quest from its OnStart and OnComplete. To repeat a quest, reset it in response to OnQuestCompleted.
+	const auto IsInHandler = (ID == _ProcessedQuestID && IsQuestActive(ID));
+	n_assert(!IsInHandler);
+	if (IsInHandler) return;
+
 	// TODO: need OnReset script if active?
 	_ActiveQuests.erase(ID);
 	_FinishedQuests.erase(ID);
@@ -265,13 +265,13 @@ CStrID CQuestManager::GetQuestOutcome(CStrID ID) const
 // Quest system must preserve change order and linearize changes chaotically triggered by quest interdependencies
 void CQuestManager::ProcessQueue()
 {
-	if (_IsInQueueProcessing || _ChangeQueue.empty()) return;
-	_IsInQueueProcessing = true;
+	if (_ProcessedQuestID) return;
 
 	while (!_ChangeQueue.empty())
 	{
 		auto Record = std::move(_ChangeQueue.front());
 		_ChangeQueue.pop_front();
+		_ProcessedQuestID = Record.QuestID;
 
 		if (Record.OutcomeID)
 			HandleQuestCompletion(Record.QuestID, Record.OutcomeID, std::move(Record.Vars));
@@ -279,7 +279,7 @@ void CQuestManager::ProcessQueue()
 			HandleQuestStart(Record.QuestID, std::move(Record.Vars), false);
 	}
 
-	_IsInQueueProcessing = false;
+	_ProcessedQuestID = {};
 }
 //---------------------------------------------------------------------
 

@@ -71,7 +71,7 @@ protected:
 	std::unordered_map<CStrID, CStrID>       _FinishedQuests;
 	std::deque<CQueueRecord>                 _ChangeQueue;
 
-	bool                                     _IsInQueueProcessing = false;
+	CStrID                                   _ProcessedQuestID;
 
 	bool HandleQuestStart(CStrID ID, PFlowVarStorage Vars, bool Loading);
 	bool HandleQuestCompletion(CStrID ID, CStrID OutcomeID, PFlowVarStorage Vars);
