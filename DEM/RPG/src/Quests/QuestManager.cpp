@@ -244,6 +244,12 @@ void CQuestManager::ResetQuest(CStrID ID)
 	_ActiveQuests.erase(ID);
 	_FinishedQuests.erase(ID);
 	std::erase_if(_ChangeQueue, [ID](const auto& Record) { return Record.QuestID == ID; });
+
+	// Quest changes caused by this event must wait until all its listeners are notified
+	const auto PrevProcessedQuestID = std::exchange(_ProcessedQuestID, ID);
+	OnQuestReset(ID);
+	_ProcessedQuestID = PrevProcessedQuestID;
+	ProcessQueue();
 }
 //---------------------------------------------------------------------
 
