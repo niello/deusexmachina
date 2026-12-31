@@ -336,8 +336,9 @@ bool Command_RemoveStatusEffects(Game::CGameSession& Session, const Data::CParam
 		{
 			for (auto& [EffectID, Stack] : pStatusEffectComponent->Stacks)
 			{
-				for (auto& Instance : Stack.Instances)
+				for (size_t i = 0, Count = Stack.Instances.size(); i < Count; ++i)
 				{
+					auto* Instance = Stack.Instances[i].get();
 					if (Instance->SourceStatusEffectID == SourceStatusEffect)
 					{
 						//!!!FIXME: CODE DUPLICATION!
@@ -505,8 +506,9 @@ static void ToggleSuspensionFromEffect(Game::CGameSession& Session, CStatusEffec
 
 			bool AggregatedMagnitudeChanged = false;
 			const bool HasTag = Stack.pEffectData->Tags.contains(Tag);
-			for (auto& Instance : Stack.Instances)
+			for (size_t i = 0, Count = Stack.Instances.size(); i < Count; ++i)
 			{
+				auto* Instance = Stack.Instances[i].get();
 				if (!HasTag && !Instance->Tags.contains(Tag)) continue;
 
 				const bool WasSuspended = Instance->SuspendBehaviourCounter;
@@ -562,6 +564,14 @@ static void RunStackLevelBehaviour(Game::CGameSession& Session, CStatusEffectSta
 
 	//???TODO: clear Vars from stack vars?
 	Vars.Erase(StatusEffectIDHandle);
+}
+//---------------------------------------------------------------------
+
+// Instances can be executing their commands right now, so they are not deleted until the next update
+static void ExpireInstances(CStatusEffectStack& Stack)
+{
+	for (auto& Instance : Stack.Instances)
+		Instance->Magnitude = 0.f;
 }
 //---------------------------------------------------------------------
 
@@ -645,7 +655,7 @@ bool AddStatusEffect(Game::CGameSession& Session, Game::CGameWorld& World, Game:
 			}
 			case EStatusEffectStackPolicy::Replace:
 			{
-				Stack.Instances.clear();
+				ExpireInstances(Stack);
 				break;
 			}
 			case EStatusEffectStackPolicy::KeepLongest:
@@ -654,7 +664,7 @@ bool AddStatusEffect(Game::CGameSession& Session, Game::CGameWorld& World, Game:
 					if (ExistingInstance->Magnitude > 0.f && ExistingInstance->RemainingTime > Instance->RemainingTime)
 						return false;
 
-				Stack.Instances.clear();
+				ExpireInstances(Stack);
 				break;
 			}
 			case EStatusEffectStackPolicy::KeepStrongest:
@@ -663,7 +673,7 @@ bool AddStatusEffect(Game::CGameSession& Session, Game::CGameWorld& World, Game:
 					if (ExistingInstance->Magnitude > Instance->Magnitude)
 						return false;
 
-				Stack.Instances.clear();
+				ExpireInstances(Stack);
 				break;
 			}
 		}
@@ -733,21 +743,22 @@ void RunStatusEffectBehaviour(Game::CGameSession& Session, CStatusEffectStack& S
 	if (Stack.pEffectData->Aggregated)
 		RunBhvAggregated(Session, Stack, OwnerID, Bhv, Vars, Stack.AggregatedMagnitude);
 	else
-		for (const auto& Instance : Stack.Instances)
-			if (IsInstanceActive(*Instance))
-				RunBhvSeparate(Session, Stack, OwnerID, *Instance, Bhv, Vars);
+		for (size_t i = 0, Count = Stack.Instances.size(); i < Count; ++i)
+			if (IsInstanceActive(*Stack.Instances[i]))
+				RunBhvSeparate(Session, Stack, OwnerID, *Stack.Instances[i], Bhv, Vars);
 }
 //---------------------------------------------------------------------
 
 static void RemoveExpiredInstances(Game::CGameSession& Session, CStatusEffectStack& Stack, Game::HEntity OwnerID, Game::CGameVarStorage& Vars)
 {
 	bool AggregatedMagnitudeChanged = false;
-	for (auto ItInstance = Stack.Instances.begin(); ItInstance != Stack.Instances.end(); /**/)
+	for (size_t i = 0, Count = Stack.Instances.size(); i < Count; /**/)
 	{
-		auto& Instance = *(*ItInstance).get();
+		auto& Instance = *Stack.Instances[i];
 		if (Instance.Magnitude <= 0.f)
 		{
-			ItInstance = Stack.Instances.erase(ItInstance);
+			Stack.Instances.erase(Stack.Instances.begin() + i);
+			--Count;
 		}
 		else if (Instance.ConditionSubs.empty() && !Game::EvaluateCondition(Instance.ValidityCondition, Session, &Vars))
 		{
@@ -761,11 +772,12 @@ static void RemoveExpiredInstances(Game::CGameSession& Session, CStatusEffectSta
 					OnSeparateMagnitudeChanged(Session, Stack, Instance, OwnerID, PrevMagnitude);
 			}
 
-			ItInstance = Stack.Instances.erase(ItInstance);
+			Stack.Instances.erase(Stack.Instances.begin() + i);
+			--Count;
 		}
 		else
 		{
-			++ItInstance;
+			++i;
 		}
 	}
 
@@ -774,12 +786,12 @@ static void RemoveExpiredInstances(Game::CGameSession& Session, CStatusEffectSta
 }
 //---------------------------------------------------------------------
 
-static void TickInstanceRemainingTimes(Game::CGameSession& Session, CStatusEffectStack& Stack, Game::HEntity OwnerID, float dt)
+static void TickInstanceRemainingTimes(Game::CGameSession& Session, CStatusEffectStack& Stack, Game::HEntity OwnerID, float dt, size_t Count)
 {
 	bool AggregatedMagnitudeChanged = false;
-	for (auto ItInstance = Stack.Instances.begin(); ItInstance != Stack.Instances.end(); /**/)
+	for (size_t i = 0; i < Count; /**/)
 	{
-		auto& Instance = *(*ItInstance).get();
+		auto& Instance = *Stack.Instances[i];
 		if (!Instance.SuspendLifetimeCounter)
 		{
 			if (Instance.RemainingTime <= dt)
@@ -796,7 +808,8 @@ static void TickInstanceRemainingTimes(Game::CGameSession& Session, CStatusEffec
 						OnSeparateMagnitudeChanged(Session, Stack, Instance, OwnerID, PrevMagnitude);
 				}
 
-				ItInstance = Stack.Instances.erase(ItInstance);
+				Stack.Instances.erase(Stack.Instances.begin() + i);
+				--Count;
 				continue;
 			}
 
@@ -804,7 +817,7 @@ static void TickInstanceRemainingTimes(Game::CGameSession& Session, CStatusEffec
 		}
 
 		Instance.Time += dt;
-		++ItInstance;
+		++i;
 	}
 
 	if (AggregatedMagnitudeChanged)
@@ -832,7 +845,7 @@ static size_t CalcTimeTriggerActivationCount(float PrevTime, float dt, float Del
 //---------------------------------------------------------------------
 
 static void RunOnTimeBehaviour(Game::CGameSession& Session, CStatusEffectStack& Stack, Game::HEntity OwnerID,
-	const CStatusEffectBehaviour& Bhv, Game::CGameVarStorage& Vars, float dt)
+	const CStatusEffectBehaviour& Bhv, Game::CGameVarStorage& Vars, float dt, size_t Count)
 {
 	// Can't process OnTime trigger without params
 	n_assert(Bhv.Params);
@@ -849,8 +862,9 @@ static void RunOnTimeBehaviour(Game::CGameSession& Session, CStatusEffectStack& 
 	{
 		// Tick processing requires special aggregation logic
 		float Magnitude = 0.f;
-		for (const auto& Instance : Stack.Instances)
+		for (size_t i = 0; i < Count; ++i)
 		{
+			const auto* Instance = Stack.Instances[i].get();
 			if (!IsInstanceActive(*Instance)) continue;
 
 			const auto ActivationCount = CalcTimeTriggerActivationCount(Instance->Time, dt, Delay, Period);
@@ -872,8 +886,9 @@ static void RunOnTimeBehaviour(Game::CGameSession& Session, CStatusEffectStack& 
 	}
 	else
 	{
-		for (const auto& Instance : Stack.Instances)
+		for (size_t i = 0; i < Count; ++i)
 		{
+			auto* Instance = Stack.Instances[i].get();
 			const auto ActivationCount = CalcTimeTriggerActivationCount(Instance->Time, dt, Delay, Period);
 			for (size_t Tick = 0; Tick < ActivationCount && IsInstanceActive(*Instance); ++Tick)
 				RunBhvSeparate(Session, Stack, OwnerID, *Instance, Bhv, Vars);
@@ -905,16 +920,17 @@ void UpdateStatusEffects(Game::CGameSession& Session, Game::CGameWorld& World, f
 			// Remove instances expired by conditions or magnitude before further processing
 			RemoveExpiredInstances(Session, Stack, EntityID, Vars);
 
-			if (!Stack.Instances.empty())
+			// Time starts to pass for instances added by the commands below only from the next update
+			if (const size_t Count = Stack.Instances.size())
 			{
 				// Trigger OnTime behaviours on this stack
 				auto ItBhvs = Effect.Behaviours.find("OnTime"_sid);
 				if (ItBhvs != Effect.Behaviours.cend())
 					for (const auto& Bhv : ItBhvs->second)
-						RunOnTimeBehaviour(Session, Stack, EntityID, Bhv, Vars, dt);
+						RunOnTimeBehaviour(Session, Stack, EntityID, Bhv, Vars, dt, Count);
 
 				// Advance instance time and remove instances expired by time
-				TickInstanceRemainingTimes(Session, Stack, EntityID, dt);
+				TickInstanceRemainingTimes(Session, Stack, EntityID, dt, Count);
 			}
 
 			// Remove totally expired status effect stacks
