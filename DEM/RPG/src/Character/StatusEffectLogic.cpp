@@ -131,6 +131,10 @@ static void RunBhvSeparate(Game::CGameSession& Session, CStatusEffectStack& Stac
 	// TODO: pass and modify duration the same way?
 	const auto MagnitudeHandle = Vars.Set("Magnitude"_sid, Magnitude);
 	Game::ExecuteCommandList(Bhv.Commands, Session, &Vars);
+
+	// The instance has already expired and can't be brought back. Magnitude changed by commands is not applied to it yet.
+	if (Instance.Magnitude <= 0.f) return;
+
 	const float NewMagnitude = std::max(Vars.Get<float>(MagnitudeHandle, 0.f), 0.f);
 
 	if (NewMagnitude != Magnitude)
@@ -246,6 +250,9 @@ static void OnSeparateMagnitudeChanged(Game::CGameSession& Session, CStatusEffec
 
 		for (const auto& Bhv : ItBhvs->second)
 		{
+			// If the instance expired in previous commands, a nested call has already handled it
+			if (NewMagnitude > 0.f && Instance.Magnitude <= 0.f) break;
+
 			//!!!FIXME: duplicated Set, see inside RunBhvSeparate! needed for bhv condition!
 			Vars.Set("Magnitude"_sid, NewMagnitude);
 
@@ -611,6 +618,9 @@ bool AddStatusEffect(Game::CGameSession& Session, Game::CGameWorld& World, Game:
 		{
 			for (auto& ExistingInstance : Stack.Instances)
 			{
+				// Skip already expired instances
+				if (ExistingInstance->Magnitude <= 0.f) continue;
+
 				const float PrevMagnitude = ExistingInstance->Magnitude;
 				if (MergeStatusEffectInstances(Effect, *ExistingInstance, *Instance))
 				{
@@ -627,7 +637,11 @@ bool AddStatusEffect(Game::CGameSession& Session, Game::CGameWorld& World, Game:
 			// case EStatusEffectStackPolicy::Stack: do nothing, just add a new instance
 			case EStatusEffectStackPolicy::Discard:
 			{
-				return false;
+				for (const auto& ExistingInstance : Stack.Instances)
+					if (ExistingInstance->Magnitude > 0.f)
+						return false;
+
+				break;
 			}
 			case EStatusEffectStackPolicy::Replace:
 			{
@@ -637,7 +651,7 @@ bool AddStatusEffect(Game::CGameSession& Session, Game::CGameWorld& World, Game:
 			case EStatusEffectStackPolicy::KeepLongest:
 			{
 				for (const auto& ExistingInstance : Stack.Instances)
-					if (ExistingInstance->RemainingTime > Instance->RemainingTime)
+					if (ExistingInstance->Magnitude > 0.f && ExistingInstance->RemainingTime > Instance->RemainingTime)
 						return false;
 
 				Stack.Instances.clear();
@@ -703,9 +717,8 @@ bool AddStatusEffect(Game::CGameSession& Session, Game::CGameWorld& World, Game:
 	if (IsNewStack)
 		RunStackLevelBehaviour(Session, Stack, Vars, "OnAdded"_sid);
 
-	auto& NewInstance = *Stack.Instances.back();
-	if (!NewInstance.SuspendBehaviourCounter)
-		OnMagnitudeChanged(Session, Stack, TargetID, NewInstance, 0.f);
+	// NB: must be called for a suspended-behaviour instance too, because it could replace an active one
+	OnMagnitudeChanged(Session, Stack, TargetID, *Stack.Instances.back(), 0.f);
 
 	return true;
 }
@@ -861,10 +874,8 @@ static void RunOnTimeBehaviour(Game::CGameSession& Session, CStatusEffectStack& 
 	{
 		for (const auto& Instance : Stack.Instances)
 		{
-			if (!IsInstanceActive(*Instance)) continue;
-
 			const auto ActivationCount = CalcTimeTriggerActivationCount(Instance->Time, dt, Delay, Period);
-			for (size_t i = 0; i < ActivationCount; ++i)
+			for (size_t Tick = 0; Tick < ActivationCount && IsInstanceActive(*Instance); ++Tick)
 				RunBhvSeparate(Session, Stack, OwnerID, *Instance, Bhv, Vars);
 		}
 	}
@@ -949,7 +960,7 @@ bool AddNumericStatModifierFromStatusEffect(DEM::Game::CGameSession& Session, co
 	auto& Stack = ItStack->second;
 
 	// Multi-instance effects without aggregation can't manage modifiers because all instances share the same source ID
-	n_assert(Stack.pEffectData->Aggregated || Stack.Instances.size() == 1);
+	n_assert(Stack.pEffectData->Aggregated || std::count_if(Stack.Instances.cbegin(), Stack.Instances.cend(), [](const auto& Instance) { return Instance->Magnitude > 0.f; }) <= 1);
 
 	const auto Priority = static_cast<U16>(Params.Get<int>("Priority"_sid, 0));
 	const auto Value = Game::EvaluateCommandNumericValue(Session, &Params, &Vars, "Value"_sid, 1.f);
