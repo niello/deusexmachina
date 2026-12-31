@@ -40,11 +40,7 @@ public:
 			++SharedRecord->ConnectionCount;
 	}
 
-	CConnection(CConnection&& Other) noexcept
-		: _Record(std::move(Other._Record))
-	{
-		Other._Record.reset();
-	}
+	CConnection(CConnection&& Other) noexcept = default;
 
 	~CConnection()
 	{
@@ -78,15 +74,10 @@ public:
 		if (this == &Other) return *this;
 
 		const auto OldSharedRecord = _Record.lock();
-		if (OldSharedRecord != Other._Record.lock())
-		{
-			if (OldSharedRecord && --OldSharedRecord->ConnectionCount == 0)
-				OldSharedRecord->Disconnect();
+		if (OldSharedRecord && --OldSharedRecord->ConnectionCount == 0)
+			OldSharedRecord->Disconnect();
 
-			_Record = std::move(Other._Record);
-		}
-
-		Other._Record.reset();
+		_Record = std::move(Other._Record);
 
 		return *this;
 	}
